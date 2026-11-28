@@ -5,16 +5,20 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Interactive room doors — Preview 117 installed, physical acceptance pending
+## Interactive room doors — Preview 118 installed, recovery acceptance pending
 
 - All 27 authored room, bathroom, closet and terrace doors now have independent
   controls and measured 3D hinges/folding leaves. Northeast doorway obstruction
   repaired; floor-plan doors match wall cutaway height. Staging catalog 030 is
   deployed and reverified; existing settings/grants/physical data are preserved.
-- Preview **117 installed in place over USB and launched November 28**; package
-  checks and Apple inventory confirm 1.0.0 (117). Next: accept a room door and
-  folding closet, set a partial position, compare Home/Devices, then reopen and
-  verify retention. The first physical interaction check is requested and pending.
+- Preview **117 installed**, but the user found **Preparing your rooms** never
+  completed. Its stored migration missed the new door identities. The correction
+  preserves the real 92-device saved catalog and adds only known door defaults;
+  27 shared + 84 native tests, types and scene build pass. Real prior-catalog
+  browser startup/save/reopen passes. Preview **118 installed over USB and
+  launched**, with package, signature and Apple inventory verified.
+  Next: confirm requested dashboard recovery, then accept a room door and
+  folding closet, partial position, Home/Devices agreement and reopen retention.
   Check a room-assigned account separately: authorized interior door available,
   exterior entries still governed by entry-security permission. See
   [implementation and acceptance](ROOM_DOOR_CONTROLS.md).

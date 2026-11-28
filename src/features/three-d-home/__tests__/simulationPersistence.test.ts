@@ -1,5 +1,6 @@
 import { createEnergyRuntime, advanceEnergySimulation } from '../../../../packages/home-scene/src/energySimulation';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
+import { ROOM_DOORS } from '../../../../packages/home-scene/src/roomDoors';
 import { SimulationPersistence } from '../simulationPersistence';
 import { applySceneRestoration, type SceneRestorationDescriptor } from '../../scenes/sceneRestorationModel';
 
@@ -173,6 +174,40 @@ test('persists the matching scene receipt and canonical snapshot in exactly one 
   expect((await reopened.load('demo')).deviceStates['living-light'].level).toBe(20);
   expect(reopened.getSceneReceipt('demo')).toEqual(persistence.getSceneReceipt('demo'));
   await reopened.load('another-home'); expect(reopened.getSceneReceipt('another-home')).toBeNull();
+});
+
+test('upgrades a Preview 116 cache without losing device settings, energy or the active scene receipt', async () => {
+  const storage = savedStorage();
+  const original = new SimulationPersistence(storage);
+  const baseline = await original.load('preview:existing-owner-home');
+  const energy = advanceEnergySimulation(createEnergyRuntime(baseline.deviceStates), baseline.deviceStates, true, 5);
+  original.save('preview:existing-owner-home', { ...baseline, lightingMode: 'night', night: true, energy,
+    deviceStates: { ...baseline.deviceStates, 'master-blinds': { on: true, level: 37 } } });
+  await original.updateWithSceneReceipt('preview:existing-owner-home', sceneDescriptor, (state) => lightLevel(state, 27));
+  await original.awaitSaved('preview:existing-owner-home');
+  const [key, raw] = [...storage.values.entries()][0];
+  const legacy = JSON.parse(raw) as { state: ReturnType<typeof createDefaultSimulationSnapshot> };
+  for (const door of ROOM_DOORS) delete legacy.state.deviceStates[door.id];
+  expect(Object.keys(legacy.state.deviceStates)).toHaveLength(92);
+  const legacyRaw = JSON.stringify(legacy);
+  storage.values.set(key, legacyRaw);
+  storage.setItem.mockClear();
+
+  const upgraded = new SimulationPersistence(storage);
+  const restored = await upgraded.load('preview:existing-owner-home');
+  expect(restored.energy).toEqual(legacy.state.energy);
+  expect(restored.lightingMode).toBe('night');
+  for (const [id, state] of Object.entries(legacy.state.deviceStates)) expect(restored.deviceStates[id]).toEqual(state);
+  for (const door of ROOM_DOORS) expect(restored.deviceStates[door.id]).toEqual({ on: false, level: 0 });
+  expect(upgraded.getSceneReceipt('preview:existing-owner-home')).toEqual(original.getSceneReceipt('preview:existing-owner-home'));
+  expect(storage.values.get(key)).toBe(legacyRaw);
+  expect(storage.setItem).not.toHaveBeenCalled();
+
+  upgraded.save('preview:existing-owner-home', { ...restored, motionDisabled: true });
+  await upgraded.awaitSaved('preview:existing-owner-home');
+  const reopened = new SimulationPersistence(storage);
+  expect(await reopened.load('preview:existing-owner-home')).toEqual({ ...restored, motionDisabled: true });
+  expect(reopened.getSceneReceipt('preview:existing-owner-home')).toEqual(upgraded.getSceneReceipt('preview:existing-owner-home'));
 });
 
 test('captures the latest transaction baseline for overlapping scene requests and retains only the last run', async () => {

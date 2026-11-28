@@ -107,6 +107,39 @@ verify that its interior door is controllable and exterior entries still follow
 the separate security grant. Physical iPhone acceptance is pending; optional
 Filament lab geometry parity and actual hardware operation remain future work.
 
+## Preview 117 saved-home regression and correction
+
+The first physical test found **Preparing your rooms** stuck indefinitely. The
+existing stored-cache parser knew how to add the two gas devices from an older
+release but did not yet allow the 27 doors. An otherwise valid Preview 116 save
+therefore failed validation, and the host withheld the initial dashboard state.
+The error path retained the original saved data. No cache clearing is required.
+
+The correction extends only the stored migration's known-added-device allowlist.
+Each missing new door begins closed; existing door positions and all prior data
+remain. Strict live bridge validation is unchanged. Unknown devices, invalid
+values, missing old fixtures and missing placed-device state still fail closed.
+Authenticated room/security grants remain independent from saved simulation data.
+
+Regression evidence includes 27 shared tests and 84 native tests: a genuine
+92-device save, earlier 90-device gas migration, added fixtures, existing settings,
+energy counters, scene restoration receipts, authenticated Owner/demo startup,
+no migration write during hydration, and a subsequent saved cold reopen. The
+initial test gap was constructing today's full catalog and deleting gas devices
+only, which did not reproduce a released pre-door snapshot. Future catalog changes
+must exercise the previous released catalog through persistence and the host
+session, in addition to fresh-start rendering.
+
+A real browser startup seeded from the committed Preview 116 catalog passes
+dashboard readiness, preserved blind position, new-door control/save and cold
+reopen with zero application errors. Preview **118 installed in place over USB
+and launched November 28**; Apple inventory confirms 1.0.0 (118). Signature,
+staging identity and exact 32,404,526-byte scene were verified
+(`a559c36b480affabd8841f30e0d581955679744c76117376f85275a5fe34190d`).
+Receipts use `work/preview118-*`; upgrade evidence uses `work/room-door-upgrade-*`.
+Physical dashboard recovery is requested and pending; Preview 117's successful
+installation was not functional acceptance.
+
 ## Future edits
 
 Keep the room-door catalog, authored device manifest and server upgrade catalog

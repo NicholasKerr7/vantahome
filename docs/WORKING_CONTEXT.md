@@ -51,6 +51,34 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Saved-home upgrade correction — November 28 / Preview 118 installed
+
+- Physical acceptance of Preview 117 found the dashboard stuck at **Preparing
+  your rooms**. The persisted-snapshot migration allowed the two earlier gas
+  fixtures but omitted the 27 newly authored doors, so a valid Preview 116
+  92-device cache was rejected as corrupt and no initial scene state arrived.
+  The cache was retained; no user data was cleared or overwritten during diagnosis.
+- Stored migration now adds only those known new doors, closed, alongside the
+  existing gas upgrade. Existing settings, placements, energy runtime and scene
+  restoration receipts survive. Missing original fixtures/placed state, invalid
+  values and incomplete live snapshots remain rejected; no access grants change.
+- **27 shared protocol/migration tests and 84 native persistence/session/access
+  tests**, application types and scene build pass. Explicit fixtures cover actual
+  92-device and pre-gas 90-device saves, Owner/demo startup, receipt preservation
+  and cold reopen. The prior test created today's catalog then removed only gas
+  IDs; it did not cover a genuine pre-door save. Future catalog additions must
+  test saved snapshots from the prior released catalog before installation.
+- Actual Expo/browser upgrade seeded from the committed Preview 116 catalog
+  passes dashboard readiness, retained blinds, a new door command/save and cold
+  reopen with zero application errors. No customer cache was read or reset.
+- Preview **1.0.0 (118)** signed package, staging identity and exact scene verified:
+  **32,404,526 bytes**, SHA-256 `a559c36b480affabd8841f30e0d581955679744c76117376f85275a5fe34190d`.
+  Installed in place over USB and launched; Apple inventory confirms 118.
+  Production metadata restored. Signing expires December 4 at 20:26:45 UTC.
+  Dashboard recovery is requested; physical dashboard/door acceptance remains
+  pending. Receipts: `work/preview118-{verification,install,launch,installed-app}.json`.
+  Logs use `work/room-door-upgrade-*` and `work/room-door-preview118-*`.
+
 ## Interactive room doors — November 28 / Preview 117 installed
 
 - Added the 27 measured architectural doors to the existing entry controls:
@@ -81,8 +109,8 @@ defects from ideas or untested risks.
   Production metadata restored. Signing expires **December 4, 2026 at 20:26:45 UTC**.
   Installed in place over **USB and launched November 28**. Apple app inventory
   confirms **1.0.0 (117)**, superseding 116. Package/signature/staging/scene checks
-  were repeated immediately before installation. Physical door acceptance is
-  requested and pending. Receipts: `work/preview117-{verification,install,launch,installed-app}.json`,
+  were repeated immediately before installation. Physical acceptance found the
+  saved-home loading regression documented above; 117 is not accepted. Receipts: `work/preview117-{verification,install,launch,installed-app}.json`,
   `work/room-door-staging.json`; evidence/logs: `work/room-door-*`.
 - See [room-door implementation](ROOM_DOOR_CONTROLS.md) for source geometry,
   catalog/migration maintenance, limitations and the short iPhone acceptance flow.

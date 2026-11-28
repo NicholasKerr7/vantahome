@@ -4,6 +4,8 @@ import { advanceSafetySimulation } from '../../../../packages/home-scene/src/saf
 import { createStore } from 'zustand/vanilla';
 import { useHomeStore, type HomeState } from '../../../store/useHomeStore';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
+import { ROOM_DOORS } from '../../../../packages/home-scene/src/roomDoors';
+import { AUTHORED_DEVICES, ROOMS } from '../../../../packages/home-scene/src/data';
 import { canShareDemoDevices, nativeSimulationSnapshotScript, SimulationSession } from '../simulationSession';
 import { SimulationPersistence } from '../simulationPersistence';
 
@@ -56,6 +58,31 @@ test('never queues pre-hydration edits against the default simulation', async ()
   await settle();
   expect(storage.setItem).not.toHaveBeenCalled();
   expect(store.getState().devices[0].isOn).toBe(true);
+  session.dispose();
+});
+
+test.each(['demo', 'production'] as const)('a Preview 116 saved home becomes navigable in %s without losing its settings', async (mode) => {
+  const account: Partial<HomeState> = mode === 'production' ? {
+    accountUserId: 'owner', authenticatedUserId: 'owner', accountHomeId: 'home', activeHomeId: 'home', membershipReady: true,
+    rooms: ROOMS.map((room) => ({ id: room.id, modelRoomId: room.id, name: room.name })),
+    devices: AUTHORED_DEVICES.map((device) => ({ id: device.id, modelDeviceId: device.id, roomId: device.roomId,
+      name: device.name, kind: device.kind, isOn: false, simulationOnly: true })),
+  } : {};
+  const { session, deliver, status, storage } = setup(account, mode);
+  const legacy = createDefaultSimulationSnapshot();
+  for (const door of ROOM_DOORS) delete legacy.deviceStates[door.id];
+  legacy.deviceStates['master-blinds'] = { on: true, level: 73 };
+  expect(Object.keys(legacy.deviceStates)).toHaveLength(92);
+  storage.getItem.mockResolvedValue(JSON.stringify({ ...request, type: 'snapshot', state: legacy }));
+  session.handleMessage(request);
+  await settle();
+  expect(session.canNavigate()).toBe(true);
+  expect(status).not.toHaveBeenCalledWith('corrupt');
+  const delivered = deliver.mock.lastCall?.[0];
+  expect(delivered.access.fullHome).toBe(true);
+  expect(delivered.state.deviceStates['master-blinds']).toEqual(legacy.deviceStates['master-blinds']);
+  for (const door of ROOM_DOORS) expect(delivered.state.deviceStates[door.id]).toEqual({ on: false, level: 0 });
+  expect(storage.setItem).not.toHaveBeenCalled();
   session.dispose();
 });
 

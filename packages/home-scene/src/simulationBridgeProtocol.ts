@@ -5,6 +5,7 @@ import { AUTHORED_DEVICES, DEVICES, getDevice, isPositionDevice, type DeviceDefi
 import { buildRuntimeDeviceDefinitions, parseRuntimePlacedDevices, type RuntimePlacedDevice } from './devicePlacement';
 import { validateStoredSetting } from './deviceCapabilities';
 import { GAS_DEVICE_IDS, isGasDevice } from './gasSimulation';
+import { ROOM_DOORS } from './roomDoors';
 import type { DeviceState, DeviceStates, SettingValue } from './simulationTypes';
 import { parseSceneAccess, type SceneAccess } from './sceneAccess';
 
@@ -161,19 +162,22 @@ export function parseSimulationSnapshotMessage(input: unknown): SimulationSnapsh
     ...(message.acknowledgedRequestId === undefined ? {} : { acknowledgedRequestId: message.acknowledgedRequestId as number }) };
 }
 
-/** Migrate only pre-gas local caches; live bridge snapshots still require the complete catalog. */
+/** Add only known released fixtures to older local saves; live snapshots remain complete and strict. */
 export function parseStoredSimulationSnapshotMessage(input: unknown): SimulationSnapshotMessage | null {
   const current = parseSimulationSnapshotMessage(input);
   if (current) return { ...current, state: { ...current.state, deviceStates: restoreSafetySimulation(current.state.deviceStates) } };
   const envelope = readEnvelope(input);
   if (!envelope || envelope.type !== 'snapshot' || !isRecord(envelope.state) || !isRecord(envelope.state.deviceStates)) return null;
   const previous = envelope.state.deviceStates;
-  const addedIds: readonly string[] = Object.values(GAS_DEVICE_IDS);
+  // Preview 117 added architectural doors to the existing 92-device catalog.
+  // Missing older fixtures or placed devices still indicate an invalid save;
+  // migration never repairs their values or creates additional access grants.
+  const addedIds = new Set<string>([...Object.values(GAS_DEVICE_IDS), ...ROOM_DOORS.map((door) => door.id)]);
   const placements = Object.hasOwn(envelope, 'placements') ? parseRuntimePlacedDevices(envelope.placements) : [];
   if (!placements) return null;
   const catalog = [...AUTHORED_DEVICES, ...buildRuntimeDeviceDefinitions(placements)];
   const missing = catalog.filter((device) => !Object.hasOwn(previous, device.id));
-  if (!missing.length || missing.some((device) => !addedIds.includes(device.id))) return null;
+  if (!missing.length || missing.some((device) => !addedIds.has(device.id))) return null;
   const defaults = createDefaultSimulationSnapshot().deviceStates;
   const deviceStates = { ...previous, ...Object.fromEntries(missing.map((device) => [device.id, defaults[device.id]])) };
   const migrated = parseSimulationSnapshotMessage({ ...envelope, state: { ...envelope.state, deviceStates } });

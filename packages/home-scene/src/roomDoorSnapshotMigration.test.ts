@@ -1,0 +1,86 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { AUTHORED_DEVICES } from './data';
+import { createDefaultDevicePlacement, replaceRuntimeDevices, type RuntimePlacedDevice } from './devicePlacement';
+import { advanceEnergySimulation, createEnergyRuntime } from './energySimulation';
+import { GAS_DEVICE_IDS } from './gasSimulation';
+import { ROOM_DOORS } from './roomDoors';
+import { createDefaultSimulationSnapshot, parseSimulationSnapshotMessage, parseStoredSimulationSnapshotMessage, SIMULATION_CHANNEL, type SimulationSnapshotMessage } from './simulationBridgeProtocol';
+
+/** Reproduce a real pre-117 persisted catalog instead of starting with today's added doors. */
+function previousSnapshot(): SimulationSnapshotMessage {
+  const state = createDefaultSimulationSnapshot();
+  for (const door of ROOM_DOORS) delete state.deviceStates[door.id];
+  state.deviceStates['living-light'] = { on: true, level: 27, settings: { color: '#B69CFF', lightColorMode: 'color', scheduleHour: 19 } };
+  state.deviceStates['master-blinds'] = { on: true, level: 37, settings: { scheduleEnabled: true } };
+  state.deviceStates['family-tv'] = { on: true, level: 43, settings: { source: 'YouTube', playbackState: 'paused' } };
+  state.lightingMode = 'night'; state.night = true; state.motionDisabled = true;
+  state.energy = advanceEnergySimulation(createEnergyRuntime(state.deviceStates), state.deviceStates, true, 2);
+  return { channel: SIMULATION_CHANNEL, version: 1, type: 'snapshot', state };
+}
+
+afterEach(() => replaceRuntimeDevices([]));
+
+describe('pre-117 stored room-door catalog migration', () => {
+  it('restores the genuine 92-device cache without resetting existing settings, preferences or energy', () => {
+    const previous = previousSnapshot();
+    expect(Object.keys(previous.state.deviceStates)).toHaveLength(92);
+    const original = JSON.stringify(previous);
+    const restored = parseStoredSimulationSnapshotMessage(original);
+    expect(restored).not.toBeNull();
+    expect(Object.keys(restored!.state.deviceStates)).toHaveLength(AUTHORED_DEVICES.length);
+    for (const [id, state] of Object.entries(previous.state.deviceStates)) expect(restored!.state.deviceStates[id]).toEqual(state);
+    for (const door of ROOM_DOORS) expect(restored!.state.deviceStates[door.id]).toEqual({ on: false, level: 0 });
+    expect({ ...restored!.state, deviceStates: previous.state.deviceStates }).toEqual(previous.state);
+    expect(JSON.stringify(previous)).toBe(original);
+    expect(parseSimulationSnapshotMessage(restored)).toEqual(restored);
+  });
+
+  it('also restores the pre-gas 90-device catalog without broadening the migration allowlist', () => {
+    const previous = previousSnapshot();
+    for (const id of Object.values(GAS_DEVICE_IDS)) delete previous.state.deviceStates[id];
+    expect(Object.keys(previous.state.deviceStates)).toHaveLength(90);
+    const restored = parseStoredSimulationSnapshotMessage(previous);
+    expect(restored).not.toBeNull();
+    for (const id of Object.values(GAS_DEVICE_IDS)) expect(restored!.state.deviceStates[id].on).toBe(true);
+    expect(restored!.state.deviceStates['master-blinds']).toEqual(previous.state.deviceStates['master-blinds']);
+  });
+
+  it('preserves saved placement metadata and controls even before the active placement catalog loads', () => {
+    const previous = previousSnapshot();
+    const fixture: RuntimePlacedDevice = { id: 'placed-00000000-0000-4000-8000-000000000001', name: 'Reading light',
+      placement: createDefaultDevicePlacement('master-bedside-left', 'living')! };
+    previous.placements = [fixture];
+    previous.state.deviceStates[fixture.id] = { on: true, level: 34, settings: { brightness: 34 } };
+    const restored = parseStoredSimulationSnapshotMessage(previous);
+    expect(restored?.placements).toEqual([fixture]);
+    expect(restored?.state.deviceStates[fixture.id]).toEqual(previous.state.deviceStates[fixture.id]);
+    delete previous.state.deviceStates[fixture.id];
+    expect(parseStoredSimulationSnapshotMessage(previous)).toBeNull();
+  });
+
+  it('never adds room or device grants while upgrading a scoped cache', () => {
+    const previous = previousSnapshot();
+    previous.access = { fullHome: false, roomIds: ['living'], deviceIds: ['living-light'], controllableDeviceIds: ['living-light'] };
+    expect(parseStoredSimulationSnapshotMessage(previous)?.access).toEqual(previous.access);
+  });
+
+  it('retains any already-saved door position rather than replacing it with the closed default', () => {
+    const previous = previousSnapshot();
+    previous.state.deviceStates['bedroom-1-door'] = { on: true, level: 45 };
+    expect(parseStoredSimulationSnapshotMessage(previous)?.state.deviceStates['bedroom-1-door']).toEqual({ on: true, level: 45 });
+  });
+
+  it('rejects missing original fixtures, unknown devices and malformed values without resetting them', () => {
+    const missing = previousSnapshot(); delete missing.state.deviceStates['living-light'];
+    const unknown = previousSnapshot(); unknown.state.deviceStates['unknown-door'] = { on: false, level: 0 };
+    const malformed = previousSnapshot(); malformed.state.deviceStates['master-blinds'] = { on: false, level: 37 };
+    for (const previous of [missing, unknown, malformed]) expect(parseStoredSimulationSnapshotMessage(previous)).toBeNull();
+  });
+
+  it('does not accept incomplete live host snapshots after enabling stored-cache migration', () => {
+    const previous = previousSnapshot();
+    expect(parseSimulationSnapshotMessage(previous)).toBeNull();
+    expect(parseSimulationSnapshotMessage(JSON.stringify(previous))).toBeNull();
+    expect(parseStoredSimulationSnapshotMessage(previous)).not.toBeNull();
+  });
+});
