@@ -64,8 +64,9 @@ defects from ideas or untested risks.
   definition sync/new-phone continuity, cinematic arrival and hub authority remain
   separately scoped/deferred. See the [dated flow review](IMPLEMENTATION_BACKLOG.md#flow-review--december-2-source-findings-and-next-choices).
 - 28 existing scene-scope/routine-access/ownership tests pass. This source review
-  does not establish physical acceptance; Preview 118 dashboard/door recovery
-  still awaits user confirmation. Last verified installation remains November 28.
+  does not establish physical acceptance. The user separately confirmed the
+  Preview 118 dashboard works on iPhone December 2. Door interaction and saved-
+  setting checks remain pending. Last verified installation remains November 28.
 
 ## Saved-home upgrade correction — November 28 / Preview 118 installed
 
@@ -91,8 +92,9 @@ defects from ideas or untested risks.
   **32,404,526 bytes**, SHA-256 `a559c36b480affabd8841f30e0d581955679744c76117376f85275a5fe34190d`.
   Installed in place over USB and launched; Apple inventory confirms 118.
   Production metadata restored. Signing expires December 4 at 20:26:45 UTC.
-  Dashboard recovery is requested; physical dashboard/door acceptance remains
-  pending. Receipts: `work/preview118-{verification,install,launch,installed-app}.json`.
+  **Dashboard recovery accepted by the user on iPhone December 2:** the physical
+  dashboard works. Door interaction, cross-view agreement and saved-setting
+  retention remain separate pending checks. Receipts: `work/preview118-{verification,install,launch,installed-app}.json`.
   Logs use `work/room-door-upgrade-*` and `work/room-door-preview118-*`.
 
 ## Interactive room doors — November 28 / Preview 117 installed

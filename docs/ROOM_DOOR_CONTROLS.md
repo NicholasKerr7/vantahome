@@ -100,7 +100,7 @@ superseding 116. Receipts: `work/preview117-{install,launch,installed-app}.json`
 The offline scene remains below the existing 32 MiB budget. No new dependency,
 provider connection or real-device command is introduced.
 
-On Preview 117, open a suite door, a folding closet and an exterior pair.
+On Preview 118, open a suite door, a folding closet and an exterior pair.
 Try Open, Close and a partial position, compare the same device through Devices,
 then fully reopen after the save acknowledgement. With a room-assigned account,
 verify that its interior door is controllable and exterior entries still follow
@@ -137,8 +137,9 @@ and launched November 28**; Apple inventory confirms 1.0.0 (118). Signature,
 staging identity and exact 32,404,526-byte scene were verified
 (`a559c36b480affabd8841f30e0d581955679744c76117376f85275a5fe34190d`).
 Receipts use `work/preview118-*`; upgrade evidence uses `work/room-door-upgrade-*`.
-Physical dashboard recovery is requested and pending; Preview 117's successful
-installation was not functional acceptance.
+On **December 2**, the user confirmed that the physical iPhone dashboard works.
+Dashboard recovery is accepted. Door movement, Home/Devices agreement and saved-
+setting retention still require their separate physical checks.
 
 ## Future edits
 

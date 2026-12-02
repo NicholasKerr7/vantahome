@@ -47,7 +47,7 @@ physical acceptance. Log: `work/flow-review-dec02-tests.log`.
   hub/server work. Cinematic account arrival remains a design proposal, not a
   missing authentication primitive. Do not enable any deferred scope from this review.
 
-## Interactive room doors — Preview 118 installed, recovery acceptance pending
+## Interactive room doors — dashboard recovery accepted, door checks pending
 
 - All 27 authored room, bathroom, closet and terrace doors now have independent
   controls and measured 3D hinges/folding leaves. Northeast doorway obstruction
@@ -59,8 +59,9 @@ physical acceptance. Log: `work/flow-review-dec02-tests.log`.
   27 shared + 84 native tests, types and scene build pass. Real prior-catalog
   browser startup/save/reopen passes. Preview **118 installed over USB and
   launched**, with package, signature and Apple inventory verified.
-  Next: confirm requested dashboard recovery, then accept a room door and
-  folding closet, partial position, Home/Devices agreement and reopen retention.
+  **December 2: user confirms the physical iPhone dashboard works.** Loading
+  recovery is accepted. Next: check a room door and folding closet, partial
+  position, Home/Devices agreement and reopen retention.
   Check a room-assigned account separately: authorized interior door available,
   exterior entries still governed by entry-security permission. See
   [implementation and acceptance](ROOM_DOOR_CONTROLS.md).
