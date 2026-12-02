@@ -1,9 +1,51 @@
 # VantaHome implementation backlog
 
-Maintained November 28, 2026. This is the current delivery queue, not a claim that
+Maintained December 2, 2026. This is the current delivery queue, not a claim that
 every undiscovered defect has been found. Start with [working context](WORKING_CONTEXT.md)
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
+
+## Flow review — December 2, source findings and next choices
+
+Read-only implementation review at `c1e08bf`; no app behavior or deployment
+changed. The following findings are separate from already implemented controls
+and explicitly deferred hardware work. Evidence: 28 existing scene-scope,
+routine-access and ownership-service tests pass; this is not new browser or
+physical acceptance. Log: `work/flow-review-dec02-tests.log`.
+
+- **Next recommended flow: review device-change impact (P2).** Removal currently
+  confirms only the added device and its placement (`RemovePlacedDevice.tsx`).
+  `removeSimulationDevice` refreshes the registry without repairing local scene
+  definitions. `sceneIsVisible` requires every referenced device to exist in the
+  visible catalog, so deleting one device can hide its entire saved scene,
+  including from its Owner. Moving a device preserves its ID but does not review
+  dependent scene room scope; a room-labeled scene can retain a moved target.
+  These are source-supported usability/integrity gaps, not evidence of a grant
+  bypass. Current execution still enforces room/device permissions. Add a review
+  of affected scenes/routines, explicit repair choices and a Needs review state.
+  Retain authorized-manager repair access while never exposing another member's
+  unauthorized scene content. Inspect routine dependencies in the same flow;
+  the demonstrated disappearing-list behavior applies to scenes.
+- **Before MFA-dependent ownership transfer: in-app reauthentication (P1,
+  conditional on an enrolled factor).** Migration 028 requires a password within
+  five minutes and AAL2 for an account with verified MFA. The service currently
+  directs users to sign out/in or complete two-factor verification elsewhere;
+  Account Security has no MFA challenge UI. Add a same-account password/second-
+  factor verification step and a fresh transfer review. Keep server checks,
+  scope invalidation and uncertain-response reconciliation unchanged. Hosted
+  two-user transfer acceptance is still pending; this review did not transfer a home.
+- **Release/recovery improvement (P2, recommendation):** generalize the prior-
+  release saved-home fixture checks added in Preview 118 to every catalog/schema
+  change. Consider a versioned upgrade record and validated recovery checkpoint,
+  preserving current failed-read data and strict live validation. Existing Retry
+  and corruption notices already exist; no new migration failure was demonstrated
+  here. The before-sharing backup is not a general restore/new-phone workflow.
+- **Keep deferrals explicit:** shared simulated device state is implemented, but
+  scene/routine/profile definitions and favorites remain local. New-phone and
+  second-phone continuity need their own scoped recovery/sync design before
+  being promised. Always-on routines and shared energy authority remain planned
+  hub/server work. Cinematic account arrival remains a design proposal, not a
+  missing authentication primitive. Do not enable any deferred scope from this review.
 
 ## Interactive room doors — Preview 118 installed, recovery acceptance pending
 

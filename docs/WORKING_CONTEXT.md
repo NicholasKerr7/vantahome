@@ -1,6 +1,6 @@
 # VantaHome working context
 
-Last maintained: **2026-11-28**. Read this before rediscovering the project.
+Last maintained: **2026-12-02**. Read this before rediscovering the project.
 
 Track remaining work and deeper implementation opportunities in the maintained
 [implementation backlog](IMPLEMENTATION_BACKLOG.md). Update it at meaningful
@@ -50,6 +50,22 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## Flow review — December 2 / recommendations only
+
+- Reviewed current source and backlog; no app code, server, package or phone
+  change. Next recommended implementation is a device move/removal impact review:
+  deleting a referenced device currently hides the whole scene; moving one can
+  leave a room-labeled scene targeting its new room. Keep existing access guards.
+- Ownership transfer has a conditional MFA completion gap: the server requires
+  verification for enrolled factors, but the app has no inline challenge flow.
+  Add same-account reauthentication plus fresh review before promising that path.
+- Record release-wide older-save checks and recovery improvements as proposals;
+  definition sync/new-phone continuity, cinematic arrival and hub authority remain
+  separately scoped/deferred. See the [dated flow review](IMPLEMENTATION_BACKLOG.md#flow-review--december-2-source-findings-and-next-choices).
+- 28 existing scene-scope/routine-access/ownership tests pass. This source review
+  does not establish physical acceptance; Preview 118 dashboard/door recovery
+  still awaits user confirmation. Last verified installation remains November 28.
 
 ## Saved-home upgrade correction — November 28 / Preview 118 installed
 
