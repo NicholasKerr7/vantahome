@@ -34,11 +34,11 @@ function CollectionPager({ pagination, total, noun }: { pagination: Pagination; 
 type SceneCollectionProps = {
   scenes: readonly Scene[]; rooms: readonly Room[]; activeSceneId: string | null;
   onCreate: () => void; onEnd: (sceneId: string) => void; onOpen: (sceneId: string) => void; onRun: (sceneId: string) => void;
-  onPresets?: () => void;
+  onPresets?: () => void; reviewSceneIds?: readonly string[];
 };
 
 /** Arrange actionable mood cards in measured horizontal pages that stay inside the available viewport. */
-export function EmbeddedScenes({ scenes, rooms, activeSceneId, onCreate, onEnd, onOpen, onRun, onPresets }: SceneCollectionProps) {
+export function EmbeddedScenes({ scenes, rooms, activeSceneId, onCreate, onEnd, onOpen, onRun, onPresets, reviewSceneIds = [] }: SceneCollectionProps) {
   const { height, fontScale } = useWindowDimensions();
   const compact = height < 740 || fontScale > 1.15;
   const pagination = useCollectionPagination(scenes.length, compact ? 194 : 234, true);
@@ -62,7 +62,7 @@ export function EmbeddedScenes({ scenes, rooms, activeSceneId, onCreate, onEnd, 
       {scenes.length ? <ScrollableCardPages page={pagination.page} count={pagination.pageCount} onChange={pagination.changePage}
         resetKey={`${pagination.capacity}:${scenes.map((scene) => scene.id).join('|')}`} testID="scene-card-pages"
         renderPage={(page) => <View style={styles.collectionBody}>{collectionRows(scenes.slice(page * pagination.capacity, (page + 1) * pagination.capacity), pagination.columns).map((row, rowIndex) => <View key={row[0].id} testID={`scene-row-${rowIndex}`} style={[styles.cardRow, !pagination.largeText && styles.sceneRowStandard]}>
-        {row.map((scene) => <SceneMoodCard key={scene.id} scene={scene} roomName={sceneScopeLabel(scene, rooms)} active={scene.id === activeSceneId} compact={compact || pagination.tight} directory={directory} modelHome={modelHome} onRun={onRun} onOpen={onOpen} onEnd={onEnd} />)}
+        {row.map((scene) => <SceneMoodCard needsReview={reviewSceneIds.includes(scene.id)} key={scene.id} scene={scene} roomName={sceneScopeLabel(scene, rooms)} active={scene.id === activeSceneId} compact={compact || pagination.tight} directory={directory} modelHome={modelHome} onRun={onRun} onOpen={onOpen} onEnd={onEnd} />)}
         {row.length < pagination.columns && <View style={styles.emptyTileSpace} />}
       </View>)}</View>} /> : <View style={styles.emptyState}><Ionicons name="sparkles-outline" size={36} color={theme.colors.accent} /><Text style={styles.emptyTitle}>Make room for a mood.</Text><Text style={styles.emptyCopy}>Create your first scene to bring several devices together in one tap.</Text></View>}
     </View>
@@ -71,16 +71,17 @@ export function EmbeddedScenes({ scenes, rooms, activeSceneId, onCreate, onEnd, 
 }
 
 type AutomationCollectionProps = {
+  reviewRoutineIds?: readonly string[];
   routines: readonly Routine[]; deviceName?: string; onClearFilter?: () => void; canManage?: boolean; error?: string | null;
   onCreate: () => void; onOpen: (routineId: string) => void; onToggle: (routineId: string) => void;
 };
 
 /** Keep daily schedules and advanced routines together, using their shared normalized identity. */
-export function EmbeddedAutomations({ routines, deviceName, onClearFilter, canManage = true, error, onCreate, onOpen, onToggle }: AutomationCollectionProps) {
+export function EmbeddedAutomations({ routines, deviceName, onClearFilter, canManage = true, error, onCreate, onOpen, onToggle, reviewRoutineIds = [] }: AutomationCollectionProps) {
   const { height, fontScale } = useWindowDimensions();
   const compact = height < 740 || fontScale > 1.15;
   const timeZoneLabel = useRoutineTimeZone();
-  const enabled = routines.filter((routine) => routine.enabled).length;
+  const enabled = routines.filter((routine) => routine.enabled && !reviewRoutineIds.includes(routine.id)).length;
   const pagination = useCollectionPagination(routines.length, compact ? 174 : 208, true);
   const directory = useCollectionDirectory();
   return <View style={[styles.collection, compact && styles.collectionCompact]} testID="embedded-automations-collection">
@@ -99,7 +100,7 @@ export function EmbeddedAutomations({ routines, deviceName, onClearFilter, canMa
         {row.map((routine) => {
           const summary = describeFlow(routine, directory);
           const daily = routine.triggers.length === 1 && routine.triggers[0].type === 'time' && routine.conditions.length === 0;
-          return <RoutineCard readOnly={!canManage} key={routine.id} id={routine.id} name={routine.name} enabled={routine.enabled} when={summary.when} then={summary.then} condition={summary.condition} actionCount={routine.actions.length} conditionCount={routine.conditions.length} compact={compact || pagination.tight} schedule={daily} onOpen={() => onOpen(routine.id)} onToggle={() => onToggle(routine.id)} />;
+          return <RoutineCard needsReview={reviewRoutineIds.includes(routine.id)} readOnly={!canManage} key={routine.id} id={routine.id} name={routine.name} enabled={routine.enabled} when={summary.when} then={summary.then} condition={summary.condition} actionCount={routine.actions.length} conditionCount={routine.conditions.length} compact={compact || pagination.tight} schedule={daily} onOpen={() => onOpen(routine.id)} onToggle={() => onToggle(routine.id)} />;
         })}
         {row.length < pagination.columns && <View style={styles.emptyTileSpace} />}
       </View>)}</View>} />}

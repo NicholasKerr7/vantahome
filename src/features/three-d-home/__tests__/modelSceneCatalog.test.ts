@@ -199,3 +199,11 @@ test("shares current custom labels and active identity without actions or device
   };
   expect(nativeSceneCatalogScript(malicious)).not.toContain("</script>");
 });
+
+
+test('the 3D catalog omits a stale room-scoped scene while retaining the same device in a valid whole-home scene', () => {
+  const roomScene: Scene = { ...custom, id: 'room-scene', scope: 'room', roomId: 'living' };
+  const home = state({ scenes: [roomScene, custom] });
+  home.devices = home.devices.map((device) => device.id === 'living-light' ? { ...device, roomId: 'family' } : device);
+  expect(modelSceneCatalog(home, 'demo').scenes.map((scene) => scene.id)).toEqual([custom.id]);
+});

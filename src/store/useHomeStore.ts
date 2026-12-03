@@ -17,13 +17,16 @@ import { applyModelPreset } from '../../packages/home-scene/src/modelScenePreset
 import { simulationPersistence } from '../features/three-d-home/simulationPersistence';
 import { overlayDemoDevices } from '../features/three-d-home/demoDeviceMapping';
 import { sceneEditChangesBehavior } from '../features/scenes/sceneEdits';
-import { assertSceneWriteAccess, canManageScenes, removeSceneState } from '../features/scenes/sceneManagement';
+import { assertSceneWriteAccess, canManageScenes, pauseSceneRoutines, removeSceneState } from '../features/scenes/sceneManagement';
 import { runSimulationScene } from '../features/scenes/simulationSceneExecution';
 import { createSceneReceiptDescriptor, sceneRestorationScope } from '../features/scenes/sceneRestorationScope';
 import { homeEditorScope } from '../features/home-shell/homeEditorScope';
 import { validCachedRoutineCollections } from './cachedRoutineValidation';
 import type { SimulationDevicePlacement } from '../../packages/home-scene/src/devicePlacement';
 import { synchronizeRuntimeDeviceCatalog } from '../features/three-d-home/runtimeDeviceCatalog';
+
+import { getSceneDependencyHealth, getRoutineDependencyHealth, pauseInvalidRoutines } from '../features/devices/deviceChangeImpact';
+import { canReviewDeviceDefinitions, canReviewSceneDefinition, canReviewRoutineDefinition } from '../features/devices/definitionReviewAccess';
 
 export const AC_TEMP_MIN_C = 15;
 export const AC_TEMP_MAX_C = 28;
@@ -660,6 +663,7 @@ function assertRoutineWriteAccess(state: HomeState, draft: RoutineDraft): void {
     scenes: state.scenes,
     household: state.household,
   });
+  if (getRoutineDependencyHealth(draft, state).needsReview) throw new Error('This routine needs review. Repair its devices and scenes before saving or enabling it.');
 }
 
 const profileSeed: Profile = {
@@ -2160,9 +2164,11 @@ export const useHomeStore = create<HomeState>()(
         assertCanManageRoutines(state);
         const existing = selectRoutines(state).find((candidate) => candidate.id === id);
         if (!existing) return {};
-        assertRoutineWriteAccess(state, existing);
-        assertRoutineWriteAccess(state, { ...existing, ...patch });
-        return updateRoutineCollections(state, id, patch);
+        if (!canReviewRoutineDefinition(state, existing)) assertRoutineWriteAccess(state, existing);
+        const repair = getRoutineDependencyHealth(existing, state).needsReview;
+        const reviewedPatch = repair ? { ...patch, enabled: false } : patch;
+        assertRoutineWriteAccess(state, { ...existing, ...reviewedPatch });
+        return updateRoutineCollections(state, id, reviewedPatch);
       }),
       toggleRoutine: (id) => set((state) => {
         assertCanManageRoutines(state);
@@ -2175,7 +2181,7 @@ export const useHomeStore = create<HomeState>()(
         assertCanManageRoutines(state);
         const routine = selectRoutines(state).find((candidate) => candidate.id === id);
         if (!routine) return {};
-        assertRoutineWriteAccess(state, routine);
+        if (!canReviewRoutineDefinition(state, routine)) assertRoutineWriteAccess(state, routine);
         return removeRoutineCollections(state, id);
       }),
 
@@ -2240,6 +2246,7 @@ export const useHomeStore = create<HomeState>()(
         const initial = get();
         const scene = initial.scenes.find((candidate) => candidate.id === sceneId);
         if (!scene || options?.signal?.aborted) return;
+        if (getSceneDependencyHealth(scene, initial).needsReview) throw new Error('This scene needs review. Repair its devices and room before running it.');
         if (isModelHome(initial) && !canShareModelScenes(initial)) {
           throw new Error('Model scene controls require the local home owner.');
         }
@@ -2254,6 +2261,7 @@ export const useHomeStore = create<HomeState>()(
             // Disk hydration must never carry a preset across accounts, revoked grants, or scene edits.
             if (options?.signal?.aborted || homeEditorScope(current) !== identity || current.authTaskBlockingHome
               || current.scenes.find((candidate) => candidate.id === sceneId) !== scene
+              || getSceneDependencyHealth(scene, current).needsReview
               || modelPresetForScene(current, scene) !== modelPreset) {
               throw new Error('Home access changed. Open the scene again before running it.');
             }
@@ -2307,6 +2315,7 @@ export const useHomeStore = create<HomeState>()(
         set((state) => {
           const scene = state.scenes.find((s) => s.id === sceneId);
           if (!scene) return {};
+          if (getSceneDependencyHealth(scene, state).needsReview) throw new Error('This scene needs review before running.');
 
           const devices = state.devices.map((d) => {
             const actions = scene.actions.filter((a) => a.deviceId === d.id);
@@ -2342,10 +2351,12 @@ export const useHomeStore = create<HomeState>()(
         set((state) => {
           const scene = state.scenes.find((item) => item.id === sceneId);
           if (!scene) return {};
-          assertSceneWriteAccess(state, scene);
+          if (!canReviewSceneDefinition(state, scene)) assertSceneWriteAccess(state, scene);
           const updated = { ...scene, ...patch, id: scene.id };
           assertSceneWriteAccess(state, updated);
-          return { scenes: state.scenes.map((item) => item.id === sceneId
+          const paused = canReviewDeviceDefinitions(state) ? pauseInvalidRoutines(state)
+            : getSceneDependencyHealth(scene, state).needsReview ? { flows: pauseSceneRoutines(state, sceneId) } : {};
+          return { ...paused, scenes: state.scenes.map((item) => item.id === sceneId
             ? { ...updated, ...(sceneEditChangesBehavior(scene, patch) ? { modelPreset: undefined } : {}) } : item) };
         }),
 

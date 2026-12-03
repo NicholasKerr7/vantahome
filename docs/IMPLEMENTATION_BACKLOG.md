@@ -1,9 +1,22 @@
 # VantaHome implementation backlog
 
-Maintained December 2, 2026. This is the current delivery queue, not a claim that
+Maintained December 3, 2026. This is the current delivery queue, not a claim that
 every undiscovered defect has been found. Start with [working context](WORKING_CONTEXT.md)
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
+
+## Device-change review — Preview 119 built, phone acceptance pending
+
+- Move/removal dependency cards, permission-safe scene/routine recovery, explicit
+  repair and paused-state persistence are implemented. Invalid definitions cannot
+  run; unchanged device commands and IDs survive repair. Mid-delay routine edits
+  cancel old work, and old editors cannot silently re-enable paused routines.
+- Removal uses its own focused review; existing device settings are preserved on
+  moves. No live registry mutations or hardware changes were performed by browser
+  tests. See [implementation and phone acceptance](DEVICE_CHANGE_REVIEW.md).
+- **461 tests / 33 suites**, types, secret scan and 15 responsive browser profiles
+  pass. Preview **119** built and package/signature verified. Installation and
+  physical acceptance remain pending; automated checks are not iPhone acceptance.
 
 ## Flow review — December 2, source findings and next choices
 
@@ -13,19 +26,10 @@ and explicitly deferred hardware work. Evidence: 28 existing scene-scope,
 routine-access and ownership-service tests pass; this is not new browser or
 physical acceptance. Log: `work/flow-review-dec02-tests.log`.
 
-- **Next recommended flow: review device-change impact (P2).** Removal currently
-  confirms only the added device and its placement (`RemovePlacedDevice.tsx`).
-  `removeSimulationDevice` refreshes the registry without repairing local scene
-  definitions. `sceneIsVisible` requires every referenced device to exist in the
-  visible catalog, so deleting one device can hide its entire saved scene,
-  including from its Owner. Moving a device preserves its ID but does not review
-  dependent scene room scope; a room-labeled scene can retain a moved target.
-  These are source-supported usability/integrity gaps, not evidence of a grant
-  bypass. Current execution still enforces room/device permissions. Add a review
-  of affected scenes/routines, explicit repair choices and a Needs review state.
-  Retain authorized-manager repair access while never exposing another member's
-  unauthorized scene content. Inspect routine dependencies in the same flow;
-  the demonstrated disappearing-list behavior applies to scenes.
+- **Device-change impact (P2) implemented December 3.** The source findings below
+  drove the completed review/repair flow above: deleted references used to hide
+  whole scenes, and room-scoped scenes could retain moved targets. Preserved the
+  existing control grants and separated repair visibility from execution access.
 - **Before MFA-dependent ownership transfer: in-app reauthentication (P1,
   conditional on an enrolled factor).** Migration 028 requires a password within
   five minutes and AAL2 for an account with verified MFA. The service currently

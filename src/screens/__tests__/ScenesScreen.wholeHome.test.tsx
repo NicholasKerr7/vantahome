@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import ScenesScreen from '../ScenesScreen';
 import ModalCard from '../../components/ModalCard';
 import ModalField from '../../components/ModalField';
@@ -190,4 +190,47 @@ test('keeps an off scene child-lock change visible in the detailed action list',
   fireEvent.press(screen.getByLabelText('Details for Kitchen off'));
   const actions = screen.UNSAFE_getAllByType(ModalField).find((field) => field.props.label === 'Actions')!;
   expect(actions.findAllByProps({ children: 'Kitchen stove: off, child lock off' }).length).toBeGreaterThan(0);
+});
+
+test('repairs a removed target explicitly while preserving surviving raw commands and not running', () => {
+  const original: Scene = { ...wholeScene, actions: [
+    { type: 'toggle', deviceId: 'lamp' },
+    { type: 'patch', deviceId: 'lamp', patch: { color: '#112233', brightness: 21 } },
+    { type: 'patch', deviceId: 'removed', patch: { isOn: true, brightness: 60 } },
+  ] };
+  useHomeStore.setState({ scenes: [original] });
+  const devices = useHomeStore.getState().devices;
+  const screen = render(<ScenesScreen embedded />);
+  fireEvent.press(screen.getByLabelText('Repair Good night'));
+  expect(screen.UNSAFE_getAllByType(ModalActionRow).at(-1)?.props.actions[2].disabled).toBe(true);
+  fireEvent.press(screen.getAllByText('Repair scene').at(-1)!);
+  expect(screen.getByText(/Needs review · 1 unavailable/)).toBeTruthy();
+  expect(useHomeStore.getState().scenes[0]).toBe(original);
+  fireEvent.press(screen.getByText('Save'));
+  expect(useHomeStore.getState().scenes[0].actions).toEqual(original.actions.slice(0, 2));
+  expect(useHomeStore.getState().devices).toBe(devices);
+});
+
+test('lets a moved room-scene retain its target through an explicit Whole home change', () => {
+  useHomeStore.setState({ scenes: [legacyScene], devices: useHomeStore.getState().devices.map((device) => device.id === 'lamp' ? { ...device, roomId: 'bedroom' } : device) });
+  const screen = render(<ScenesScreen embedded />);
+  fireEvent.press(screen.getByLabelText('Repair Evening'));
+  fireEvent.press(screen.getAllByText('Repair scene').at(-1)!);
+  expect(screen.getByText(/1 outside this room/)).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Whole home'));
+  fireEvent.press(screen.getByText('Save'));
+  expect(useHomeStore.getState().scenes[0]).toMatchObject({ id: legacyScene.id, scope: 'home', roomId: '', actions: legacyScene.actions });
+});
+
+test('does not overwrite a scene revised while its repair editor was open', async () => {
+  const broken: Scene = { ...wholeScene, actions: [...wholeScene.actions, { type: 'toggle', deviceId: 'removed', on: true }] };
+  useHomeStore.setState({ scenes: [broken] });
+  const screen = render(<ScenesScreen embedded />);
+  fireEvent.press(screen.getByLabelText('Repair Good night'));
+  fireEvent.press(screen.getAllByText('Repair scene').at(-1)!);
+  const revised = { ...broken, name: 'New revision' };
+  act(() => useHomeStore.setState({ scenes: [revised] }));
+  fireEvent.press(screen.getByText('Save'));
+  await waitFor(() => expect(screen.getByText(/Close and reopen the editor/)).toBeTruthy());
+  expect(useHomeStore.getState().scenes[0]).toBe(revised);
 });

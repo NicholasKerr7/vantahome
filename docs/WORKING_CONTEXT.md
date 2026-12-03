@@ -1,6 +1,6 @@
 # VantaHome working context
 
-Last maintained: **2026-12-02**. Read this before rediscovering the project.
+Last maintained: **2026-12-03**. Read this before rediscovering the project.
 
 Track remaining work and deeper implementation opportunities in the maintained
 [implementation backlog](IMPLEMENTATION_BACKLOG.md). Update it at meaningful
@@ -51,11 +51,31 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Device-change review — December 3 / Preview 119 built, not installed
+
+- Added move/removal impact review, authorized **Needs review** scene/routine
+  recovery and explicit repairs that preserve unchanged commands. Whole-home
+  links follow device identity; room-scoped mismatches cannot run until repaired.
+- Complete registry refreshes persist invalid routines paused; repairs never
+  silently restart them. Delayed routines stop on definition changes, and stale
+  editors cannot overwrite a newer pause. Permission-filtered directories never
+  imply deletion. Visible light-only repair does not require camera access.
+- Removal now uses a separate bounded review so the controller is not squeezed;
+  its completion correctly closes after its own registry refresh.
+- **461 tests / 33 suites**, types, secret scan and 15 responsive browser
+  profiles pass. Preview **119** built; signing, staging identity, review markers
+  and unchanged scene hash are verified. Older-save dashboard/control/reopen
+  browser smoke also passes. Not installed; physical acceptance is
+  pending. Signing expires December 4, 20:26:45 UTC; refresh for later installs. See
+  [device-change review](DEVICE_CHANGE_REVIEW.md) for boundaries and acceptance.
+- No backend, hardware, scene/routine sync or permission expansion. The ownership
+  MFA completion gap and other explicit deferrals below remain separate work.
+
 ## Flow review — December 2 / recommendations only
 
 - Reviewed current source and backlog; no app code, server, package or phone
-  change. Next recommended implementation is a device move/removal impact review:
-  deleting a referenced device currently hides the whole scene; moving one can
+  change. The review recommended the now-implemented device move/removal flow:
+  deleting a referenced device previously hid the whole scene; moving one could
   leave a room-labeled scene targeting its new room. Keep existing access guards.
 - Ownership transfer has a conditional MFA completion gap: the server requires
   verification for enrolled factors, but the app has no inline challenge flow.

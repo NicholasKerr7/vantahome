@@ -7,7 +7,9 @@ import { useShallow } from "zustand/react/shallow";
 import type { RootStackParamList } from "../app/AppNavigator";
 import { openHomeFeature } from "../app/homeNavigation";
 import { useHomeStore } from "../store/useHomeStore";
-import { canManageRoutines, selectVisibleRoutines } from "../store/routines";
+import { canManageRoutines } from "../store/routines";
+import { selectReviewableRoutines } from "../features/devices/definitionReviewAccess";
+import { getRoutineDependencyHealth } from "../features/devices/deviceChangeImpact";
 import { theme } from "../theme/theme";
 import { EmbeddedAutomations } from "./components/EmbeddedCollections";
 import { useCollectionDirectory } from "./components/useCollectionDirectory";
@@ -26,7 +28,11 @@ export default function AutomationsScreen({
 }: AutomationsScreenProps = {}) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const routines = useHomeStore(useShallow(selectVisibleRoutines));
+  const routines = useHomeStore(useShallow(selectReviewableRoutines));
+  const reviewRoutineIds = useHomeStore(useShallow((state) =>
+    selectReviewableRoutines(state).filter((routine) => getRoutineDependencyHealth(routine, state).needsReview)
+      .map((routine) => routine.id),
+  ));
   const canManage = useHomeStore(canManageRoutines);
   const [error, setError] = useState<string | null>(null);
   const toggleRoutine = useHomeStore((state) => state.toggleRoutine);
@@ -67,6 +73,7 @@ export default function AutomationsScreen({
     <View style={styles.content} testID="automations-screen-content">
       <EmbeddedAutomations
         routines={filtered}
+        reviewRoutineIds={reviewRoutineIds}
         canManage={canManage}
         error={error}
         deviceName={deviceId ? (device?.name ?? "This device") : undefined}

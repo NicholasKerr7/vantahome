@@ -57,6 +57,9 @@ import { buildAssistantSceneAction } from '../features/home-assistant/assistantS
 import { SceneEndReview } from '../features/scenes/SceneEndReviewDialog';
 import { useSceneEndReview } from '../features/scenes/useSceneEndReview';
 
+import { selectReviewableScenes, canReviewSceneDefinition } from '../features/devices/definitionReviewAccess';
+import { getSceneDependencyHealth } from '../features/devices/deviceChangeImpact';
+
 export type ScenesScreenProps = {
   /** The root feature wrapper provides the title, safe areas and back navigation. */
   embedded?: boolean;
@@ -68,7 +71,7 @@ export type ScenesScreenProps = {
 };
 
 type SceneEditorActions = { selectedDeviceIds: string[]; overrides: Record<string, Partial<Device>> };
-type SceneEditorSession = { scope: string; invalidated: boolean; actions?: SceneEditorActions; explicitSettings: boolean };
+type SceneEditorSession = { scope: string; invalidated: boolean; actions?: SceneEditorActions; explicitSettings: boolean; source?: Scene; health?: string };
 
 /** Keep scene controls reusable in the original tab or the 3D home's feature wrapper. */
 export default function ScenesScreen({ embedded = false, assistantDraftToken, sceneEndId, onSceneEndHandled }: ScenesScreenProps = {}) {
@@ -165,9 +168,9 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
   const tabBarGap = Math.round((isTablet ? 12 : 8) * scale);
   const tabBarPad = tabBarInset + tabBarHeight + tabBarGap;
   const rooms = useHomeStore(useShallow(selectVisibleRooms));
-  const storedScenes = useHomeStore((s) => s.scenes);
+  const scenes = useHomeStore(useShallow(selectReviewableScenes));
+  const reviewSceneIds = useHomeStore(useShallow((state) => selectReviewableScenes(state).filter((scene) => getSceneDependencyHealth(scene, state).needsReview).map((scene) => scene.id)));
   const devices = useHomeStore(useShallow(selectVisibleDevices));
-  const scenes = useMemo(() => storedScenes.filter((scene) => sceneIsVisible(scene, rooms, devices)), [storedScenes, rooms, devices]);
   const runScene = useHomeStore((s) => s.runScene);
   const sceneRequestPending = useRef(false);
   const requestScene = async (sceneId: string) => {
@@ -232,8 +235,9 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
   }, []);
 
   /** Capture each modal opening independently; the surrounding screen can remain mounted across homes. */
-  const beginEditor = (actions?: SceneEditorActions, explicitSettings = false) => {
-    const session = { scope: homeEditorScope(useHomeStore.getState()), invalidated: false, actions, explicitSettings };
+  const beginEditor = (actions?: SceneEditorActions, explicitSettings = false, source?: Scene) => {
+    const current = useHomeStore.getState();
+    const session = { scope: homeEditorScope(current), invalidated: false, actions, explicitSettings, source, health: source ? JSON.stringify(getSceneDependencyHealth(source, current)) : undefined };
     activeEditorSession.current = session;
     setEditorSession(session);
   };
@@ -256,6 +260,8 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
     [detailSceneId, scenes],
   );
   const modelHome = useHomeStore(isModelHome);
+  const detailNeedsReview = Boolean(detailScene && reviewSceneIds.includes(detailScene.id));
+  const editorHealth = editorSession?.source ? getSceneDependencyHealth(editorSession.source, { devices, rooms }) : null;
   const detailOutcome = detailScene ? sceneOutcome(detailScene, devices, modelHome) : null;
   const detailActionLabels = useMemo(() => {
     if (!detailScene) return [];
@@ -271,6 +277,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
   const sections = useMemo(
     () => [
       { room: { id: 'whole-home-scenes', name: 'Whole home' }, scenes: scenes.filter(isWholeHomeScene) },
+      { room: { id: 'unavailable-room-scenes', name: 'Needs review' }, scenes: scenes.filter((scene) => !isWholeHomeScene(scene) && !rooms.some((room) => room.id === scene.roomId)) },
       ...rooms.map((room) => ({
         room,
         scenes: scenes.filter((scene) => !isWholeHomeScene(scene) && scene.roomId === room.id),
@@ -549,6 +556,12 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
     // Validate the captured opening again at the mutation boundary, including away-and-back changes.
     if (!editorSession || editorSession.invalidated || activeEditorSession.current !== editorSession || homeEditorScope(useHomeStore.getState()) !== editorSession.scope) return;
     if (sceneScope === 'room' && !roomId) return;
+    const current = useHomeStore.getState();
+    if (editorSession.source && (current.scenes.find((scene) => scene.id === editingSceneId) !== editorSession.source
+      || JSON.stringify(getSceneDependencyHealth(editorSession.source, current)) !== editorSession.health)) {
+      setSceneError('This scene or its devices changed. Close and reopen the editor to review the latest setup.');
+      return;
+    }
     const room = rooms.find((r) => r.id === roomId);
     const name = sceneName.trim() || `${sceneScope === 'home' ? 'Whole home' : room?.name ?? 'Room'} Scene`;
     try {
@@ -556,6 +569,9 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
         const device = deviceMap.get(id);
         if (!device) return [];
         const override = overrides[id];
+        // Retain every unchanged command exactly, including relative toggles and multiple actions per device.
+        const original = editorSession.source?.actions.filter((action) => action.deviceId === id);
+        if (original?.length && sceneValuesEqual(editorSession.actions?.overrides[id], override)) return original;
         // Imported suggestions retain only proposed or explicitly edited fields. Newly selected devices use the normal editor.
         return [editorSession.explicitSettings && override && Object.keys(override).length
           ? buildAssistantSceneAction(device, override) : buildSceneAction(device, override)];
@@ -564,7 +580,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
 
       if (editingSceneId) {
         // An unchanged draft retains its saved commands instead of inheriting live device values.
-        const actionsChanged = !sceneValuesEqual(editorSession.actions, { selectedDeviceIds: permittedSelection, overrides });
+        const actionsChanged = Boolean(editorHealth?.needsReview) || !sceneValuesEqual(editorSession.actions, { selectedDeviceIds: permittedSelection, overrides });
         updateScene(editingSceneId, { roomId: sceneScope === 'home' ? '' : roomId, scope: sceneScope, name, ...(actionsChanged ? { actions } : {}) });
       } else {
         addScene({ roomId: sceneScope === 'home' ? '' : roomId, scope: sceneScope, name, actions });
@@ -577,7 +593,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
 
   const openEdit = (scene: Scene, explicitSettings = false) => {
     setSceneError(null);
-    if (!sceneIsVisible(scene, rooms, devices)) return;
+    if (!sceneIsVisible(scene, rooms, devices) && !canReviewSceneDefinition(useHomeStore.getState(), scene)) return;
     setEditingSceneId(scene.id);
     setShowCreate(true);
     setSceneName(scene.name);
@@ -597,7 +613,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
       nextOverrides[action.deviceId] = { ...action.patch };
     });
     setOverrides(nextOverrides);
-    beginEditor({ selectedDeviceIds: deviceIds, overrides: nextOverrides }, explicitSettings);
+    beginEditor({ selectedDeviceIds: deviceIds, overrides: nextOverrides }, explicitSettings, useHomeStore.getState().scenes.find((entry) => entry.id === scene.id));
   };
 
   /** Presets enter the ordinary editor as drafts; choosing one never runs or overwrites a scene. */
@@ -743,6 +759,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
       <View style={contentStyle} testID="scenes-screen-content">
         {embedded ? <EmbeddedScenes
           scenes={sections.flatMap((section) => section.scenes)}
+          reviewSceneIds={reviewSceneIds}
           rooms={rooms}
           activeSceneId={activeSceneId}
           onCreate={openCreate}
@@ -851,6 +868,11 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
               : "Bring your home together in one touch."}
           </Text>
 
+          {editorHealth?.needsReview && <Text accessibilityRole="alert" style={styles.repairNotice}>
+            Needs review · {editorHealth.missingDeviceIds.length} unavailable, {editorHealth.outsideRoomDeviceIds.length} outside this room.
+            {' '}Choose replacements below or save only the selected devices. Choose Whole home to keep moved devices.
+            {' '}Saving removes unselected targets; unchanged settings are kept. Nothing runs.
+          </Text>}
           <ModalField label="Scene name" labelStyle={modalLabelStyle}>
             {sceneError && <Text accessibilityRole="alert" style={modalHintStyle}>{sceneError}</Text>}
             <TextInput
@@ -1003,6 +1025,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
           }} style={styles.endSceneButton}><Ionicons name="return-down-back-outline" size={18} color={theme.colors.accentText} /><Text style={styles.endSceneText}>End scene · review previous settings</Text></Pressable>}
           {canManage && <Pressable accessibilityLabel={`Delete ${detailScene?.name ?? 'scene'}`} onPress={beginDelete} style={styles.deleteSceneButton}><Ionicons name="trash-outline" size={17} color={theme.colors.subtext} /><Text style={styles.deleteSceneText}>Delete scene</Text></Pressable>}
 
+          {detailNeedsReview && <Text accessibilityRole="alert" style={styles.repairNotice}>Needs review · A saved device or room changed. Repair the selection before running. Your saved settings are kept.</Text>}
           <ModalField label="Actions" labelStyle={modalLabelStyle}>
             {detailActionLabels.length === 0 ? (
               <Text style={modalHintStyle}>
@@ -1055,7 +1078,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
                 textStyle: modalGhostTextStyle,
               },
               {
-                label: "Edit",
+                label: detailNeedsReview ? "Repair scene" : "Edit",
                 onPress: () => {
                   if (!detailScene) return;
                   setDetailSceneId(null);
@@ -1066,6 +1089,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
               },
               {
                 label: "Run scene",
+                disabled: detailNeedsReview,
                 onPress: () => {
                   if (!detailScene) return;
                   void requestScene(detailScene.id);
@@ -1085,6 +1109,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
 }
 
 const styles = StyleSheet.create({
+  repairNotice: { color: theme.colors.accentText, backgroundColor: theme.colors.card2, borderRadius: 16, padding: 12, marginVertical: 8, fontSize: 12, lineHeight: 18 },
   endSceneButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, padding: 12, backgroundColor: theme.colors.card2 },
   endSceneText: { flex: 1, color: theme.colors.accentText, fontSize: 12, fontWeight: '600' },
   deleteSceneButton: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, backgroundColor: theme.colors.glass },

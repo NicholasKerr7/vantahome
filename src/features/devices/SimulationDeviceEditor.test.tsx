@@ -119,6 +119,37 @@ test('commits the room and compatible default position together without passing 
     placement: createDefaultDevicePlacement('master-bedside-left', 'master') }));
 });
 
+test('reviews current scene and routine consequences for a room move without changing saved definitions', async () => {
+  const scene = { id: 'evening', name: 'Living room evening', roomId,
+    actions: [{ type: 'toggle' as const, deviceId, on: true }] };
+  useHomeStore.setState({ scenes: [scene], rules: [], flows: [] });
+  const screen = render(<SimulationDeviceEditor deviceId={deviceId} onClose={jest.fn()} onSaved={jest.fn()} />);
+  await waitFor(() => expect(screen.getByLabelText('Device name')).toBeTruthy());
+  chooseMasterRoom(screen);
+  fireEvent.press(screen.getByLabelText('Continue'));
+  fireEvent.press(screen.getByLabelText('Continue'));
+  expect(screen.getByText('1 needs review')).toBeTruthy();
+  expect(screen.getByText('Living room evening')).toBeTruthy();
+  expect(screen.getByText('Needs review · Will pause')).toBeTruthy();
+  await act(async () => { useHomeStore.setState({ flows: [{ id: 'sunset', name: 'Sunset evening', enabled: true,
+    triggers: [{ type: 'time', hour: 18, minute: 0 }], conditions: [], actions: [{ type: 'run-scene', sceneId: scene.id }] }] }); });
+  expect(screen.getByText('2 need review')).toBeTruthy();
+  expect(screen.getByText('Sunset evening')).toBeTruthy();
+  expect(update).not.toHaveBeenCalled();
+  expect(useHomeStore.getState().scenes).toEqual([scene]);
+  expect(useHomeStore.getState().devices[0]).toEqual(original);
+  expect(useHomeStore.getState().flows[0].enabled).toBe(true);
+});
+
+test('does not show a room-move warning when only renaming and repositioning the device', async () => {
+  useHomeStore.setState({ scenes: [{ id: 'evening', name: 'Living room evening', roomId,
+    actions: [{ type: 'toggle', deviceId, on: true }] }], rules: [], flows: [] });
+  const screen = render(<SimulationDeviceEditor deviceId={deviceId} onClose={jest.fn()} onSaved={jest.fn()} />);
+  await reviewEdit(screen);
+  expect(screen.queryByTestId('device-change-impact-review')).toBeNull();
+  expect(update).not.toHaveBeenCalled();
+});
+
 test('restores an uncertain edit and retries the exact payload with no route to change it', async () => {
   const draft = { requestId: secondRequestId, deviceId, expectedRevision: 3, name: 'Recovered lamp', roomId, placement: original.modelPlacement! };
   restore.mockResolvedValue(draft);

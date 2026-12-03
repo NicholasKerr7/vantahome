@@ -22,7 +22,9 @@ import {
   type FlowCondition,
   type FlowTrigger,
 } from "../store/useHomeStore";
-import { selectVisibleRoutines, type RoutineDraft } from "../store/routines";
+import type { RoutineDraft } from "../store/routines";
+import { selectReviewableRoutines } from "../features/devices/definitionReviewAccess";
+import { getRoutineDependencyHealth } from "../features/devices/deviceChangeImpact";
 import { useCollectionDirectory } from "./components/useCollectionDirectory";
 import {
   describeAction,
@@ -56,7 +58,10 @@ type EditorSection = typeof EDITOR_SECTIONS[number]['id'];
 export default function AutomationBuilderScreen({ navigation, route }: Props) {
   const guard = useRoutineEditorGuard();
   const timeZoneLabel = useRoutineTimeZone();
-  const routines = useHomeStore(useShallow(selectVisibleRoutines));
+  const routines = useHomeStore(useShallow(selectReviewableRoutines));
+  const dependencyDirectory = useHomeStore(useShallow((state) => ({
+    devices: state.devices, rooms: state.rooms, scenes: state.scenes, household: state.household,
+  })));
   const addRoutine = useHomeStore((state) => state.addRoutine);
   const updateRoutine = useHomeStore((state) => state.updateRoutine);
   const removeRoutine = useHomeStore((state) => state.removeRoutine);
@@ -69,6 +74,7 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
         ? routine.source.kind === "flow" && routine.source.id === flowId
         : false,
   );
+  const [openingRevision] = useState(() => existing ? JSON.stringify(existing) : null);
   const device = directory.devices.find((entry) => entry.id === deviceId);
   const missing = Boolean((routineId || flowId) && !existing);
   const [name, setName] = useState(
@@ -92,13 +98,27 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedSection, setSelectedSection] = useState<EditorSection>('overview');
+  const existingNeedsReview = Boolean(existing && getRoutineDependencyHealth(existing, dependencyDirectory).needsReview);
+  const [openedForRepair] = useState(existingNeedsReview);
+  const repairing = openedForRepair || existingNeedsReview;
+  const draftHealth = getRoutineDependencyHealth({ name, enabled, triggers, conditions, actions }, dependencyDirectory);
+  const reviewIssues = [
+    draftHealth.missingDeviceIds.length ? `${draftHealth.missingDeviceIds.length} unavailable ${draftHealth.missingDeviceIds.length === 1 ? 'device' : 'devices'}` : null,
+    draftHealth.missingSceneIds.length ? `${draftHealth.missingSceneIds.length} unavailable ${draftHealth.missingSceneIds.length === 1 ? 'scene' : 'scenes'}` : null,
+    draftHealth.invalidSceneIds.length ? `${draftHealth.invalidSceneIds.length} ${draftHealth.invalidSceneIds.length === 1 ? 'scene needs' : 'scenes need'} repair` : null,
+    draftHealth.missingMemberIds.length ? `${draftHealth.missingMemberIds.length} unavailable ${draftHealth.missingMemberIds.length === 1 ? 'person' : 'people'}` : null,
+    !draftHealth.hasTriggers ? 'A When step is needed' : null,
+    !draftHealth.hasActions ? 'A Do step is needed' : null,
+  ].filter(Boolean).join(' · ');
   const canSave = Boolean(
     name.trim() &&
-      triggers.length &&
-      actions.length &&
       !missing &&
+      !draftHealth.needsReview &&
       !guard.unavailable,
   );
+  const saveHint = !name.trim() || !draftHealth.hasTriggers || !draftHealth.hasActions
+    ? "Add a name, at least one When step and one Do step."
+    : "Review the unavailable targets in When, Only if and Do before saving.";
 
   /** Keep one complete routine chapter visible while preserving the unsaved draft across tabs. */
   function selectSection(section: EditorSection) {
@@ -137,15 +157,25 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
     setError(null);
   }
 
+  /** Never overwrite a pause or another edit with this editor's older enabled state or action list. */
+  function revisionChanged(): boolean {
+    if (!existing) return false;
+    const current = selectReviewableRoutines(useHomeStore.getState()).find((routine) => routine.id === existing.id);
+    if (JSON.stringify(current) === openingRevision) return false;
+    setError('This routine changed while you were editing. Return to Routines and reopen it to review the latest setup.');
+    return true;
+  }
+
   /** Preserve the canonical identity of a legacy schedule when editing it into a richer routine. */
   function saveRoutine() {
+    if (revisionChanged()) return;
     if (!canSave) {
-      setError("Add a name, at least one When step and one Do step.");
+      setError(saveHint);
       return;
     }
     const draft: RoutineDraft = {
       name: name.trim(),
-      enabled,
+      enabled: repairing ? false : enabled,
       triggers,
       conditions,
       actions,
@@ -170,7 +200,7 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
 
   /** Require an explicit second action before deleting the complete saved routine. */
   function deleteRoutine() {
-    if (!existing) return;
+    if (!existing || revisionChanged()) return;
     const validationError = guard.validate(existing.id);
     if (validationError) {
       setError(validationError);
@@ -211,7 +241,7 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
             : actions)[editor.index];
   return (
     <DeepScreen title={existing ? 'Edit routine' : 'New routine'} eyebrow="YOUR HOME / ROUTINES"
-      onBack={() => navigation.goBack()} actions={<DeepAction label="Save" accessibilityLabel="Save routine" primary disabled={!canSave} onPress={saveRoutine} />}>
+      onBack={() => navigation.goBack()} actions={<DeepAction label={repairing ? "Save paused" : "Save"} accessibilityLabel="Save routine" primary disabled={!canSave} onPress={saveRoutine} />}>
       <Text style={styles.timeZone}>{timeZoneLabel}</Text>
       <DeepTabs items={EDITOR_SECTIONS} selectedId={selectedSection} onSelect={selectSection} />
       <ScrollView
@@ -232,6 +262,12 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
           </View>
         ) : (
           <>
+            {(repairing || (existing && draftHealth.needsReview)) && <View style={styles.card} accessibilityLiveRegion="polite" testID="routine-review-notice">
+              <Text style={styles.sectionTitle}>{draftHealth.needsReview ? 'Needs review' : 'Ready to save paused'}</Text>
+              {reviewIssues ? <Text style={styles.helper}>{reviewIssues}</Text> : null}
+              <Text style={styles.helper}>All saved steps are preserved. Replace or remove unavailable targets in When, Only if and Do. Repair referenced scenes first, or choose a different scene.</Text>
+              <Text style={styles.helper}>After repair, this routine saves paused. Enable it from Routines when you are ready.</Text>
+            </View>}
             {selectedSection === 'overview' && <View style={styles.card}>
               <Text style={styles.eyebrow}>BUILT AROUND YOUR DAY</Text>
               <Text style={styles.label}>Routine name</Text>
@@ -247,14 +283,15 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
               <View style={styles.enabledRow}>
                 <View style={styles.flex}>
                   <Text style={styles.sectionTitle}>
-                    {enabled ? "Enabled" : "Paused"}
+                    {repairing ? "Saves paused" : enabled ? "Enabled" : "Paused"}
                   </Text>
                   <Text style={styles.helper}>{ROUTINE_EXECUTION.summary}</Text>
                   <Text style={styles.helper}>{ROUTINE_EXECUTION.storage}</Text>
                 </View>
                 <ThemedSwitch
                   accessibilityLabel="Routine enabled"
-                  value={enabled}
+                  value={repairing ? false : enabled}
+                  disabled={repairing || draftHealth.needsReview}
                   onValueChange={setEnabled}
                   trackColor={SWITCH_COLORS}
                   thumbColor={theme.colors.accent}
@@ -316,7 +353,7 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
             />}
             {!canSave && selectedSection === 'overview' && (
               <Text style={styles.helper}>
-                A routine needs a name, a When step and a Do step.
+                {saveHint}
               </Text>
             )}
             {error && (

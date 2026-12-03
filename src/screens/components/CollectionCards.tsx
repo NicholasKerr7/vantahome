@@ -14,13 +14,13 @@ const IDENTITY_ICONS: Record<SceneIdentity, keyof typeof Ionicons.glyphMap> = {
 };
 
 type SceneCardProps = {
-  scene: Scene; roomName: string; active: boolean; compact: boolean;
+  needsReview?: boolean; scene: Scene; roomName: string; active: boolean; compact: boolean;
   directory: CollectionDirectory; modelHome?: boolean; onRun: (id: string) => void; onOpen: (id: string) => void; onEnd?: (id: string) => void;
 };
 
 /** Give each scene an action-led composition, with a separate and equally reachable details control. */
-export function SceneMoodCard({ scene, roomName, active, compact, directory, modelHome = false, onRun, onOpen, onEnd }: SceneCardProps) {
-  const showEnd = active && Boolean(onEnd);
+export function SceneMoodCard({ scene, roomName, active, compact, directory, modelHome = false, onRun, onOpen, onEnd, needsReview = false }: SceneCardProps) {
+  const showEnd = !needsReview && active && Boolean(onEnd);
   const identity = sceneIdentity(scene, directory);
   const outcome = sceneOutcome(scene, directory.devices, modelHome);
   const warm = identity === 'light';
@@ -29,7 +29,7 @@ export function SceneMoodCard({ scene, roomName, active, compact, directory, mod
     <CinematicCardArtwork artwork={sceneArtwork(scene)} variant="scene-backdrop" testID={`scene-artwork-${scene.id}`} />
     <View style={styles.sceneHeader}>
       <View style={[styles.sceneBadge, styles.roomLabel]}><Ionicons name="location-outline" size={12} color={theme.colors.text} /><Text style={styles.roomText} numberOfLines={1}>{roomName}</Text></View>
-      <View style={[styles.sceneBadge, styles.sceneState]}><View style={[styles.stateDot, active && styles.stateDotOn]} /><Text style={[styles.sceneStateText, active && styles.sceneStateTextOn]}>{active ? 'Last used' : outcome.simulationOnly ? 'Simulation' : 'Saved'}</Text></View>
+      <View style={[styles.sceneBadge, styles.sceneState]}><View style={[styles.stateDot, active && styles.stateDotOn]} /><Text style={[styles.sceneStateText, active && styles.sceneStateTextOn]}>{needsReview ? 'Needs review' : active ? 'Last used' : outcome.simulationOnly ? 'Simulation' : 'Saved'}</Text></View>
     </View>
     <View style={styles.sceneMain}>
       <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.moodMark, warm && styles.moodWarm, cool && styles.moodCool, compact && styles.moodCompact]}>
@@ -38,13 +38,13 @@ export function SceneMoodCard({ scene, roomName, active, compact, directory, mod
       </View>
       <View style={styles.sceneCopy}>
         <Text accessibilityRole="header" style={[styles.sceneName, styles.sceneLabelShadow, compact && styles.sceneNameCompact]} numberOfLines={compact ? 1 : 2}>{scene.name}</Text>
-        <Text style={[styles.sceneDevices, styles.sceneLabelShadow]} numberOfLines={2}>{outcome.summary}</Text>
-        <Text style={[styles.sceneCount, styles.sceneLabelShadow]} numberOfLines={1}>{outcome.impact ?? `${outcome.deviceCount} ${outcome.deviceCount === 1 ? 'device' : 'devices'} · Review all settings`}</Text>
+        <Text style={[styles.sceneDevices, styles.sceneLabelShadow]} numberOfLines={2}>{needsReview ? 'A device or room has changed.' : outcome.summary}</Text>
+        <Text style={[styles.sceneCount, styles.sceneLabelShadow]} numberOfLines={1}>{needsReview ? 'Running paused · Your settings are kept' : outcome.impact ?? `${outcome.deviceCount} ${outcome.deviceCount === 1 ? 'device' : 'devices'} · Review all settings`}</Text>
       </View>
     </View>
     <View style={styles.sceneActions}>
-      <Pressable accessibilityLabel={`${showEnd ? 'End' : 'Run'} ${scene.name}`} accessibilityHint={showEnd ? 'Review previous settings before ending this scene. No devices change yet.' : `${outcome.simulationOnly ? 'Simulation. ' : ''}${outcome.summary}.${outcome.impact ? ` ${outcome.impact}. Review details before running.` : ''}`} style={styles.runButton} onPress={() => showEnd ? onEnd?.(scene.id) : onRun(scene.id)}>
-        <Ionicons name={showEnd ? "return-down-back-outline" : "play"} size={15} color={theme.colors.bg0} /><Text style={styles.runText}>{showEnd ? "End scene" : "Run scene"}</Text>
+      <Pressable accessibilityLabel={`${needsReview ? 'Repair' : showEnd ? 'End' : 'Run'} ${scene.name}`} accessibilityHint={needsReview ? 'Review affected devices before saving. Nothing runs.' : showEnd ? 'Review previous settings before ending this scene. No devices change yet.' : `${outcome.simulationOnly ? 'Simulation. ' : ''}${outcome.summary}.${outcome.impact ? ` ${outcome.impact}. Review details before running.` : ''}`} style={styles.runButton} onPress={() => needsReview ? onOpen(scene.id) : showEnd ? onEnd?.(scene.id) : onRun(scene.id)}>
+        <Ionicons name={needsReview ? "build-outline" : showEnd ? "return-down-back-outline" : "play"} size={15} color={theme.colors.bg0} /><Text style={styles.runText}>{needsReview ? "Repair scene" : showEnd ? "End scene" : "Run scene"}</Text>
       </Pressable>
       <Pressable accessibilityLabel={`Details for ${scene.name}`} style={styles.detailButton} onPress={() => onOpen(scene.id)}>
         {!compact && <Text style={styles.detailText}>Details</Text>}<Ionicons name="ellipsis-horizontal" size={18} color={theme.colors.text} />
@@ -56,6 +56,8 @@ export function SceneMoodCard({ scene, roomName, active, compact, directory, mod
 type RoutineCardProps = {
   id: string; name: string; enabled: boolean; when: string; then: string; condition?: string | null;
   actionCount: number; conditionCount: number; compact: boolean; schedule?: boolean; readOnly?: boolean;
+  /** A broken saved dependency remains visible for authorized repair without offering activation. */
+  needsReview?: boolean;
   onOpen: () => void; onToggle: () => void;
 };
 
@@ -81,13 +83,14 @@ function RoutineToggle({ name, enabled, readOnly, onToggle }: { name: string; en
 }
 
 /** Expose a real when/then path and independent enable state without making the whole card a toggle. */
-export function RoutineCard({ id, name, enabled, when, then, condition, actionCount, conditionCount, compact, schedule = false, readOnly = false, onOpen, onToggle }: RoutineCardProps) {
-  return <View testID={`routine-row-${id}`} style={[styles.routineCard, enabled && styles.routineActive, compact && styles.routineCompact]}>
+export function RoutineCard({ id, name, enabled, when, then, condition, actionCount, conditionCount, compact, schedule = false, readOnly = false, needsReview = false, onOpen, onToggle }: RoutineCardProps) {
+  const active = enabled && !needsReview;
+  return <View testID={`routine-row-${id}`} style={[styles.routineCard, active && styles.routineActive, compact && styles.routineCompact]}>
     <CinematicCardArtwork artwork={routineArtwork({ name, when, then, schedule })} testID={`routine-artwork-${id}`} />
     <View style={styles.routineHeader}>
       <View style={styles.routineIdentity}><Ionicons name={schedule ? 'time-outline' : 'git-network-outline'} size={17} color={theme.colors.accent} /></View>
       <Text accessibilityRole="header" style={styles.routineName} numberOfLines={compact ? 1 : 2}>{name}</Text>
-      <Pressable accessibilityLabel={`Edit ${name}`} accessibilityState={{ disabled: readOnly }} disabled={readOnly} onPress={onOpen} style={[styles.editButton, readOnly && styles.routineReadOnly]}><Ionicons name="create-outline" size={19} color={theme.colors.subtext} /></Pressable>
+      <Pressable accessibilityLabel={`${needsReview ? 'Repair' : 'Edit'} ${name}`} accessibilityHint={needsReview ? 'Review the saved steps and replace unavailable targets.' : undefined} accessibilityState={{ disabled: readOnly }} disabled={readOnly} onPress={onOpen} style={[styles.editButton, readOnly && styles.routineReadOnly]}><Ionicons name={needsReview ? "construct-outline" : "create-outline"} size={19} color={theme.colors.subtext} /></Pressable>
     </View>
     <View style={styles.routinePath}>
       <View style={styles.pathRail} pointerEvents="none" accessible={false}><View style={styles.pathDot} /><View style={styles.pathLine} /><View style={styles.pathDestination} /></View>
@@ -99,10 +102,10 @@ export function RoutineCard({ id, name, enabled, when, then, condition, actionCo
     {condition ? <Text style={styles.condition} numberOfLines={1}>Only if {condition}</Text> : null}
     <View style={styles.routineFooter}>
       <View style={styles.routineStateCopy}>
-        <Text style={[styles.enabledText, enabled && styles.enabledTextOn]}>{enabled ? 'Enabled' : 'Paused'}</Text>
+        <Text style={[styles.enabledText, active && styles.enabledTextOn]}>{needsReview ? 'Needs review' : enabled ? 'Enabled' : 'Paused'}</Text>
         <Text style={styles.routineCount} numberOfLines={1}>{schedule ? 'Daily schedule' : `${actionCount} ${actionCount === 1 ? 'action' : 'actions'}${conditionCount ? ` · ${conditionCount} ${conditionCount === 1 ? 'condition' : 'conditions'}` : ''}`}</Text>
       </View>
-      <RoutineToggle readOnly={readOnly} name={name} enabled={enabled} onToggle={onToggle} />
+      <RoutineToggle readOnly={readOnly || needsReview} name={name} enabled={active} onToggle={onToggle} />
     </View>
   </View>;
 }

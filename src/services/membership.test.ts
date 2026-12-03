@@ -353,3 +353,79 @@ test('moving a same-identity lamp refreshes metadata without losing its local po
   expect(useHomeStore.getState().devices[0]).toEqual(expect.objectContaining({ id, name: 'Moved lamp', roomId: 'kitchen-uuid',
     modelRevision: 7, modelPlacement: placement, isOn: true, brightness: 63, color: '#aabbcc' }));
 });
+
+
+/** A complete registry fixture lets refresh tests distinguish a deletion from a restricted view. */
+function dependencySnapshot(role: 'Owner' | 'Admin' | 'Member' | 'Guest' | 'Tenant' = 'Owner'): MembershipSyncResult {
+  return { homeId: 'active-home', activeMemberId: 'alice',
+    rooms: [{ id: 'living', name: 'Living' }, { id: 'bedroom', name: 'Bedroom' }],
+    devices: [{ id: 'lamp', name: 'Lamp', roomId: 'living', kind: 'light', isOn: false }],
+    household: [{ id: 'alice', name: 'Alice', role, status: 'home' }], roomMembers: [], permissionOverrides: [] };
+}
+
+/** Keep the same saved definitions available before and after the verified registry changes. */
+function seedDependencyDefinitions() {
+  useHomeStore.setState({ accountHomeId: 'active-home', scenes: [{ id: 'evening', name: 'Evening', roomId: 'living',
+    actions: [{ type: 'toggle', deviceId: 'lamp', on: true }] }],
+    flows: [{ id: 'scene-timer', name: 'Scene timer', enabled: true, triggers: [{ type: 'time', hour: 20, minute: 0 }],
+      conditions: [], actions: [{ type: 'run-scene', sceneId: 'evening' }] }],
+    rules: [{ id: 'lamp-timer', name: 'Lamp timer', enabled: true, trigger: { type: 'time', hour: 20, minute: 0 },
+      action: { type: 'toggle', deviceId: 'lamp', on: true } }] });
+}
+
+test.each(['Owner', 'Admin', 'Member'] as const)('a complete %s registry deletion pauses dependent definitions in the same store update', (role) => {
+  seedDependencyDefinitions();
+  const next = { ...dependencySnapshot(role), devices: [] };
+  const seen: boolean[] = [];
+  const unsubscribe = useHomeStore.subscribe((state) => {
+    if (state.membershipReady && !state.devices.length) seen.push(state.flows[0].enabled || state.rules[0].enabled);
+  });
+  try {
+    expect(applyMembershipSnapshot(next)).toBe(true);
+    expect(seen).toEqual([false]);
+    expect(useHomeStore.getState().scenes[0].actions).toEqual([{ type: 'toggle', deviceId: 'lamp', on: true }]);
+    expect(applyMembershipSnapshot(dependencySnapshot(role))).toBe(true);
+    expect(useHomeStore.getState().flows[0].enabled).toBe(false);
+    expect(useHomeStore.getState().rules[0].enabled).toBe(false);
+  } finally { unsubscribe(); }
+});
+
+test('a same-ID room move pauses the dependent room scene routine but retains the valid direct schedule', () => {
+  seedDependencyDefinitions();
+  const next = dependencySnapshot();
+  next.devices[0] = { ...next.devices[0], roomId: 'bedroom' };
+  expect(applyMembershipSnapshot(next)).toBe(true);
+  expect(useHomeStore.getState().flows[0].enabled).toBe(false);
+  expect(useHomeStore.getState().rules[0].enabled).toBe(true);
+});
+
+test.each(['Guest', 'Tenant'] as const)('a restricted %s directory never rewrites saved dependencies as deleted', (role) => {
+  seedDependencyDefinitions();
+  const before = useHomeStore.getState();
+  expect(applyMembershipSnapshot({ ...dependencySnapshot(role), devices: [] })).toBe(true);
+  expect(useHomeStore.getState().flows).toBe(before.flows);
+  expect(useHomeStore.getState().rules).toBe(before.rules);
+});
+
+test.each(['device.view', 'camera.live'] as const)('an overridden %s directory cannot infer deleted references', (permission) => {
+  seedDependencyDefinitions();
+  const before = useHomeStore.getState();
+  expect(applyMembershipSnapshot({ ...dependencySnapshot('Member'), devices: [],
+    permissionOverrides: [{ memberId: 'alice', permission, allowed: false }] })).toBe(true);
+  expect(useHomeStore.getState().flows).toBe(before.flows);
+  expect(useHomeStore.getState().rules).toBe(before.rules);
+});
+
+test('paused dependencies remain disabled in the account cache after reopening and repair', async () => {
+  seedDependencyDefinitions();
+  expect(applyMembershipSnapshot({ ...dependencySnapshot(), devices: [] })).toBe(true);
+  await waitFor(async () => {
+    const cached = JSON.parse(await AsyncStorage.getItem('vantahome-store:user:alice') ?? '{}');
+    expect(cached.state.flows[0].enabled).toBe(false);
+    expect(cached.state.rules[0].enabled).toBe(false);
+  });
+  await hydrateHomeAccount('alice');
+  expect(applyMembershipSnapshot(dependencySnapshot())).toBe(true);
+  expect(useHomeStore.getState().flows[0].enabled).toBe(false);
+  expect(useHomeStore.getState().rules[0].enabled).toBe(false);
+});

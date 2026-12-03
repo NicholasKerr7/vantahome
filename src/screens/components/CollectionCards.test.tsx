@@ -76,6 +76,23 @@ describe('RoutineCard toggle', () => {
     expect(StyleSheet.flatten(toggleNode(tree).props.style).borderColor).toBe('transparent');
   });
 
+  it('keeps a damaged routine visible for repair without offering activation', () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    const onOpen = jest.fn();
+    const onToggle = jest.fn();
+    act(() => { tree = renderer.create(<RoutineCard {...base} enabled needsReview onOpen={onOpen} onToggle={onToggle} />); });
+    const toggle = toggleNode(tree);
+    expect(toggle.props.accessibilityState).toEqual({ checked: false, disabled: true });
+    expect(toggle.props.disabled).toBe(true);
+    act(() => { toggle.props.onKeyDown!({ key: ' ', preventDefault: jest.fn() }); });
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(tree.root.findAllByType(Text).some((node: { props: { children: React.ReactNode } }) => node.props.children === 'Needs review')).toBe(true);
+    const repair = tree.root.findAllByType(Pressable).find((node: SceneActionNode) => node.props.accessibilityLabel === 'Repair Morning')!;
+    act(() => { repair.props.onPress(); });
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
   it('keeps reference imagery constant when a routine is enabled or paused', () => {
     const props = { ...base, onToggle: jest.fn() };
     act(() => { tree = renderer.create(<RoutineCard {...props} enabled />); });

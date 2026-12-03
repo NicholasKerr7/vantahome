@@ -1,3 +1,4 @@
+import { getSceneDependencyHealth } from '../devices/deviceChangeImpact';
 import { DEVICES, type PresetId } from "../../../packages/home-scene/src/data";
 import {
   applyModelPreset,
@@ -122,7 +123,8 @@ export function modelSceneCatalog(
     return { scenes: [], activeSceneId: null };
   const scenes = state.scenes
     .filter((scene) => {
-      if (!sceneIsVisible(scene, selectVisibleRooms(state), selectVisibleDevices(state))) return false;
+      if (!sceneIsVisible(scene, selectVisibleRooms(state), selectVisibleDevices(state))
+        || getSceneDependencyHealth(scene, state).needsReview) return false;
       if (isModelHome(state, mode)) return true;
       try { return simulationSceneBindings(state, scene) !== null; }
       catch { return false; }

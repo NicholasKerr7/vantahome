@@ -14,6 +14,8 @@ import { deviceArtwork, roomArtwork } from '../cinematic-artwork/artwork';
 import DevicePlacementPreview from './DevicePlacementPreview';
 import DeviceWizardChoices, { type DeviceWizardChoice } from './DeviceWizardChoices';
 import { useSimulationDeviceEditDraft } from './useSimulationDeviceEditDraft';
+import DeviceChangeImpactReview from './DeviceChangeImpactReview';
+import { selectDeviceChangeImpact } from './definitionReviewAccess';
 
 type Props = { deviceId: string; onClose: () => void; onSaved: (deviceId: string) => void; savedActionLabel?: string };
 type Step = 'details' | 'placement' | 'review';
@@ -40,6 +42,9 @@ export default function SimulationDeviceEditor({ deviceId, onClose, onSaved, sav
   const room = rooms.find((candidate) => candidate.id === draft?.roomId);
   const oldRoom = useHomeStore((state) => state.rooms.find((candidate) => candidate.id === edit.baseline?.roomId));
   const roomChanged = Boolean(draft && edit.baseline && draft.roomId !== edit.baseline.roomId);
+  const changeImpact = useHomeStore((state) => roomChanged && draft
+    ? selectDeviceChangeImpact(state, { deviceId, nextRoomId: draft.roomId }) : null);
+  const hasChangeImpact = Boolean(changeImpact && (changeImpact.scenes.length || changeImpact.routines.length));
   const activeStep = edit.submitted ? 'review' : step;
   const currentStep = STEPS.indexOf(activeStep);
   const unavailable = edit.status === 'removed' || (!edit.device && !edit.submitted && edit.status === 'editing');
@@ -121,18 +126,25 @@ export default function SimulationDeviceEditor({ deviceId, onClose, onSaved, sav
             {activeStep === 'placement' && <DevicePlacementPreview placement={draft.placement} excludeModelDeviceId={`placed-${deviceId}`}
               onChange={(placement) => edit.changeDraft({ placement })} disabled={edit.busy} />}
             {activeStep === 'review' && <View style={[styles.review, compact && styles.compactReview]}>
-              <View style={[styles.reviewHero, compact && styles.compactHero]}>
+              {hasChangeImpact ? <View style={styles.impactIdentity}>
+                <DeviceIcon kind={template.kind} size={26} color={theme.colors.accentText} />
+                <View style={styles.impactIdentityCopy}>
+                  <Text numberOfLines={1} style={styles.impactName}>{draft.name.trim()}</Text>
+                  <Text style={styles.heroDetail}>{template.name} · Settings preserved</Text>
+                </View>
+              </View> : <View style={[styles.reviewHero, compact && styles.compactHero]}>
                 <CinematicCardArtwork artwork={deviceArtwork({ kind: template.kind, name: draft.name })} variant="background" />
                 <View style={styles.heroContent}><DeviceIcon kind={template.kind} size={compact ? 26 : 34} color={theme.colors.accentText} />
                   <Text numberOfLines={2} style={[styles.reviewName, compact && styles.compactReviewName]}>{draft.name.trim()}</Text>
                   <Text style={styles.heroDetail}>{template.name}</Text>
                 </View>
-              </View>
+              </View>}
               <View style={styles.reviewRow}><Ionicons name="home-outline" size={18} color={theme.colors.accentText} /><Text style={styles.reviewLabel}>{roomChanged ? 'Move to' : 'Room'}</Text><Text numberOfLines={2} style={styles.reviewValue}>{room?.name ?? 'Previously selected room'}</Text></View>
-              <View style={styles.reviewRow}><Ionicons name="save-outline" size={18} color={theme.colors.accentText} /><Text style={styles.reviewLabel}>Settings</Text><Text style={styles.reviewValue}>Preserved</Text></View>
+              {!hasChangeImpact && <View style={styles.reviewRow}><Ionicons name="save-outline" size={18} color={theme.colors.accentText} /><Text style={styles.reviewLabel}>Settings</Text><Text style={styles.reviewValue}>Preserved</Text></View>}
               <View style={styles.accessNote}><Ionicons name="shield-checkmark-outline" size={17} color={theme.colors.accentText} />
                 <Text style={styles.note}>{roomChanged ? `Moving from ${oldRoom?.name ?? 'the previous room'} changes access to the destination room’s permissions.` : 'The same device, with your existing room permissions.'}</Text>
               </View>
+              {changeImpact && <DeviceChangeImpactReview impact={changeImpact} change="move" compact={compact} />}
             </View>}
           </View>
           {edit.error && <View style={styles.errorBox}><Text accessibilityRole="alert" style={styles.error}>{edit.error}</Text><Text style={styles.note}>{edit.submitted ? 'Retry checks this same edit. It never creates another device.' : 'You can correct these changes before saving again.'}</Text></View>}
@@ -173,6 +185,9 @@ const styles = StyleSheet.create({
   review: { flex: 1, minHeight: 0, gap: 10, justifyContent: 'center' }, compactReview: { gap: 7 },
   reviewHero: { minHeight: 128, flex: 1, maxHeight: 240, borderRadius: 24, overflow: 'hidden', justifyContent: 'center', backgroundColor: theme.colors.surface },
   compactHero: { minHeight: 92, maxHeight: 160 }, heroContent: { padding: 16, gap: 7, alignItems: 'center' },
+  impactIdentity: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, backgroundColor: theme.colors.surface },
+  impactIdentityCopy: { flex: 1, minWidth: 0, gap: 3 },
+  impactName: { color: theme.colors.text, fontSize: 17, lineHeight: 22, fontWeight: '500' },
   reviewName: { color: theme.colors.text, fontSize: 25, lineHeight: 30, fontWeight: '500', textAlign: 'center' },
   compactReviewName: { fontSize: 20, lineHeight: 25 }, heroDetail: { color: theme.colors.subtext, fontSize: 12 },
   reviewRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8,

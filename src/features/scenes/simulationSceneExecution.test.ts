@@ -151,3 +151,33 @@ test('same-scene virtual runs publish only their latest committed receipt metada
     expect(useHomeStore.getState().lastSceneRun).toBe(newer);
   } finally { release(); spy.mockRestore(); useHomeStore.setState(initialState, true); }
 });
+
+
+test('a room-scoped scene rejects a moved device before writing any simulation state', async () => {
+  const home = virtualSceneHome();
+  const scene: Scene = { id: 'living-only', name: 'Living only', scope: 'room', roomId: 'registry-room:living',
+    actions: [{ type: 'toggle', deviceId: 'registry-device:living-light', on: true }] };
+  home.scenes = [scene];
+  home.devices = home.devices.map((device) => device.modelDeviceId === 'living-light' ? { ...device, roomId: 'registry-room:family' } : device);
+  const store = persistence();
+  await expect(runSimulationScene(home, scene, () => home, undefined, store)).rejects.toThrow('Review the scene');
+  expect(await store.load(modelSimulationScope(home, false))).toEqual(createDefaultSimulationSnapshot());
+});
+
+test('a same-identity device room move while storage hydrates invalidates the entire scene transaction', async () => {
+  let release!: (value: string | null) => void;
+  const hydration = new Promise<string | null>((resolve) => { release = resolve; });
+  const store = persistence(() => hydration);
+  const home = virtualSceneHome();
+  const scene: Scene = { id: 'living-only', name: 'Living only', scope: 'room', roomId: 'registry-room:living',
+    actions: [{ type: 'toggle', deviceId: 'registry-device:living-light', on: true }] };
+  home.scenes = [scene];
+  let current = home;
+  const operation = runSimulationScene(home, scene, () => current, undefined, store);
+  await Promise.resolve();
+  current = { ...home, devices: home.devices.map((device) => device.modelDeviceId === 'living-light'
+    ? { ...device, roomId: 'registry-room:family' } : device) };
+  release(null);
+  await expect(operation).rejects.toThrow('Review the scene');
+  expect(await store.load(modelSimulationScope(home, false))).toEqual(createDefaultSimulationSnapshot());
+});

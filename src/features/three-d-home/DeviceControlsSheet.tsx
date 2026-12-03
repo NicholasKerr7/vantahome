@@ -166,7 +166,8 @@ export function DeviceControlsSheet({ deviceId, client, snapshot, motionAllowed,
           <Text accessibilityLiveRegion="polite" style={styles.status}>{supplyPaused ? `On · waiting for power. ${status}` : status}</Text>
           {!showingBrowser && editableDevice && snapshot.ready && !sharedPaused && <Pressable accessibilityRole="button" accessibilityLabel="Edit device"
             onPress={openEditor} style={styles.button}><Text style={styles.label}>Edit device</Text></Pressable>}
-          {!showingBrowser && device?.templateDeviceId && <RemovePlacedDevice key={`remove:${device.id}`} modelDeviceId={device.id} onRemoved={onClose} />}
+          {/* Keep the removal owner mounted through its own registry refresh so completion can close this sheet. */}
+          {!browsing && deviceId && <RemovePlacedDevice key={`remove:${deviceId}`} modelDeviceId={deviceId} onRemoved={onClose} />}
           {(loadFailure || snapshot.status === 'disconnected' || sharedRecovery) && onRetry && <Pressable accessibilityRole="button" accessibilityLabel={sharedRecovery ? 'Reconnect shared controls' : 'Retry loading saved controls'} onPress={onRetry} style={styles.button}><Text style={styles.label}>{sharedRecovery ? 'Reconnect' : 'Retry loading'}</Text></Pressable>}
           </View>
         </CinematicSurface>

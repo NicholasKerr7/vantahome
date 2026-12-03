@@ -528,3 +528,53 @@ describe("flowRuntime", () => {
     stop();
   });
 });
+
+
+test('a routine with an invalid room-scoped scene cannot partially send preceding notifications', async () => {
+  const device = useHomeStore.getState().devices.find((entry) => entry.id === 'd2')!;
+  const room = useHomeStore.getState().rooms.find((entry) => entry.id !== device.roomId)!;
+  useHomeStore.setState({ scenes: [{ id: 'moved-scene', name: 'Moved', roomId: room.id,
+    actions: [{ type: 'toggle', deviceId: device.id, on: true }] }],
+    flows: [{ id: 'invalid-scene', name: 'Invalid scene', enabled: true,
+      triggers: [{ type: 'time', hour: 6, minute: 30 }], conditions: [],
+      actions: [{ type: 'notify', message: 'Must not send' }, { type: 'run-scene', sceneId: 'moved-scene' }] }] });
+  const stop = startFlowRuntime();
+  try {
+    await flushPromises();
+    expect(sendLocalNotification).not.toHaveBeenCalled();
+    expect(deviceClient.sendCommand).not.toHaveBeenCalled();
+  } finally { stop(); }
+});
+
+test('editing and restoring a routine during a delay never resumes its obsolete action list', async () => {
+  const original: AutomationFlow = { id: 'edited-delay', name: 'Original', enabled: true,
+    triggers: [{ type: 'time', hour: 6, minute: 30 }], conditions: [],
+    actions: [{ type: 'delay', seconds: 5 }, { type: 'toggle', deviceId: 'd2', on: true }] };
+  useHomeStore.setState({ flows: [original] });
+  const stop = startFlowRuntime();
+  try {
+    useHomeStore.setState({ flows: [{ ...original, name: 'Changed while waiting' }] });
+    useHomeStore.setState({ flows: [original] });
+    await jest.advanceTimersByTimeAsync(6000);
+    expect(deviceClient.sendCommand).not.toHaveBeenCalled();
+  } finally { stop(); }
+});
+
+test('invalidating then restoring a scene during a routine delay leaves the old run cancelled', async () => {
+  const device = useHomeStore.getState().devices.find((entry) => entry.id === 'd2')!;
+  const devices = useHomeStore.getState().devices;
+  const room = useHomeStore.getState().rooms.find((entry) => entry.id !== device.roomId)!;
+  useHomeStore.setState({ scenes: [{ id: 'scoped-delay', name: 'Scoped', roomId: device.roomId,
+    actions: [{ type: 'toggle', deviceId: device.id, on: true }] }],
+    flows: [{ id: 'scene-delay', name: 'Scene delay', enabled: true,
+      triggers: [{ type: 'time', hour: 6, minute: 30 }], conditions: [],
+      actions: [{ type: 'delay', seconds: 5 }, { type: 'run-scene', sceneId: 'scoped-delay' }] }] });
+  const runScene = jest.spyOn(useHomeStore.getState(), 'runScene');
+  const stop = startFlowRuntime();
+  try {
+    useHomeStore.setState({ devices: devices.map((entry) => entry.id === device.id ? { ...entry, roomId: room.id } : entry) });
+    useHomeStore.setState({ devices });
+    await jest.advanceTimersByTimeAsync(6000);
+    expect(runScene).not.toHaveBeenCalled();
+  } finally { stop(); runScene.mockRestore(); }
+});

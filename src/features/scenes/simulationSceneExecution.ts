@@ -1,3 +1,4 @@
+import { getSceneDependencyHealth } from '../devices/deviceChangeImpact';
 import { getDevice } from '../../../packages/home-scene/src/data';
 import { applyDeviceSetting, toggleDeviceState } from '../../../packages/home-scene/src/deviceControlActions';
 import { getCapabilities, isMonitor, validateSetting } from '../../../packages/home-scene/src/deviceCapabilities';
@@ -13,6 +14,7 @@ import { createSceneReceiptDescriptor, sceneRestorationScope } from './sceneRest
 
 /** Resolve an entire virtual scene, rejecting mixed transports and stale or restricted bindings. */
 export function simulationSceneBindings(state: HomeState, scene: Scene): Map<string, string> | null {
+  if (getSceneDependencyHealth(scene, state).needsReview) throw new Error('Scene devices changed. Review the scene before running it.');
   const modeledDemo = isModelHome(state);
   const devices = scene.actions.map((action) => state.devices.find((device) => device.id === action.deviceId));
   if (!modeledDemo && !devices.some((device) => device?.simulationOnly)) return null;

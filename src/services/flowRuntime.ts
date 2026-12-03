@@ -1,3 +1,4 @@
+import { getRoutineDependencyHealth } from "../features/devices/deviceChangeImpact";
 import { deviceClient } from "./deviceClient";
 import { sendLocalNotification } from "./notifications";
 import { useHomeStore, type FlowCondition, type HomeState } from "../store/useHomeStore";
@@ -27,7 +28,7 @@ export function startFlowRuntime(options: FlowRuntimeOptions = {}) {
   const cooldownMs = options.flowCooldownMs ?? 10_000;
   const lastRun = new Map<string, number>();
   const getTimeZone = options.getTimeZone ?? getRoutineTimeZone;
-  const running = new Map<string, AbortController>();
+  const running = new Map<string, { controller: AbortController; definition: RoutineDefinition }>();
   const lifetime = new AbortController();
   const initial = useHomeStore.getState();
   const scope: RuntimeScope = {
@@ -46,29 +47,33 @@ export function startFlowRuntime(options: FlowRuntimeOptions = {}) {
     const now = Date.now();
     const previousRun = lastRun.get(routine.id);
     if (previousRun !== undefined && now - previousRun < cooldownMs) return;
-    if (!conditionsPass(routine.conditions, readRoutineClock(new Date(), getTimeZone()), useHomeStore.getState())) return;
+    const state = useHomeStore.getState();
+    const definition = routineDefinition(state, routine);
+    if (!definition || !routine.enabled || getRoutineDependencyHealth(routine, state).needsReview) return;
+    if (!conditionsPass(routine.conditions, readRoutineClock(new Date(), getTimeZone()), state)) return;
     const execution = new AbortController();
     const cancel = () => execution.abort();
     lifetime.signal.addEventListener("abort", cancel, { once: true });
-    running.set(routine.id, execution);
+    running.set(routine.id, { controller: execution, definition });
     lastRun.set(routine.id, now);
     // A disabled run stays cancelled even if the routine is enabled again quickly.
     const finish = () => {
       lifetime.signal.removeEventListener("abort", cancel);
-      if (running.get(routine.id) === execution) running.delete(routine.id);
+      if (running.get(routine.id)?.controller === execution) running.delete(routine.id);
     };
-    void executeActions(routine, scope, execution.signal).then(finish, finish);
+    void executeActions(routine, definition, scope, execution.signal).then(finish, finish);
   };
 
   const stateUnsub = useHomeStore.subscribe((state, previous) => {
     if (!scopeIsCurrent(scope, lifetime.signal)) {
-      running.forEach((execution) => execution.abort());
+      running.forEach((execution) => execution.controller.abort());
       return;
     }
-    const routines = selectVisibleRoutines(state);
+    const routines = runnableRoutines(state);
     for (const [id, execution] of running) {
-      if (!routines.some((routine) => routine.id === id && routine.enabled)) {
-        execution.abort();
+      const current = routines.find((routine) => routine.id === id && routine.enabled);
+      if (!current || routineDefinition(state, current) !== execution.definition) {
+        execution.controller.abort();
         running.delete(id);
       }
     }
@@ -105,7 +110,7 @@ export function startFlowRuntime(options: FlowRuntimeOptions = {}) {
     const clock = readRoutineClock(now, getTimeZone());
     if (!clock) return;
     const state = useHomeStore.getState();
-    for (const routine of selectVisibleRoutines(state)) {
+    for (const routine of runnableRoutines(state)) {
       if (!routine.enabled) continue;
       const matches = routine.triggers.some((trigger) => trigger.type === "time" &&
         trigger.hour === clock.hour && trigger.minute === clock.minute,
@@ -179,12 +184,27 @@ function conditionsPass(conditions: FlowCondition[], clock: RoutineClock | null,
   });
 }
 
+type RoutineDefinition = HomeState['rules'][number] | HomeState['flows'][number];
+
+/** Preserve authorization filtering while excluding stale scene scopes and unavailable references. */
+function runnableRoutines(state: HomeState): Routine[] {
+  return selectVisibleRoutines(state).filter((routine) => !getRoutineDependencyHealth(routine, state).needsReview);
+}
+
+/** A saved source record is the execution revision; replacing it invalidates already queued steps. */
+function routineDefinition(state: HomeState, routine: Routine): RoutineDefinition | undefined {
+  return routine.source.kind === 'rule'
+    ? state.rules.find((rule) => rule.id === routine.source.id)
+    : state.flows.find((flow) => flow.id === routine.source.id);
+}
+
 /** Sequential actions retain the normal command authorization and scene boundaries. */
-async function executeActions(routine: Routine, scope: RuntimeScope, signal: AbortSignal) {
+async function executeActions(routine: Routine, definition: RoutineDefinition, scope: RuntimeScope, signal: AbortSignal) {
   for (const action of routine.actions) {
     if (!scopeIsCurrent(scope, signal)) return;
-    const current = selectVisibleRoutines(useHomeStore.getState()).find((item) => item.id === routine.id);
-    if (!current?.enabled) return;
+    const state = useHomeStore.getState();
+    const current = runnableRoutines(state).find((item) => item.id === routine.id);
+    if (!current?.enabled || routineDefinition(state, current) !== definition) return;
     switch (action.type) {
       case "delay":
         await sleep((Number.isFinite(action.seconds) ? Math.max(1, action.seconds) : 1) * 1000, signal);
@@ -203,9 +223,12 @@ async function executeActions(routine: Routine, scope: RuntimeScope, signal: Abo
         break;
       case "notify":
         await sendLocalNotification("VantaHome routine", action.message, { kind: "automation" }, {
-          shouldSend: () => scopeIsCurrent(scope, signal) && Boolean(
-            selectVisibleRoutines(useHomeStore.getState()).find((item) => item.id === routine.id)?.enabled,
-          ),
+          shouldSend: () => {
+            if (!scopeIsCurrent(scope, signal)) return false;
+            const latest = useHomeStore.getState();
+            const current = runnableRoutines(latest).find((item) => item.id === routine.id);
+            return Boolean(current?.enabled && routineDefinition(latest, current) === definition);
+          },
         });
         break;
     }

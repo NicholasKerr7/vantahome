@@ -7,11 +7,12 @@ import {
 } from "../../store/useHomeStore";
 import {
   canManageRoutines,
-  selectVisibleRoutines,
   type RoutineDraft,
 } from "../../store/routines";
 import { homeEditorScope } from "../../features/home-shell/homeEditorScope";
 import { assertRoutineReferences } from "../../store/routineAccess";
+import { selectReviewableRoutines } from "../../features/devices/definitionReviewAccess";
+import { getRoutineDependencyHealth } from "../../features/devices/deviceChangeImpact";
 
 const SCOPE_CHANGED =
   "Your home or sign-in changed. Return to Routines to start again.";
@@ -52,7 +53,7 @@ export function useRoutineEditorGuard() {
     if (!canManageRoutines(state)) return ACCESS_CHANGED;
     if (
       routineId &&
-      !selectVisibleRoutines(state).some((routine) => routine.id === routineId)
+      !selectReviewableRoutines(state).some((routine) => routine.id === routineId)
     )
       return "This routine is no longer available in your household view.";
     if (!draft) return null;
@@ -63,6 +64,8 @@ export function useRoutineEditorGuard() {
         scenes: state.scenes,
         household: state.household,
       });
+      if (getRoutineDependencyHealth(draft, state).needsReview)
+        return "Review the unavailable devices, people or scenes in When, Only if and Do before saving.";
       return null;
     } catch (cause) {
       return cause instanceof Error

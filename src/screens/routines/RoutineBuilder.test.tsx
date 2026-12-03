@@ -6,6 +6,7 @@ import type { RootStackParamList } from "../../app/AppNavigator";
 import Pressable from "../../components/Pressable";
 import AutomationBuilderScreen from "../AutomationBuilderScreen";
 import { RoutineStepEditor } from "./RoutineStepEditor";
+import { RoutineSectionCard } from "./RoutineSectionCard";
 import { selectRoutines } from "../../store/routines";
 import {
   useHomeStore,
@@ -331,4 +332,63 @@ describe("unified routine builder", () => {
     expect(selectRoutines(useHomeStore.getState())).toHaveLength(2);
     expect(goBack).not.toHaveBeenCalled();
   });
+
+  it("retains a removed device step for deliberate replacement and saves its repair paused", () => {
+    const replacement: Device = { ...device, id: 'replacement', name: 'New pendant' };
+    useHomeStore.setState({ devices: [replacement], flows: [] });
+    act(() => { tree = renderer.create(builder({ routineId: 'rule:legacy' })); });
+    expect(tree.root.findByProps({ accessibilityLabel: 'Routine name' }).props.value).toBe(rule.name);
+    expect(tree.root.findByProps({ accessibilityLabel: 'Save routine' }).props.disabled).toBe(true);
+    expect(tree.root.findAllByProps({ testID: 'routine-review-notice' }).length).toBeGreaterThan(0);
+    press(tree, 'Do');
+    const section = tree.root.findByType(RoutineSectionCard);
+    expect(section.props.descriptions).toEqual(['Unavailable device on']);
+    expect(useHomeStore.getState().rules[0].action).toEqual(rule.action);
+    act(() => { section.props.onEdit(0); });
+    act(() => { tree.root.findByType(RoutineStepEditor).props.onSave({ type: 'toggle', deviceId: replacement.id, on: true }); });
+    expect(tree.root.findByProps({ accessibilityLabel: 'Save routine' }).props.disabled).toBe(false);
+    press(tree, 'Save routine');
+    const repaired = selectRoutines(useHomeStore.getState()).find((routine) => routine.id === 'rule:legacy')!;
+    expect(repaired.enabled).toBe(false);
+    expect(repaired.triggers).toEqual([rule.trigger]);
+    expect(repaired.actions).toEqual([{ type: 'toggle', deviceId: replacement.id, on: true }]);
+    expect(goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("retains invalid scene actions until the user repairs or replaces their scene", () => {
+    const movedDevice: Device = { ...device, roomId: 'new-room' };
+    const invalidScene = { id: 'room-scene', name: 'Room mood', roomId: 'test-room', actions: [{ type: 'toggle' as const, deviceId: device.id, on: true }] };
+    const healthyScene = { ...invalidScene, id: 'whole-home', name: 'Home mood', scope: 'home' as const, roomId: '' };
+    useHomeStore.setState({
+      devices: [movedDevice], rooms: [...useHomeStore.getState().rooms, { id: 'new-room', name: 'Bedroom' }],
+      rules: [], scenes: [invalidScene, healthyScene],
+      flows: [{ ...flow, enabled: true, actions: [{ type: 'run-scene', sceneId: invalidScene.id }, { type: 'notify', message: 'Keep this step' }] }],
+    });
+    act(() => { tree = renderer.create(builder({ routineId: 'flow:flow' })); });
+    expect(tree.root.findByProps({ accessibilityLabel: 'Save routine' }).props.disabled).toBe(true);
+    press(tree, 'Do');
+    const section = tree.root.findByType(RoutineSectionCard);
+    expect(section.props.descriptions).toHaveLength(2);
+    act(() => { section.props.onEdit(0); });
+    act(() => { tree.root.findByType(RoutineStepEditor).props.onSave({ type: 'run-scene', sceneId: healthyScene.id }); });
+    press(tree, 'Save routine');
+    const repaired = selectRoutines(useHomeStore.getState()).find((routine) => routine.id === 'flow:flow')!;
+    expect(repaired.enabled).toBe(false);
+    expect(repaired.actions).toEqual([{ type: 'run-scene', sceneId: healthyScene.id }, { type: 'notify', message: 'Keep this step' }]);
+    expect(repaired.triggers).toEqual(flow.triggers);
+    expect(repaired.conditions).toEqual(flow.conditions);
+    expect(useHomeStore.getState().scenes[0]).toEqual(invalidScene);
+  });
+  it('does not re-enable a routine paused and repaired while its older editor stayed open', () => {
+    const currentFlow = { ...flow, enabled: true };
+    useHomeStore.setState({ flows: [currentFlow], rules: [] });
+    act(() => { tree = renderer.create(builder({ routineId: 'flow:flow' })); });
+    act(() => { useHomeStore.setState({ flows: [{ ...currentFlow, enabled: false }], devices: [] }); });
+    act(() => { useHomeStore.setState({ devices: [device] }); });
+    press(tree, 'Save routine');
+    expect(useHomeStore.getState().flows[0].enabled).toBe(false);
+    expect(goBack).not.toHaveBeenCalled();
+    expect(JSON.stringify(tree.toJSON())).toContain('This routine changed while you were editing');
+  });
+
 });

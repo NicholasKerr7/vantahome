@@ -1,3 +1,5 @@
+import { pauseInvalidRoutines } from '../features/devices/deviceChangeImpact';
+import { hasCurrentMembershipAccess } from '../security/guestAccess';
 import { captureMembershipRead, isMembershipReadCurrent, type MembershipRead } from "./membershipRevision";
 import { supabase } from "./supabaseClient";
 import type {
@@ -13,6 +15,7 @@ import { parseDeviceStatePatch } from "./transportSchemas";
 import { getSimulationDeviceTemplate, parseSimulationDevicePlacement } from '../../packages/home-scene/src/devicePlacement';
 import {
   ACTION_PERMISSIONS,
+  roleHasPermission,
   type ActionPermission,
 } from "../security/permissions";
 
@@ -66,6 +69,14 @@ export type MembershipSyncResult = {
 };
 
 const snapshotReads = new WeakMap<MembershipSyncResult, MembershipRead>();
+
+/** Only complete household/device visibility can distinguish deleted references from policy filtering. */
+function hasCompleteDependencyDirectory(result: MembershipSyncResult): boolean {
+  const actor = result.household.find((member) => member.id === result.activeMemberId);
+  if (!actor || !hasCurrentMembershipAccess(actor) || !['Owner', 'Admin', 'Member'].includes(actor.role)) return false;
+  const overrides = result.permissionOverrides.filter((override) => override.memberId === actor.id);
+  return roleHasPermission(actor.role, 'device.view', overrides) && roleHasPermission(actor.role, 'camera.live', overrides);
+}
 
 /** Translate server roles into the presentation and local authorization vocabulary. */
 function mapRole(role: string): HouseholdMember["role"] {
@@ -284,7 +295,12 @@ export function applyMembershipSnapshot(result: MembershipSyncResult, expectedSe
       device.observedAt,
     )[0];
   });
+  // Read again after a home switch: old-home definitions must never enter the new cache.
+  const definitions = useHomeStore.getState();
+  const pausedRoutines = hasCompleteDependencyDirectory(result)
+    ? pauseInvalidRoutines({ ...definitions, devices, rooms: result.rooms, household: result.household }) : {};
   useHomeStore.setState({
+    ...pausedRoutines,
     // Identity belongs to this verified account even when its household changes.
     profile: current.profile,
     userName: current.userName,

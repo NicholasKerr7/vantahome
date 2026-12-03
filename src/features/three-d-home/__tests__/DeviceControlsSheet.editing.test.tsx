@@ -3,8 +3,11 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { createDefaultDevicePlacement, replaceRuntimeDevices } from '../../../../packages/home-scene/src/devicePlacement';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { useHomeStore, type Device, type HomeState, type HouseholdMember } from '../../../store/useHomeStore';
+import { removeSimulationDevice } from '../../../services/simulationDeviceRegistration';
 import { DeviceControlsSheet } from '../DeviceControlsSheet';
 import type { ControlSnapshot } from '../simulationControlClient';
+
+jest.mock('../../../services/simulationDeviceRegistration', () => ({ ...jest.requireActual('../../../services/simulationDeviceRegistration'), removeSimulationDevice: jest.fn() }));
 
 jest.mock('react', () => {
   const actual = jest.requireActual<typeof import('react')>('react');
@@ -146,4 +149,14 @@ test('a previously rendered Edit callback cannot open the old device in a replac
   // The fresh callback remains available to the current administrator and current registry.
   await openEditor(screen);
   expect(screen.getByTestId('device-editor')).toBeTruthy();
+});
+
+
+test('closes the inspector after its own successful removal refresh makes the model device unavailable', async () => {
+  jest.mocked(removeSimulationDevice).mockImplementation(async () => { useHomeStore.setState({ devices: [] }); });
+  const { screen, onClose } = renderControls();
+  fireEvent.press(screen.getByLabelText('Remove added device'));
+  await act(async () => { fireEvent.press(screen.getByLabelText('Confirm remove added device')); });
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(useHomeStore.getState().devices).toEqual([]);
 });
