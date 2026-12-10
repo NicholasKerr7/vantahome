@@ -21,6 +21,8 @@ import { useScenePreviewStore } from './scenePreviewStore';
 import { scenePreviewDisplayStates } from './scenePreviewClient';
 import { projectEnergyDeviceStates, readEnergyFlow } from './energySimulation';
 import { canViewEnergyFlow } from './energyAccess';
+import { canViewPavilionEnergyFlow, derivePavilionEnergyFlow } from './scene/pavilionEnergyFlow';
+import { PavilionEnergyDisplay } from './PavilionEnergyDisplay';
 import { useScenePreview } from './useScenePreview';
 import { ScenePreviewToolbar } from './ScenePreviewToolbar';
 import { useSimulationBridge } from './useSimulationBridge';
@@ -93,6 +95,16 @@ function HomeViewport({ environment, reducedMotion, onFullControls, onRooms, she
   const powerPausedDeviceIds = useHomeStore((state) => state.powerPausedDeviceIds);
   const preview = useScenePreviewStore((state) => state.active);
   const comparison = useScenePreviewStore((state) => state.comparison);
+  const pavilionVisible = view === 'immersive' && roomId === 'utility' && !showcase && !preview
+    && canViewPavilionEnergyFlow(access, deviceStates);
+  const pavilionFlow = useMemo(() => pavilionVisible ? derivePavilionEnergyFlow({
+    snapshot: { deviceStates, energy, energyMode, night, lightingMode, motionDisabled: reducedMotion }, access,
+  }) : null, [pavilionVisible, deviceStates, energy, energyMode, night, lightingMode, reducedMotion, access]);
+  const pavilionUnavailableReason = energyMode === 'shared-paused'
+    ? 'Shared-home power flow is not connected yet. Local energy simulation is paused.'
+    : energyMode === 'location-paused'
+      ? 'Choose Day or Night in the time controls while the property location is verified.'
+      : 'Open Power flow in the energy controller to start or resume the simulation.';
   const displayStates = useMemo(() => {
     const proposed = scenePreviewDisplayStates({ deviceStates, access, roomId, floor, view }, preview, comparison);
     // Supply projection is visual only; proposed scenes never advance storage or save a device change.
@@ -200,10 +212,12 @@ function HomeViewport({ environment, reducedMotion, onFullControls, onRooms, she
     <div className="viewport-top"><div className="viewport-identity"><span className="eyebrow"><span className="viewport-live-mark" />{displayView === 'exterior' ? overviewLabel : interiorLabel}</span><h1>{displayView === 'exterior' ? 'Seaview grounds' : room.name}</h1><p>{displayView === 'exterior' ? 'The property, from arrival to home.' : layoutOnly ? 'Layout only · Controls stay in your assigned rooms.' : room.area}</p></div></div>
     <div className="scene-container">
       <SceneErrorBoundary key={attempt} onRetry={retryScene} onError={onSceneError}>
-        <HouseScene access={access} daylight={lightingMode === 'auto' ? environment.daylight : Number(!night)} environment={environment} suspended={orientationPaused || covered} cinematic={showcase} interactionDisabled={Boolean(preview)} view={view} floor={floor} roomId={roomId} night={night} deviceStates={displayStates} selectedDevice={quickDeviceId ?? selectedDevice} quickDeviceId={quickDeviceId} hotspotControlMode={inlineInspector ? 'inspector' : 'quick'} reducedMotion={reducedMotion} onSelectDevice={openDeviceControls} onReady={onReady} />
+        <HouseScene access={access} pavilionEnergy={pavilionVisible ? pavilionFlow : undefined} daylight={lightingMode === 'auto' ? environment.daylight : Number(!night)} environment={environment} suspended={orientationPaused || covered} cinematic={showcase} interactionDisabled={Boolean(preview)} view={view} floor={floor} roomId={roomId} night={night} deviceStates={displayStates} selectedDevice={quickDeviceId ?? selectedDevice} quickDeviceId={quickDeviceId} hotspotControlMode={inlineInspector ? 'inspector' : 'quick'} reducedMotion={reducedMotion} onSelectDevice={openDeviceControls} onReady={onReady} />
         {!ready ? <SceneLoading /> : null}
       </SceneErrorBoundary>
     </div>
+    {pavilionVisible && ready && !sceneFailed && !orientationPaused && !covered && !quickDeviceId && !sheetDeviceId
+      ? <PavilionEnergyDisplay flow={pavilionFlow} unavailableReason={pavilionUnavailableReason} onInspect={openFullControls} /> : null}
     {!preview && !orientationPaused && quickDeviceId ? <QuickDeviceControls deviceId={quickDeviceId} onClose={closeQuickControls} onFullControls={openFullControls} /> : null}
     <ScenePreviewToolbar />
     <div className="viewport-bottom" inert={Boolean(preview)}>

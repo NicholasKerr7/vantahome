@@ -47,6 +47,20 @@ export interface EnergyFlow {
   gridPhase: 'isolated' | 'stabilizing' | 'restoring' | 'connected';
 }
 
+/** Exact whole-load admission from the same balance used by the simulation clock. */
+export interface EnergyLoadAllocation {
+  deviceId: string;
+  roomId: string;
+  requestedKw: number;
+  suppliedKw: number;
+}
+
+/** Read-only allocation detail for presentation; it is never persisted or accepted as a command. */
+export interface EnergyAllocation {
+  flow: EnergyFlow;
+  loads: EnergyLoadAllocation[];
+}
+
 type Demand = { id: string; kw: number; priority: number };
 type EnergyPreferences = { grid: boolean; battery: boolean; reserveKwh: number; storage: EnergyFlow['storageMode']; autoGenerator: boolean; manualGenerator: boolean };
 const CONFIG = DEMO_ENERGY_CONFIG;
@@ -177,7 +191,7 @@ function protectedPresentation(device: DeviceDefinition, incidentActive: boolean
 }
 
 /** Project a bounded AC balance over a short step, with no grid export or generator/grid paralleling. */
-function calculateFlow(runtime: EnergyRuntime, states: DeviceStates, night: boolean, seconds: number): EnergyFlow {
+function calculateAllocation(runtime: EnergyRuntime, states: DeviceStates, night: boolean, seconds: number): EnergyAllocation {
   const pref = preferences(states);
   const connected = gridReady(runtime, pref);
   const recovering = recoverySeconds(runtime, pref.grid);
@@ -202,12 +216,13 @@ function calculateFlow(runtime: EnergyRuntime, states: DeviceStates, night: bool
   let remaining = solarLimit + dischargeLimit + firmLimit;
   let homeKw = 0;
   const deferredDeviceIds: string[] = [];
+  const allocations: EnergyLoadAllocation[] = [];
   for (const load of loads) {
-    if ((!pendingRestoration.has(load.id) || load.priority <= restoredPriority) && load.kw <= remaining + EPSILON) { homeKw += load.kw; remaining = Math.max(0, remaining - load.kw); }
-    else {
-      const device = getDevice(load.id);
-      if (device && !protectedPresentation(device, incidentActive)) deferredDeviceIds.push(load.id);
-    }
+    const supplied = (!pendingRestoration.has(load.id) || load.priority <= restoredPriority) && load.kw <= remaining + EPSILON;
+    const device = getDevice(load.id)!;
+    allocations.push({ deviceId: load.id, roomId: device.roomId, requestedKw: load.kw, suppliedKw: supplied ? load.kw : 0 });
+    if (supplied) { homeKw += load.kw; remaining = Math.max(0, remaining - load.kw); }
+    else if (!protectedPresentation(device, incidentActive)) deferredDeviceIds.push(load.id);
   }
   const solarToHome = Math.min(solarLimit, homeKw);
   let deficit = Math.max(0, homeKw - solarToHome);
@@ -227,7 +242,7 @@ function calculateFlow(runtime: EnergyRuntime, states: DeviceStates, night: bool
   const gridKw = connected ? firmToHome + firmToBattery : 0;
   const generatorKw = connected ? 0 : firmToHome + firmToBattery;
   const sources = [solarKw > EPSILON ? 'Solar' : '', batteryKw > EPSILON ? 'Battery' : '', generatorKw > EPSILON ? 'Generator' : '', gridKw > EPSILON ? 'JPS grid' : ''].filter(Boolean);
-  return {
+  return { loads: allocations, flow: {
     solarKw, homeKw, requestedKw, batteryKw, gridKw, generatorKw,
     curtailedKw: Math.max(0, potentialSolar - solarKw), unservedKw: Math.max(0, requestedKw - homeKw),
     batteryPercent: runtime.batteryKwh / CONFIG.batteryKwh * 100,
@@ -235,7 +250,17 @@ function calculateFlow(runtime: EnergyRuntime, states: DeviceStates, night: bool
     deferredDeviceIds, gridPhase,
     storageMode: pref.storage,
     sourceLabel: sources.length ? sources.join(' + ') : requestedKw > EPSILON ? 'Supply unavailable' : 'Standby',
-  };
+  } };
+}
+
+/** Retain the existing balance contract for control, persistence and foreground integration. */
+function calculateFlow(runtime: EnergyRuntime, states: DeviceStates, night: boolean, seconds: number): EnergyFlow {
+  return calculateAllocation(runtime, states, night, seconds).flow;
+}
+
+/** Explain exact source and load allocation without changing simulation time or requested settings. */
+export function readEnergyAllocation(runtime: EnergyRuntime, states: DeviceStates, night: boolean): EnergyAllocation {
+  return calculateAllocation(runtime, states, night, 1);
 }
 
 /** Read current simulated power; this does not advance time, mutate requested controls or save anything. */

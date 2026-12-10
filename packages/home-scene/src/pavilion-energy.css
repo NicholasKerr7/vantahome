@@ -1,0 +1,68 @@
+.pavilion-energy-region { position: absolute; inset: 0; z-index: 30; container: pavilion-viewport / size; pointer-events: none; }
+.pavilion-energy-display {
+  --pavilion-line: rgb(209 185 255 / 17%);
+  position: absolute;
+  z-index: 30;
+  inset: auto 18px 78px;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 10px 12px 0;
+  color: var(--text);
+  background: linear-gradient(120deg, rgb(20 15 34 / 95%), rgb(12 10 23 / 94%));
+  border: 1px solid var(--pavilion-line);
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 26%);
+  pointer-events: auto;
+}
+
+.pavilion-energy-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pavilion-energy-heading > div { display: grid; gap: 3px; min-width: 0; }
+.pavilion-energy-kicker { color: #e6d5ff; font-size: 9px; line-height: 1.4; letter-spacing: 1.4px; }
+.pavilion-energy-kicker > span { color: #b8a8ce; letter-spacing: 0.7px; }
+.pavilion-energy-heading strong { font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pavilion-energy-heading small { font-size: 11px; color: #c5bad7; font-weight: 400; }
+.pavilion-energy-inspect { width: 44px; min-width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--pavilion-line); border-radius: 50%; color: #e6d5ff; background: #251b39; cursor: pointer; }
+.pavilion-energy-sources { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.pavilion-energy-source { --source: #d7bbff; display: grid; align-content: center; justify-items: start; gap: 4px; min-width: 0; min-height: 48px; padding: 6px 7px; border: 1px solid var(--pavilion-line); border-radius: 10px; background: rgb(227 209 255 / 4%); color: #b5acc4; cursor: pointer; }
+.pavilion-source-solar { --source: #f6d9a2; }
+.pavilion-source-battery { --source: #cba6ff; }
+.pavilion-source-grid { --source: #9cdee9; }
+.pavilion-source-generator { --source: #f1ba86; }
+.pavilion-energy-source[data-active='true'] { color: var(--source); }
+.pavilion-energy-source > span { display: flex; align-items: center; gap: 4px; font-size: 10px; white-space: nowrap; }
+.pavilion-energy-source > strong { display: flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pavilion-energy-destinations { display: flex; align-items: center; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: #564167 transparent; padding-block: 9px; }
+.pavilion-energy-destination { display: flex; align-items: center; flex: 0 0 auto; gap: 6px; padding-inline-end: 8px; font-size: 11px; color: #d7cbe5; white-space: nowrap; }
+.pavilion-energy-destination > strong { color: #f1e8ff; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pavilion-energy-destination > small, .pavilion-energy-waiting { color: #f1cfaa; font-size: 10px; }
+.pavilion-energy-waiting { margin: 0 0 9px; line-height: 1.4; }
+.pavilion-energy-idle { color: #b8a8ce; font-size: 11px; }
+.pavilion-energy-unavailable { margin: 8px 0 12px; color: #c5bad7; font-size: 12px; line-height: 1.5; }
+.pavilion-energy-display button:focus-visible, .pavilion-energy-destinations:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+@container pavilion-viewport (max-width: 430px) {
+  .pavilion-energy-display { inset-inline: 10px; bottom: 72px; padding: 8px 9px 0; border-radius: 15px; }
+  .pavilion-energy-source { padding-inline: 5px; }
+  .pavilion-energy-source > strong { font-size: 11px; }
+  .pavilion-energy-kicker { letter-spacing: 0.7px; }
+}
+
+@container pavilion-viewport (max-height: 460px) {
+  .pavilion-energy-display { bottom: 65px; padding-top: 6px; }
+  .pavilion-energy-heading strong { font-size: 16px; }
+  .pavilion-energy-heading { padding-bottom: 6px; }
+  .pavilion-energy-sources, .pavilion-energy-destinations { display: none; }
+}
+
+@container pavilion-viewport (min-height: 461px) and (max-height: 620px) and (max-width: 520px) {
+  .pavilion-energy-sources { display: none; }
+}
+
+@container pavilion-viewport (max-width: 520px) and (min-height: 620px) {
+  .pavilion-energy-display { top: 84px; bottom: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pavilion-energy-destinations { scroll-behavior: auto; }
+}
+.reduce-motion .pavilion-energy-destinations { scroll-behavior: auto; }

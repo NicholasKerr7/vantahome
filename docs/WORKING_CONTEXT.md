@@ -1,6 +1,6 @@
 # VantaHome working context
 
-Last maintained: **2026-12-03**. Read this before rediscovering the project.
+Last maintained: **2026-12-10**. Read this before rediscovering the project.
 
 Track remaining work and deeper implementation opportunities in the maintained
 [implementation backlog](IMPLEMENTATION_BACKLOG.md). Update it at meaningful
@@ -50,6 +50,23 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## Energy Pavilion routing — December 10 / scene built, phone pending
+
+- Higgsfield-inspired graphite cables, source-colored currents, reverse charging,
+  floor strips and responsive room-consumption readout now appear in the Energy
+  pavilion immersive view. Uses exact canonical load admission; no new clock,
+  settings, assets, dependencies or equipment relocation. Simulation only.
+- Complete whole-home visibility is required. Paused/shared/location modes show
+  no current, revocation removes readings, and proposals/tours hide the display.
+  Reduced motion keeps static direction; hidden/covered scenes stop animation.
+- 103 focused scene + 30 native controller tests, TypeScript, eight packaging
+  tests and nine responsive browser profiles pass. Offline scene rebuilt at
+  32,420,654 bytes (`cf5b9bbae00b…`), below 32 MiB. No new signed iPhone package or
+  installation. See [design, evidence and acceptance](ENERGY_PAVILION_FLOW.md).
+- Shared energy authority and real telemetry remain deferred. Preview 119 is
+  still the latest packaged app; its old signing profile needs renewal before
+  a later installation. Previous physical acceptance gaps remain unchanged.
 
 ## Device-change review — December 3 / Preview 119 built, not installed
 

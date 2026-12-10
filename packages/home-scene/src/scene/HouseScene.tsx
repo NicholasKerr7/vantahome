@@ -12,6 +12,8 @@ import { CinematicStage } from './CinematicStage';
 import { PropertyCompass, PropertyCompassProjection, type CompassMarkers } from './PropertyCompass';
 import { Devices } from './Devices';
 import { RoomDoors } from './RoomDoors';
+import { PavilionEnergyPaths } from './PavilionEnergyPaths';
+import { canViewEnergyFlow } from '../energyAccess';
 import { hideBakedRoomDoors } from './roomDoorPresentation';
 import { HotspotLayout } from './HotspotLayout';
 import { Landscape } from './Landscape';
@@ -142,6 +144,9 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
       <Suspense key={`model:${presentationScope}`} fallback={null}>
         <HouseModel access={access} roomId={props.roomId} view={view} cinematic={cinematic} deviceStates={visibleStates} reducedMotion={props.reducedMotion} onReady={props.onReady} />
         <RoomDoors {...visibleProps} />
+        {!cinematic && !props.interactionDisabled && view === 'immersive' && props.roomId === 'utility'
+          && canViewEnergyFlow(access) && props.pavilionEnergy !== undefined
+          ? <PavilionEnergyPaths key={presentationScope} flow={props.pavilionEnergy} reducedMotion={props.reducedMotion} suspended={suspended} /> : null}
         <HotspotLayout access={props.access} roomId={props.roomId} view={view}>
         {!cinematic && <Devices {...visibleProps} />}
         {!roomOnly && (view === 'exterior' || view === 'immersive') && <Landscape {...visibleProps} suspended={suspended} tourFrame={tourFrame} windSpeedKmh={weather?.windSpeedKmh ?? 0} windDirectionDeg={weather?.windDirectionDeg ?? 0} />}

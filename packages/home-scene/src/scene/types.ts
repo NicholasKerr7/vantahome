@@ -3,6 +3,7 @@ import type { LiveEnvironment } from '../environment/useLiveEnvironment';
 import siteLayout from '../site-layout.json';
 import { ROOMS } from '../data';
 import type { DeviceState } from '../state';
+import type { PavilionEnergyFlow } from './pavilionEnergyFlow';
 export type { DeviceState } from '../state';
 
 export type HouseView = 'exterior' | 'ground' | 'upper' | 'immersive';
@@ -21,6 +22,8 @@ export interface HouseSceneProps {
   quickDeviceId?: string | null;
   hotspotControlMode?: 'inspector' | 'quick';
   reducedMotion: boolean;
+  /** Authorized canonical flow only: null is paused; undefined hides the installation. */
+  pavilionEnergy?: PavilionEnergyFlow | null;
   /** Presentation-only exterior tour; never a navigation or device-state update. */
   cinematic?: boolean;
   /** A proposal may render alternate values but cannot expose device actions. */

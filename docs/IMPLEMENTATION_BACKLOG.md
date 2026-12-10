@@ -1,9 +1,26 @@
 # VantaHome implementation backlog
 
-Maintained December 3, 2026. This is the current delivery queue, not a claim that
+Maintained December 10, 2026. This is the current delivery queue, not a claim that
 every undiscovered defect has been found. Start with [working context](WORKING_CONTEXT.md)
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
+
+## Energy Pavilion routing — scene built, iPhone acceptance pending
+
+- Immersive cables/strips and room-consumption readout implemented using the
+  existing energy allocator. Higgsfield supplied the visual reference; runtime
+  geometry is lightweight and state driven. No actual telemetry or new clock.
+- Privacy, pause, scene proposals, reduced motion, background lifecycle, small
+  watts, waiting demand and responsive layouts are checked. A browser shader
+  compilation issue was caught and fixed; no unresolved defect from this slice.
+- 103 scene + 30 native tests, TypeScript, eight packaging tests and nine browser
+  profiles pass. Offline scene rebuilt, no signed iPhone build/install yet.
+  Next: physical motion/readability and day/night/outage acceptance. See
+  [implementation and evidence](ENERGY_PAVILION_FLOW.md).
+- Existing **P1 shared energy authority** remains required before shared-home
+  paths can display ongoing coordinated power; do not infer supply from each
+  device's independent samples or run a second local clock. Real adapters and
+  physical electrical design remain separate hub/hardware work.
 
 ## Device-change review — Preview 119 built, phone acceptance pending
 
