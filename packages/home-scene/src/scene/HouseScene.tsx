@@ -12,6 +12,7 @@ import { CinematicStage } from './CinematicStage';
 import { PropertyCompass, PropertyCompassProjection, type CompassMarkers } from './PropertyCompass';
 import { Devices } from './Devices';
 import { RoomDoors } from './RoomDoors';
+import { PavilionBuilding } from './PavilionBuilding';
 import { PavilionEnergyPaths } from './PavilionEnergyPaths';
 import { canViewEnergyFlow } from '../energyAccess';
 import { hideBakedRoomDoors } from './roomDoorPresentation';
@@ -67,10 +68,9 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   useSceneFrameReady(preparedScene, onReady);
 
   useLayoutEffect(() => {
-    if (!cinematic) return;
     const finish = prepareCinematicMaterials(preparedScene);
     return () => finish.dispose();
-  }, [cinematic, preparedScene]);
+  }, [preparedScene]);
 
   useEffect(() => () => {
     if (privateRoomId) disposeRoomGeometry(preparedScene);
@@ -149,12 +149,13 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
           ? <PavilionEnergyPaths key={presentationScope} flow={props.pavilionEnergy} reducedMotion={props.reducedMotion} suspended={suspended} /> : null}
         <HotspotLayout access={props.access} roomId={props.roomId} view={view}>
         {!cinematic && <Devices {...visibleProps} />}
+        {roomOnly && view === 'immersive' && props.roomId === 'utility' && <PavilionBuilding illuminate access={access} deviceStates={visibleStates} reducedMotion={props.reducedMotion || suspended} />}
         {!roomOnly && (view === 'exterior' || view === 'immersive') && <Landscape {...visibleProps} suspended={suspended} tourFrame={tourFrame} windSpeedKmh={weather?.windSpeedKmh ?? 0} windDirectionDeg={weather?.windDirectionDeg ?? 0} />}
         </HotspotLayout>
         {!roomOnly && (view === 'exterior' || view === 'immersive') && <SolarLightPools deviceStates={visibleStates} reducedMotion={props.reducedMotion} />}
         {!roomOnly && weather ? <WeatherEffects weather={weather} view={view} roomId={props.roomId} reducedMotion={props.reducedMotion} /> : null}
       </Suspense>
-      {bounds && <mesh position={[(bounds[0] + bounds[1]) / 2, -0.08, (bounds[2] + bounds[3]) / 2]} receiveShadow>
+      {bounds && props.roomId !== 'utility' && <mesh position={[(bounds[0] + bounds[1]) / 2, -0.08, (bounds[2] + bounds[3]) / 2]} receiveShadow>
         <boxGeometry args={[bounds[1] - bounds[0], 0.12, bounds[3] - bounds[2]]} /><meshStandardMaterial color="#b6aca0" roughness={0.7} />
       </mesh>}
       <mesh position={[8, -1.02, -8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[200, 200]} /><shadowMaterial color="#02080c" transparent opacity={0.42} depthWrite={false} /></mesh>

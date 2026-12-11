@@ -1,3 +1,4 @@
+import { pavilionCamera } from './pavilionLayout';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -210,17 +211,9 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
           );
       }
       if (cameraRoomId === 'utility') {
-        const aspect = size.width / Math.max(1, size.height);
-        const requiredDistance = 3.1 / (Math.tan(Math.PI / 5) * aspect);
-        const sightline = direction.current.subVectors(
-          destination.current,
-          target.current,
-        );
-        destination.current
-          .copy(target.current)
-          .add(
-            sightline.setLength(Math.max(sightline.length(), requiredDistance)),
-          );
+        const fitted = pavilionCamera(size.width / Math.max(1, size.height));
+        destination.current.set(...fitted.position);
+        target.current.set(...fitted.target);
       }
       const look = direction.current
         .subVectors(target.current, destination.current)

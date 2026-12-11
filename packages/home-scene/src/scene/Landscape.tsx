@@ -16,6 +16,8 @@ import { prepareCinematicMaterials } from './cinematicMaterials';
 import { presentationGateLevel } from './cinematicPresentation';
 import type { CinematicTourFrame } from './cinematicTour';
 import { RoadMarkings } from './RoadMarkings';
+import { PavilionBuilding } from './PavilionBuilding';
+import { replaceBakedPavilion, disposePavilionReplacement } from './pavilionReplacement';
 import { advanceGateMotion } from './gateMotion';
 
 type LandscapeProps = Pick<HouseSceneProps, 'access' | 'view' | 'roomId' | 'deviceStates' | 'selectedDevice' | 'quickDeviceId' | 'hotspotControlMode' | 'reducedMotion' | 'onSelectDevice' | 'cinematic' | 'interactionDisabled'> & { suspended?: boolean; windSpeedKmh?: number; windDirectionDeg?: number; tourFrame?: CinematicTourFrame };
@@ -39,14 +41,18 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
     getModelUrl('landscape'),
     getModelUrl('gate'),
   ], false, false);
-  const preparedSite = useMemo(() => prepareLandscapeModel(site), [site]);
+  const preparedSite = useMemo(() => {
+    const copy = prepareLandscapeModel(site);
+    replaceBakedPavilion(copy);
+    return copy;
+  }, [site]);
+  useEffect(() => () => disposePavilionReplacement(preparedSite), [preparedSite]);
   const preparedLeaf = useMemo(() => prepareLandscapeModel(leaf), [leaf]);
   useLayoutEffect(() => {
-    if (!cinematic) return;
     const siteFinish = prepareCinematicMaterials(preparedSite);
     const gateFinish = prepareCinematicMaterials(preparedLeaf);
     return () => { siteFinish.dispose(); gateFinish.dispose(); };
-  }, [cinematic, preparedSite, preparedLeaf]);
+  }, [preparedSite, preparedLeaf]);
   const wind = useRef<VegetationWind | null>(null);
   const canAnimate = usePageMotion(reducedMotion);
   useEffect(() => {
@@ -86,6 +92,7 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
 
   return <group name="seaview-landscape">
     <primitive object={preparedSite} />
+    <PavilionBuilding illuminate={roomId === 'utility' && view === 'immersive'} access={access} deviceStates={deviceStates} reducedMotion={reducedMotion || suspended} />
     <RoadMarkings />
     <group ref={carriage} name="entry-gate-carriage" position={initialPosition.current} rotation={[0, gateLayout.rotationY, 0]} onClick={!interactionDisabled && canViewGate && !cinematic ? (event) => { event.stopPropagation(); onSelectDevice('entry-gate'); } : undefined}>
       <primitive object={preparedLeaf} />

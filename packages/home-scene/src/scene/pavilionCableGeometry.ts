@@ -1,4 +1,5 @@
 import { CurvePath, LineCurve3, QuadraticBezierCurve3, Vector3 } from 'three';
+import { PAVILION_EQUIPMENT, PAVILION_ORIGIN, PAVILION_ROTATION, isPavilionDevice } from './pavilionLayout';
 import { getDevice, getRoom } from '../data';
 import type { PavilionEnergyFlow } from './pavilionEnergyFlow';
 
@@ -10,16 +11,17 @@ export interface PavilionCableRoute {
   points: Point[];
 }
 
-/** Keep every raceway attached to the existing pavilion without moving exported equipment. */
+/** Keep every raceway attached to the existing pavilion in the property's unchanged authored transform. */
 export const PAVILION_TRANSFORM = {
-  position: [1.1685, 0, 8.525] as Point,
-  rotation: [0, 1.960082067006, 0] as Point,
+  position: PAVILION_ORIGIN,
+  rotation: [0, PAVILION_ROTATION, 0] as Point,
 };
-export const PAVILION_BUS_POSITION: Point = [-0.86, 1.84, -1.16];
+export const PAVILION_BUS_POSITION: Point = [-0.65, 1.91, -1.14];
 export const PAVILION_PACKET_COUNT = 3;
 
 /** Invert the authored pavilion rotation to anchor new routes to actual device positions. */
 export function pavilionDevicePosition(id: string): Point {
+  if (isPavilionDevice(id)) return [...PAVILION_EQUIPMENT[id].position];
   const device = getDevice(id);
   if (!device) throw new Error(`Missing pavilion equipment: ${id}`);
   const [x, y, z] = device.position;
@@ -34,35 +36,27 @@ export function pavilionDevicePosition(id: string): Point {
 
 /** Fixed, schematic cable routing follows equipment surfaces; it is not an electrical installation plan. */
 export function createPavilionCableRoutes(): PavilionCableRoute[] {
-  const battery = pavilionDevicePosition('utility-battery');
-  const generator = pavilionDevicePosition('utility-generator');
-  const solar = pavilionDevicePosition('utility-solar');
   const rearZ = -1.12;
   const floorY = -0.155;
   return [
     { id: 'solar', color: '#ffe3a3', points: [
-      [-2.34, solar[1] - 0.08, -1.18], [-2.34, 2.08, rearZ],
-      [-1.38, 2.08, rearZ], [-1.38, 1.87, rearZ],
+      [-1.12, 2.40, rearZ], [-1.12, 2.05, rearZ], [-1.12, 1.98, rearZ],
     ] },
     { id: 'battery', color: '#c290ff', points: [
-      [battery[0] + 0.45, battery[1] + 0.72, rearZ],
-      [-1.44, battery[1] + 0.72, rearZ], [-1.44, 1.64, rearZ],
-      [-1.08, 1.64, rearZ], [-1.08, 1.80, rearZ],
+      [-1.66, 0.25, rearZ], [-1.52, 0.25, rearZ], [-1.52, 1.91, rearZ], [-1.29, 1.91, rearZ],
     ] },
     { id: 'grid', color: '#7edeea', points: [
-      [-2.59, floorY, -1.30], [-2.59, 2.25, -1.30],
-      [-0.65, 2.25, rearZ], [-0.65, 1.87, rearZ],
+      [-0.48, 2.40, rearZ], [-0.48, 1.98, rearZ],
     ] },
     { id: 'generator', color: '#f1b875', points: [
-      [generator[0] - 0.70, generator[1] + 0.37, generator[2] - 0.24],
-      [generator[0] - 0.70, 0.17, rearZ], [1.13, 0.17, rearZ],
-      [1.13, 2.04, rearZ], [-0.34, 2.04, rearZ], [-0.34, 1.87, rearZ],
+      [1.85, 1.05, -0.38], [1.85, 1.18, rearZ], [1.85, 2.04, rearZ],
+      [-0.18, 2.04, rearZ], [-0.18, 1.98, rearZ],
     ] },
     ...(['ground', 'upper', 'services'] as const).map((id, index): PavilionCableRoute => {
-      const x = -1.40 + index * 0.14;
+      const x = -0.31 + index * 0.13;
       return { id, color: ['#b684ff', '#d5b5ff', '#998cfa'][index], points: [
-        [-1.05 + index * 0.15, 1.77, -0.99],
-        [x, 1.55 - index * 0.10, -0.99], [x, floorY, -0.99],
+        [-0.92 + index * 0.14, 1.81, -0.96],
+        [x, 1.69 + index * 0.04, -0.96], [x, floorY, -0.96],
         [x, floorY, 1.72], [x + (index - 1) * 0.19, floorY, 2.28],
       ] };
     }),

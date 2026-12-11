@@ -22,8 +22,9 @@ inspection itself changes no setting.
 - Tall phones place the readout in spare space above the model. Smaller phones
   retain the total and room strip, with full source details one tap away. Very
   short views keep a compact inspection entry. No ordinary vertical page scroll.
-- The existing house, pavilion, equipment coordinates and camera are unchanged.
-  No new device, simulation preference, persistence key or automatic start.
+- The property location/orientation and device identities remain unchanged. The
+  reference refit below changes pavilion presentation positions and camera fitting,
+  without adding devices, preferences, persistence keys or automatic starts.
 
 ## Higgsfield design reference
 
@@ -35,6 +36,70 @@ rail, rounded bends and violet floor exits. It is a concept, not app telemetry.
 [Generated reference](https://d8j0ntlcm91z4.cloudfront.net/user_3HIcXgBJhCgDqDgrrkyPh9sl4nC/hf_20261210_064728_ba92682a-ec22-45ea-a42f-b3148448232e.png).
 The runtime uses procedural geometry/shaders, not the image or a prerecorded video.
 Inspection screenshot: `work/pavilion-higgsfield-inspection.png`.
+
+## Reference pavilion refit — December 10, 2026
+
+The approved image now guides the actual interactive structure, not just its
+cable colors. A thin graphite canopy and posts enclose a clean equipment bay and
+separate timber-screened generator bay. The five rooftop panels, three rounded
+battery cabinets, larger inverter, compact pressure tank/pump/filter station,
+generator louvers/plinth and tile terrace are procedural geometry. The existing
+water heater moves visually to the inner side wall; the roller door remains
+functional. Canopy/sill lights and indicators read authorized saved states.
+
+- `pavilionLayout.ts` owns the eight authored-device presentation placements and
+  fitted immersive camera. `pavilionArchitecture.ts` builds eleven material
+  batches; the shutter is a single separate batch. Owner-added devices retain
+  their saved placements and existing fixture renderer. No catalog/DB migration.
+- `pavilionReplacement.ts` removes whole connected original parts from a cloned
+  landscape. Welding duplicated hard-normal vertices avoids leaving old roof,
+  terrace or foundation fragments. The approach path is preserved as one whole
+  part, including the corner entering the pavilion envelope. Shared GLB geometry
+  and materials are not mutated. The envelope is tied to this authored asset;
+  re-audit it if the source landscape changes.
+- Static raceways and the distribution enclosure remain visible in layout-only
+  views. Active currents and room watts retain complete-home authorization.
+  Restricted pavilion assignees get an isolated building and their permitted
+  hotspots. Layout-only viewers see neutral equipment and a closed roller door.
+- The camera fits the full canopy/terrace on narrow phones and tablets. Shallow
+  wide views use a compact readout so floor routes stay visible; Inspect retains
+  the complete source controls. All eight device hotspots are reachable.
+- The generator-bay fill shares the existing ceiling-light setting. It reserves
+  one of the three room practical-light slots, including owner-added lamps.
+
+The same physical surface treatment now runs throughout ordinary property and
+room views, rather than only cinematic playback. Filtered wood grain, stone,
+plaster, brushed metal, ground and linen detail vary color, roughness and shallow
+surface relief. Neutral daylight/fill colors reduce the former green cast and
+washed highlights. Cached materials, privacy glass, device screens and live
+emission remain separate. No image/video backdrop substitutes for the 3D model.
+
+This matches the reference's organization and material direction, not every pixel
+of its generated still. A complete property asset/detail/lighting pass and actual
+iPhone GPU/thermal testing are still needed before claiming equivalent whole-home
+photorealism. The primary Three.js scene is upgraded; the disabled Filament lab's
+original exported pavilion is not yet rebuilt.
+
+### Refit verification
+
+- 18 architecture/layout/ownership/framing tests, plus existing material, camera,
+  cinematic and privacy checks pass (82 tests in the focused visual run).
+- 108 energy/controller/allocation/access/UI regression tests pass. Root and scene
+  TypeScript, eight packaging checks and the offline scene build pass.
+- Six responsive browser sizes plus three packaged-scene sizes pass; no page
+  overflow or JavaScript/shader errors. Existing simulation pause, charging,
+  outage, permission revocation and background/reduced-motion checks pass.
+- Additional phone/tablet checks verify all eight hotspot hit targets, continuous
+  shutter closing, immediate reduced-motion positioning, light-off emission,
+  state persistence after reload and restricted/layout-only presentation.
+- The refit uses no new raster/video asset or dependency. Final bundle size/hash
+  are recorded in the maintained working context. Browser evidence is not a
+  physical iPhone performance certification.
+
+Evidence: `work/pavilion-refit-verification.json`, `work/pavilion-browser.json`,
+`work/pavilion-embedded-browser.json`, `work/pavilion-refit-visual-tests.log`,
+`work/pavilion-refit-regression.log`, `work/pavilion-refit-build.log`,
+`work/pavilion-refit-*.png` and `work/property-refit-day.png`.
 
 ## Authority and lifecycle
 
@@ -54,9 +119,10 @@ Only the existing foreground simulation advances charge, fuel and energy. Seven
 bounded paths use 21 instanced directional markers; shader phase never writes
 device state. Reduced motion retains static arrows, hidden documents stop, and
 covered canvases preserve the existing demand-render lifecycle. Geometry/materials
-are disposed on removal. No new lights, bloom pass, video, texture or dependency.
+are disposed on removal. No new bloom pass, video, texture or dependency. The reference refit below adds
+one localized ceiling-light fill within the existing three-practical-light budget.
 
-## Verification and evidence
+## Original routing verification and evidence
 
 - 103 focused scene tests: allocator conservation, complete/scoped access,
   day/night, charging/discharging, outage/generator isolation, restoration,

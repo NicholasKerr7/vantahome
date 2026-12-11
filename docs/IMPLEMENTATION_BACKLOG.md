@@ -5,6 +5,25 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Reference pavilion and realistic property materials — scene built
+
+- The approved image's split pavilion layout is implemented with rounded
+  equipment and architecture, neutral static infrastructure and permission-scoped
+  energy display. Stored devices/settings are preserved; phone/tablet framing,
+  eight hotspot targets, shutter motion, reload and restricted grants are checked.
+- Whole-property surface finishes and neutral lighting are improved. This is not
+  a complete high-detail remodelling of the house/furnishings or offline-render
+  quality. Next visual scope: detailed hero assets and baked/contact lighting,
+  retaining performance tiers and profiling on the actual iPhone before expanding.
+- Physical iPhone installation/acceptance remains pending; no new signed app was
+  built for this task. No change to the deferred iPad/hub scope.
+- **P2 renderer parity:** when re-enabling Filament, export the reference pavilion
+  and its revised presentation coordinates to its asset path. The primary
+  Three.js model currently owns the refit; do not claim the optional lab matches.
+- If the base landscape GLB is regenerated, re-audit connected-part replacement
+  bounds and approach-path retention before publishing the rebuilt scene.
+  [Evidence and details](ENERGY_PAVILION_FLOW.md).
+
 ## Energy Pavilion routing — scene built, iPhone acceptance pending
 
 - Immersive cables/strips and room-consumption readout implemented using the

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Matrix4, TubeGeometry, Vector3 } from 'three';
 import { getDevice } from '../data';
+import { presentPavilionDevice } from './pavilionLayout';
 import type { PavilionEnergyFlow } from './pavilionEnergyFlow';
 import {
   createPavilionCableRoutes, pavilionCircuitPower, pavilionCorePoints, pavilionDevicePosition,
@@ -22,12 +23,12 @@ function flow(): PavilionEnergyFlow {
 }
 
 describe('pavilion physical cable geometry', () => {
-  it('keeps the existing equipment coordinates and bounds the seven-route presentation budget', () => {
+  it('keeps controls attached to the revised equipment coordinates and bounds the seven-route presentation budget', () => {
     const transform = new Matrix4().makeRotationY(PAVILION_TRANSFORM.rotation[1]);
     transform.setPosition(...PAVILION_TRANSFORM.position);
     for (const id of ['utility-solar', 'utility-battery', 'utility-generator', 'utility-energy']) {
       const world = new Vector3(...pavilionDevicePosition(id)).applyMatrix4(transform);
-      expect(world.distanceTo(new Vector3(...getDevice(id)!.position))).toBeLessThan(1e-10);
+      expect(world.distanceTo(new Vector3(...presentPavilionDevice(getDevice(id)!).position))).toBeLessThan(1e-10);
     }
     const routes = createPavilionCableRoutes();
     expect(routes.map(({ id }) => id)).toEqual(['solar', 'battery', 'grid', 'generator', 'ground', 'upper', 'services']);

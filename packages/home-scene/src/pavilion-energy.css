@@ -66,3 +66,8 @@
   .pavilion-energy-destinations { scroll-behavior: auto; }
 }
 .reduce-motion .pavilion-energy-destinations { scroll-behavior: auto; }
+
+/* A wide, shallow viewport keeps the equipment and its floor routes clear; Inspect retains all source controls. */
+@container pavilion-viewport (min-width: 521px) and (max-height: 760px) {
+  .pavilion-energy-sources { display: none; }
+}

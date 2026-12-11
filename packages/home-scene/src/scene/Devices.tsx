@@ -1,3 +1,4 @@
+import { isPavilionDevice, presentPavilionDevice } from './pavilionLayout';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
 import { memo, useMemo, useRef, type RefObject } from 'react';
 import { RoundedBox } from '@react-three/drei';
@@ -391,18 +392,23 @@ export function Devices({
     if (!canExploreInteriorLayout(access) && !full) return device.roomId === roomId;
     return full || (!room.outdoor && room.floor === floor);
   });
-  // Keep the three-light GPU budget while making the fixture being adjusted visibly light its surroundings.
+  // Reserve one of the three room lights for the pavilion's generator bay when its ceiling group is on.
+  const pavilionFillActive = roomId === 'utility' && view === 'immersive'
+    && canViewSceneDevice(access, 'utility-light') && deviceStates['utility-light']?.on === true;
+  // Prefer the adjusted fixture, then the pavilion's ceiling group, within the shared light budget.
   const practical = DEVICES.filter(
     (device) =>
       canViewSceneDevice(access, device.id) && device.roomId === roomId &&
       device.kind === 'light' &&
       device.model !== 'solar-streetlight' &&
       deviceStates[device.id]?.on,
-  ).sort((left, right) => Number(right.id === selectedDevice) - Number(left.id === selectedDevice))
-    .slice(0, 3);
+  ).sort((left, right) =>
+    (Number(right.id === selectedDevice) * 2 + Number(pavilionFillActive && right.id === 'utility-light'))
+    - (Number(left.id === selectedDevice) * 2 + Number(pavilionFillActive && left.id === 'utility-light')))
+    .slice(0, pavilionFillActive ? 2 : 3);
   return (
     <>
-      {visible.map((device) => {
+      {visible.map(presentPavilionDevice).map((device) => {
         const room = getRoom(device.roomId);
         const elevation = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
         const state = readDevice(deviceStates, device.id);
@@ -411,14 +417,14 @@ export function Devices({
           !interactionDisabled && device.roomId === roomId && device.id !== 'entry-gate';
         return (
           <group key={device.id} position={[0, elevation, 0]}>
-            <Fixture
+            {!isPavilionDevice(device.id) && <Fixture
               device={device}
               state={state}
               reducedMotion={reducedMotion}
               onSelectDevice={onSelectDevice}
               canAnimate={canAnimate}
               interactionDisabled={interactionDisabled}
-            />
+            />}
             {showHotspot && (
               <Hotspot
                 id={device.id}
@@ -438,7 +444,7 @@ export function Devices({
           </group>
         );
       })}
-      {practical.map((device) => {
+      {practical.map(presentPavilionDevice).map((device) => {
         const room = getRoom(device.roomId);
         const y = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
         const light = readLabLightState(device, readDevice(deviceStates, device.id));

@@ -51,12 +51,32 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Reference pavilion and property finishes — December 10 / scene built
+
+- Rebuilt the pavilion against the approved Higgsfield image: graphite canopy,
+  three rounded battery cabinets, inverter, compact water station, side-mounted
+  heater and separate slatted generator bay. Whole connected old model parts are
+  removed without clipping the approach path. IDs/settings/permissions persist.
+- New camera/hotspot placement follows the equipment; all eight controls remain
+  reachable. Shutter motion, night lighting, isolated room grants and neutral
+  layout-only presentation verified. Power routing keeps its existing authority.
+- Physical wood/stone/plaster/metal/linen finishes now apply to the whole property
+  outside tours too. More natural daylight; no new media/dependency/bloom pass.
+  This is a material foundation, not complete photo-real remodelling of every room.
+- 82 focused visual + 108 energy/access/UI tests, TypeScript, eight packaging tests,
+  responsive browsers and packaged-scene checks pass. Final offline scene:
+  32,439,399 bytes / SHA-256 `69bf0a2ec9d470be89b0d4e3617752cf91592d8c254828bfd986e5de6a7d76e8`. No new signed iPhone app/build/install in this task.
+- Next: physical iPhone visual/heat acceptance and staged high-detail property
+  asset work. Disabled Filament lab still uses original pavilion geometry.
+  See [implementation, scope and evidence](ENERGY_PAVILION_FLOW.md).
+
 ## Energy Pavilion routing — December 10 / scene built, phone pending
 
 - Higgsfield-inspired graphite cables, source-colored currents, reverse charging,
   floor strips and responsive room-consumption readout now appear in the Energy
   pavilion immersive view. Uses exact canonical load admission; no new clock,
-  settings, assets, dependencies or equipment relocation. Simulation only.
+  settings, assets or dependencies. Simulation only; the reference refit above
+  subsequently revises the pavilion equipment presentation.
 - Complete whole-home visibility is required. Paused/shared/location modes show
   no current, revocation removes readings, and proposals/tours hide the display.
   Reduced motion keeps static direction; hidden/covered scenes stop animation.

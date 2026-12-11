@@ -57,11 +57,9 @@ function EnergyCable({ route, flow, reducedMotion, suspended }: PavilionEnergyPa
   const packets = useRef<InstancedMesh>(null);
   const canAnimate = usePageMotion(reducedMotion || Boolean(suspended));
   const model = useMemo(() => {
-    const curve = roundedPavilionCurve(route.points);
     const core = roundedPavilionCurve(pavilionCorePoints(route.points));
     return {
       curve: core,
-      casing: new TubeGeometry(curve, 64, 0.035, 6, false),
       inset: new TubeGeometry(core, 64, 0.024, 6, false),
       halo: new TubeGeometry(core, 64, 0.052, 6, false),
       material: new ShaderMaterial({
@@ -73,7 +71,7 @@ function EnergyCable({ route, flow, reducedMotion, suspended }: PavilionEnergyPa
     };
   }, [route]);
   useEffect(() => () => {
-    model.casing.dispose(); model.inset.dispose(); model.halo.dispose(); model.material.dispose();
+    model.inset.dispose(); model.halo.dispose(); model.material.dispose();
   }, [model]);
 
   /** Update all markers together; reduced motion keeps their static arrow direction readable. */
@@ -108,8 +106,7 @@ function EnergyCable({ route, flow, reducedMotion, suspended }: PavilionEnergyPa
   });
 
   return <group name={`pavilion-circuit-${route.id}`}>
-    <mesh geometry={model.casing}><meshStandardMaterial color="#24252e" metalness={0.72} roughness={0.39} /></mesh>
-    <mesh geometry={model.inset} material={model.material} />
+    <mesh name={`pavilion-current-${route.id}`} geometry={model.inset} material={model.material} />
     {active && <mesh geometry={model.halo} renderOrder={1}>
       <meshBasicMaterial color={route.color} transparent opacity={0.18 + strength * 0.09} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
     </mesh>}
@@ -123,8 +120,6 @@ function EnergyCable({ route, flow, reducedMotion, suspended }: PavilionEnergyPa
 /** A slim distribution enclosure visually joins the routes; its ports only light for supplied flow. */
 function DistributionBus({ flow }: Pick<PavilionEnergyPathsProps, 'flow'>) {
   return <group name="pavilion-distribution-bus" position={PAVILION_BUS_POSITION}>
-    <mesh><boxGeometry args={[1.34, 0.19, 0.13]} /><meshStandardMaterial color="#252632" metalness={0.78} roughness={0.32} /></mesh>
-    <mesh position={[0, 0, 0.071]}><boxGeometry args={[1.25, 0.12, 0.012]} /><meshStandardMaterial color="#11121d" roughness={0.34} metalness={0.48} /></mesh>
     {CABLE_ROUTES.slice(0, 4).map((route, index) => {
       const { kw } = pavilionCircuitPower(flow, route.id);
       return <mesh key={route.id} position={[-0.47 + index * 0.31, 0, 0.081]}>
@@ -147,26 +142,14 @@ function FloorStripSpill({ flow, circuit, index }: Pick<PavilionEnergyPathsProps
   }), []);
   useLayoutEffect(() => { material.uniforms.uStrength.value = kw > 0.000001 ? 0.5 + Math.min(1, kw / 5) : 0; }, [kw, material]);
   useEffect(() => () => material.dispose(), [material]);
-  return <mesh name={`pavilion-strip-spill-${circuit}`} position={[-1.4 + index * 0.14, -0.18, 0.62]} rotation={[-Math.PI / 2, 0, 0]} material={material}>
+  return <mesh name={`pavilion-strip-spill-${circuit}`} position={[-0.31 + index * 0.13, -0.18, 0.62]} rotation={[-Math.PI / 2, 0, 0]} material={material}>
     <planeGeometry args={[0.34, 3.25]} />
   </mesh>;
-}
-
-/** The canopy's inset meter strip mirrors solar delivery, leaving absent or idle production dark. */
-function SolarCanopyStrip({ flow }: Pick<PavilionEnergyPathsProps, 'flow'>) {
-  const { kw } = pavilionCircuitPower(flow, 'solar');
-  const active = kw > 0.000001;
-  return <group name="pavilion-solar-canopy-strip" position={[0, 2.435, 1.23]}>
-    <mesh><boxGeometry args={[4.86, 0.035, 0.03]} /><meshStandardMaterial color="#24252e" metalness={0.6} roughness={0.4} /></mesh>
-    <mesh position={[0, 0, 0.019]}><boxGeometry args={[4.78, 0.014, 0.009]} /><meshBasicMaterial color={active ? '#ffe3a3' : '#282330'} toneMapped={false} /></mesh>
-    {active && <mesh position={[0, 0, 0.021]}><planeGeometry args={[4.8, 0.06]} /><meshBasicMaterial color="#ffd59a" transparent opacity={0.12} blending={AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>}
-  </group>;
 }
 
 /** Render a passive, permission-scoped schematic in the existing pavilion, with no new light or energy timers. */
 export function PavilionEnergyPaths({ flow, reducedMotion, suspended = false }: PavilionEnergyPathsProps) {
   return <group name="pavilion-energy-paths" position={PAVILION_TRANSFORM.position} rotation={PAVILION_TRANSFORM.rotation}>
-    <SolarCanopyStrip flow={flow} />
     <DistributionBus flow={flow} />
     {CABLE_ROUTES.map((route) => <EnergyCable key={route.id} route={route} flow={flow} reducedMotion={reducedMotion} suspended={suspended} />)}
     {(['ground', 'upper', 'services'] as const).map((circuit, index) => <FloorStripSpill key={circuit} flow={flow} circuit={circuit} index={index} />)}

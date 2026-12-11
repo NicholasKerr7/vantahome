@@ -57,27 +57,27 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     cloudAmount.current = reducedMotion ? cloudTarget : MathUtils.damp(cloudAmount.current, cloudTarget, 1.2, dt);
     if (ambient.current) ambient.current.intensity = cinematic
       ? MathUtils.lerp(0.2 + cloudAmount.current * 0.1, 0.065, amount.current)
-      : MathUtils.lerp(full ? 0.4 : 0.56, full ? 0.12 : 0.18, amount.current);
+      : MathUtils.lerp(full ? 0.28 : 0.56, full ? 0.12 : 0.18, amount.current);
     if (hemisphere.current) hemisphere.current.intensity = MathUtils.lerp(cinematic ? 0.68 : full ? 0.48 : 0.64, cinematic ? 0.2 : 0.16, amount.current);
-    if (fill.current) fill.current.intensity = MathUtils.lerp(cinematic ? 0.35 : 0.85, cinematic ? 0.13 : 0.2, amount.current);
-    if (rim.current) rim.current.intensity = MathUtils.lerp(cinematic ? 0.55 : 1.15, cinematic ? 0.22 : 0.48, amount.current);
+    if (fill.current) fill.current.intensity = MathUtils.lerp(cinematic ? 0.35 : 0.5, cinematic ? 0.13 : 0.2, amount.current);
+    if (rim.current) rim.current.intensity = MathUtils.lerp(cinematic ? 0.55 : 0.65, cinematic ? 0.22 : 0.48, amount.current);
     if (key.current) {
-      key.current.intensity = MathUtils.lerp(cinematic ? 3.4 : full ? 3.2 : 3.6, cinematic ? 0.65 : 0.2, amount.current)
+      key.current.intensity = MathUtils.lerp(cinematic ? 3.4 : full ? 2.6 : 3.6, cinematic ? 0.65 : 0.2, amount.current)
         * (1 - cloudAmount.current * (cinematic ? 0.72 : 0.35));
       key.current.color.copy(colors.sun).lerp(colors.duskSun, Math.sin(amount.current * Math.PI) * (1 - cloudAmount.current));
       if (cinematic) key.current.color.lerp(colors.moon, amount.current);
     }
-    scene.environmentIntensity = MathUtils.lerp(cinematic ? 0.62 : 0.4, cinematic ? 0.12 : 0.13, amount.current);
+    scene.environmentIntensity = MathUtils.lerp(cinematic ? 0.62 : 0.5, cinematic ? 0.12 : 0.13, amount.current);
     // A deep backdrop separates pale architecture from the atmosphere at every real-world hour.
     // The tour owns its sky mesh and haze; it must not be covered by this studio color.
     if (!cinematic) scene.background = colors.mixed.copy(colors.day).lerp(colors.overcast, cloudAmount.current * 0.65).lerp(colors.twilight, Math.sin(amount.current * Math.PI) * 0.5).lerp(colors.night, amount.current);
   });
   return <>
     <ambientLight ref={ambient} intensity={0.56} />
-    <hemisphereLight ref={hemisphere} args={['#c1e6ec', '#74695e', full ? 0.48 : 0.64]} />
+    <hemisphereLight ref={hemisphere} args={['#d5dee5', '#74695e', full ? 0.48 : 0.64]} />
     <directionalLight ref={key} position={[focus[0] - 12, focus[1] + (cinematic ? 18 : 26), focus[2] + 16]} target={shadowTarget} color="#fff0d4" intensity={3.8} castShadow shadow-camera-left={-shadowRadius} shadow-camera-right={shadowRadius} shadow-camera-top={shadowRadius} shadow-camera-bottom={-shadowRadius} shadow-camera-near={0.1} shadow-camera-far={110} shadow-bias={-0.0006} shadow-normalBias={0.04} />
-    <directionalLight ref={fill} position={[20, 10, -18]} intensity={0.85} color="#9bcbd9" />
-    <directionalLight ref={rim} position={[-18, 15, -24]} intensity={1.15} color={cinematic ? '#dae5ed' : '#bdffe1'} />
+    <directionalLight ref={fill} position={[20, 10, -18]} intensity={0.85} color="#bdccdf" />
+    <directionalLight ref={rim} position={[-18, 15, -24]} intensity={1.15} color={cinematic ? '#dae5ed' : '#e4d5c4'} />
     {roomFillLights({ deviceStates, view, floor, night }).map(({ id, ...light }) => <pointLight key={id} {...light} />)}
   </>;
 }

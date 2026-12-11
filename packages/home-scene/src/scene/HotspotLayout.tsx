@@ -1,3 +1,4 @@
+import { presentPavilionDevice } from './pavilionLayout';
 import { FULL_SCENE_ACCESS, canViewSceneDevice } from '../sceneAccess';
 import {
   createContext,
@@ -31,7 +32,7 @@ export function HotspotLayout({
   const { camera, size } = useThree();
   const anchors = useMemo(
     () =>
-      DEVICES.filter((device) => device.roomId === roomId && canViewSceneDevice(access, device.id)).map((device) => {
+      DEVICES.filter((device) => device.roomId === roomId && canViewSceneDevice(access, device.id)).map(presentPavilionDevice).map((device) => {
         const elevation =
           (view === 'immersive' || view === 'exterior') &&
           getRoom(roomId).floor === 'upper'
