@@ -1,6 +1,6 @@
 # VantaHome working context
 
-Last maintained: **2026-12-10**. Read this before rediscovering the project.
+Last maintained: **2026-12-11**. Read this before rediscovering the project.
 
 Track remaining work and deeper implementation opportunities in the maintained
 [implementation backlog](IMPLEMENTATION_BACKLOG.md). Update it at meaningful
@@ -50,6 +50,23 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## Complete browser preview — December 11
+
+- The complete Expo app is at `http://127.0.0.1:5188/`, running in watch mode
+  from this checkout with the existing public staging configuration. Recheck the
+  server before reusing this address. `http://127.0.0.1:5190/` is the standalone
+  scene preview, not the complete app; the earlier link caused version confusion.
+- The full app's sign-in screen was observed in the in-app browser. No account
+  credentials were entered or browser data cleared. The authenticated dashboard
+  has not been checked in this browser session.
+- HTTP checks verified that `/home-scene/embedded.html` exactly matches the latest
+  local scene from `ee78233`, including the pavilion and material-update markers:
+  32,439,399 bytes / SHA-256 `69bf0a2ec9d470be89b0d4e3617752cf91592d8c254828bfd986e5de6a7d76e8`.
+  Cached receipt/log: `work/full-app-browser-latest-verification.json` and
+  `work/full-app-browser-latest.log` under `/Users/nick007/Library/Caches/VantaHome`.
+- This was a browser preview correction only. No iPhone build/install, account
+  reset, production change or application version-number change was made.
 
 ## Reference pavilion and property finishes — December 10 / scene built
 
