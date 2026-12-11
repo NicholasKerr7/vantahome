@@ -134,6 +134,42 @@
     .device-hotspot:hover .device-hotspot-label { opacity: 1; }
   }
 }
+/* The pavilion's closely spaced equipment stays visible beneath small markers.
+   Only the artwork shrinks: the existing 44px button, focus and label behavior stay intact. */
+.viewport[data-pavilion-immersive='true'] .device-hotspot {
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.viewport[data-pavilion-immersive='true'] .device-hotspot::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--hotspot-border);
+  border-radius: 50%;
+  background: var(--hotspot-fill);
+  box-shadow: var(--hotspot-shadow);
+  pointer-events: none;
+}
+.viewport[data-pavilion-immersive='true'] .device-hotspot.is-on:not([data-device-tone='alarm']) {
+  --hotspot-fill: color-mix(in srgb, var(--accent) 25%, var(--surface));
+  --hotspot-ink: var(--accent-text);
+  --hotspot-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 12%), 0 2px 8px #0005;
+}
+.viewport[data-pavilion-immersive='true'] .device-hotspot-symbol { font-size: 15px; }
+.viewport[data-pavilion-immersive='true'] .device-hotspot[data-device-monitoring='true']::after { right: 8px; bottom: 8px; }
+@media (hover: hover) {
+  .viewport[data-pavilion-immersive='true'] .device-hotspot:hover { --hotspot-border: var(--text-soft); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .device-hotspot, .device-hotspot-label { transition: none; }
 }

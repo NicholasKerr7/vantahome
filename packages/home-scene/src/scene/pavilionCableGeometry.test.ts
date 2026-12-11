@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Matrix4, TubeGeometry, Vector3 } from 'three';
+import { Box3, Matrix4, TubeGeometry, Vector3 } from 'three';
 import { getDevice } from '../data';
-import { presentPavilionDevice } from './pavilionLayout';
+import { PAVILION_EQUIPMENT, presentPavilionDevice } from './pavilionLayout';
 import type { PavilionEnergyFlow } from './pavilionEnergyFlow';
 import {
   createPavilionCableRoutes, pavilionCircuitPower, pavilionCorePoints, pavilionDevicePosition,
-  roundedPavilionCurve, PAVILION_PACKET_COUNT, PAVILION_TRANSFORM,
+  roundedPavilionCurve, PAVILION_BUS_POSITION, PAVILION_BUS_SIZE, PAVILION_PACKET_COUNT,
+  PAVILION_RACEWAY_RADIUS, PAVILION_TRANSFORM,
 } from './pavilionCableGeometry';
 
 /** Fixture allocations intentionally include a waiting load and all three exit groups. */
@@ -23,6 +24,48 @@ function flow(): PavilionEnergyFlow {
 }
 
 describe('pavilion physical cable geometry', () => {
+  it('seats source and destination terminals in the distribution enclosure without crossing feeders', () => {
+    const routes = createPavilionCableRoutes();
+    const bus = new Box3().setFromCenterAndSize(new Vector3(...PAVILION_BUS_POSITION), new Vector3(...PAVILION_BUS_SIZE));
+    bus.expandByScalar(0.002);
+    for (const route of routes) {
+      const source = ['solar', 'battery', 'grid', 'generator'].includes(route.id);
+      const curve = roundedPavilionCurve(route.points);
+      expect(bus.containsPoint(curve.getPointAt(source ? 1 : 0)), `${route.id} must terminate at the bus`).toBe(true);
+      if (source) {
+        for (let index = 1; index < route.points.length; index += 1) {
+          const changedAxes = route.points[index].filter((value, axis) => Math.abs(value - route.points[index - 1][axis]) > 1e-8);
+          expect(changedAxes).toHaveLength(1);
+        }
+      }
+    }
+    const sampled = routes.map((route) => roundedPavilionCurve(route.points).getSpacedPoints(140));
+    for (let first = 0; first < sampled.length; first += 1) {
+      for (let second = first + 1; second < sampled.length; second += 1) {
+        let nearest = Infinity;
+        for (const point of sampled[first]) {
+          for (const other of sampled[second]) nearest = Math.min(nearest, point.distanceTo(other));
+        }
+        expect(nearest, `${routes[first].id} and ${routes[second].id} raceways must remain separated`).toBeGreaterThan(PAVILION_RACEWAY_RADIUS * 2 + 0.015);
+      }
+    }
+  });
+
+  it('keeps the service riser clear of the inverter and water station and fans out only beyond the sill', () => {
+    const inverter = new Box3().setFromCenterAndSize(new Vector3(...PAVILION_EQUIPMENT['utility-energy'].position), new Vector3(0.80, 1.02, 0.32));
+    const water = new Box3(new Vector3(-0.11, -0.20, -1.48), new Vector3(0.59, 1.28, -0.82));
+    inverter.expandByScalar(PAVILION_RACEWAY_RADIUS);
+    water.expandByScalar(PAVILION_RACEWAY_RADIUS);
+    for (const route of createPavilionCableRoutes().slice(4)) {
+      const startX = route.points[0][0];
+      for (const point of roundedPavilionCurve(route.points).getSpacedPoints(180)) {
+        expect(inverter.containsPoint(point), `${route.id} must not cut through the inverter`).toBe(false);
+        expect(water.containsPoint(point), `${route.id} must not cut through the water station`).toBe(false);
+        if (point.z < 1.45) expect(point.x).toBeCloseTo(startX, 6);
+      }
+    }
+  });
+
   it('keeps controls attached to the revised equipment coordinates and bounds the seven-route presentation budget', () => {
     const transform = new Matrix4().makeRotationY(PAVILION_TRANSFORM.rotation[1]);
     transform.setPosition(...PAVILION_TRANSFORM.position);

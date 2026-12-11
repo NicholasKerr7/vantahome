@@ -208,7 +208,7 @@ function HomeViewport({ environment, reducedMotion, onFullControls, onRooms, she
   const layoutOnly = !canViewSceneRoom(access, roomId);
   const overviewLabel = !access.fullHome ? 'EXTERIOR OVERVIEW' : 'PROPERTY VIEW';
   const interiorLabel = layoutOnly ? 'SHARED INTERIOR TOUR' : view === 'immersive' ? 'ROOM VIEW' : canExploreInteriorLayout(access) ? `${floor.toUpperCase()} FLOOR` : 'YOUR ROOM';
-  return <section ref={viewportRef} id="house-preview" data-scene-ready={ready && !sceneFailed} tabIndex={-1} className={`viewport ${night ? 'is-night' : ''} ${showcase ? 'is-cinematic' : ''}`} aria-label="Interactive furnished house preview">
+  return <section ref={viewportRef} id="house-preview" data-scene-ready={ready && !sceneFailed} data-pavilion-immersive={roomId === 'utility' && displayView === 'immersive'} tabIndex={-1} className={`viewport ${night ? 'is-night' : ''} ${showcase ? 'is-cinematic' : ''}`} aria-label="Interactive furnished house preview">
     <div className="viewport-top"><div className="viewport-identity"><span className="eyebrow"><span className="viewport-live-mark" />{displayView === 'exterior' ? overviewLabel : interiorLabel}</span><h1>{displayView === 'exterior' ? 'Seaview grounds' : room.name}</h1><p>{displayView === 'exterior' ? 'The property, from arrival to home.' : layoutOnly ? 'Layout only · Controls stay in your assigned rooms.' : room.area}</p></div></div>
     <div className="scene-container">
       <SceneErrorBoundary key={attempt} onRetry={retryScene} onError={onSceneError}>

@@ -5,7 +5,7 @@ import { getDevice } from '../data';
 import { readLabLightState } from '../lightAppearance';
 import { canViewSceneDevice } from '../sceneAccess';
 import { createPavilionArchitecture, createPavilionShutter, disposePavilionArchitecture } from './pavilionArchitecture';
-import { PAVILION_ORIGIN, PAVILION_ROTATION, type PavilionDeviceId, type PavilionPoint } from './pavilionLayout';
+import { PAVILION_INDICATORS, PAVILION_ORIGIN, PAVILION_ROTATION, type PavilionDeviceId, type PavilionPoint } from './pavilionLayout';
 import { prepareCinematicMaterials } from './cinematicMaterials';
 import { readDevice, type HouseSceneProps } from './types';
 import { openingFraction } from './deviceMotion';
@@ -14,9 +14,18 @@ import { usePageMotion } from './usePageMotion';
 type BuildingProps = Required<Pick<HouseSceneProps, 'access'>> & Pick<HouseSceneProps, 'deviceStates' | 'reducedMotion'> & { illuminate?: boolean };
 const SHUTTER_HEIGHT = 2.30;
 
+interface StatusStripProps {
+  position: PavilionPoint;
+  size?: PavilionPoint;
+  active: boolean;
+  color?: string;
+  sideMounted?: boolean;
+}
+
 /** A small physical indicator reads only the state already authorized for the viewer. */
-function StatusStrip({ position, size = [0.25, 0.013, 0.009], active, color = '#bd8dff' }: { position: PavilionPoint; size?: PavilionPoint; active: boolean; color?: string }) {
-  return <mesh position={position}>
+function StatusStrip({ position: [x, y, z], size = [0.25, 0.013, 0.009], active, color = '#bd8dff', sideMounted = false }: StatusStripProps) {
+  // Sit just ahead of the shared glass face instead of fighting it for the same depth.
+  return <mesh position={[x + (sideMounted ? 0.005 : 0), y, z + (sideMounted ? 0 : 0.005)]}>
     <boxGeometry args={size} />
     <meshStandardMaterial color={active ? color : '#24232b'} emissive={color} emissiveIntensity={active ? 1.5 : 0} roughness={0.3} toneMapped={false} />
   </mesh>;
@@ -68,10 +77,10 @@ export function PavilionBuilding({ access, deviceStates, reducedMotion, illumina
     <group ref={shutter} name="pavilion-roller-shutter" position={[-1, 0.95, 1.49]}>
       <primitive object={shutterModel} />
     </group>
-    {[-0.69, 0, 0.69].map((offset) => <StatusStrip key={offset} position={[-1.97, 1.11 + offset, -1.091]} active={permitted('utility-battery').on} />)}
-    <StatusStrip position={[-0.70, 0.69, -1.027]} size={[0.30, 0.015, 0.008]} active={permitted('utility-energy').on} />
-    <StatusStrip position={[1.43, 0.82, 0.613]} size={[0.20, 0.065, 0.008]} active={permitted('utility-generator').on} color="#ffcc8c" />
-    <StatusStrip position={[-2.448, 1.16, 0.35]} size={[0.008, 0.075, 0.095]} active={permitted('utility-water-heater').on} />
+    {PAVILION_INDICATORS.battery.map((position) => <StatusStrip key={position[1]} position={position} active={permitted('utility-battery').on} />)}
+    <StatusStrip position={PAVILION_INDICATORS.inverter} size={[0.30, 0.015, 0.008]} active={permitted('utility-energy').on} />
+    <StatusStrip position={PAVILION_INDICATORS.generator} size={[0.20, 0.065, 0.008]} active={permitted('utility-generator').on} color="#ffcc8c" />
+    <StatusStrip position={PAVILION_INDICATORS.heater} size={[0.008, 0.075, 0.095]} active={permitted('utility-water-heater').on} sideMounted />
     <mesh name="pavilion-canopy-light" position={[0, 2.245, 1.574]}>
       <boxGeometry args={[5.47, 0.018, 0.013]} />
       <meshStandardMaterial color={lit ? light.colorHex : '#5b5146'} emissive={light.colorHex} emissiveIntensity={lit ? light.brightness * 0.015 : 0} />

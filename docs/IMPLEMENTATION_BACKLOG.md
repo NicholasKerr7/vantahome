@@ -1,12 +1,17 @@
 # VantaHome implementation backlog
 
-Maintained December 10, 2026. This is the current delivery queue, not a claim that
+Maintained December 11, 2026. This is the current delivery queue, not a claim that
 every undiscovered defect has been found. Start with [working context](WORKING_CONTEXT.md)
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
 ## Reference pavilion and realistic property materials — scene built
 
+- December 11 refinement completes the organized equipment wall, separate output
+  riser, aligned source ports, channel trim and smaller immersive markers with
+  full touch targets. Browser checks include stored state, restricted views and
+  reduced motion. The latest scene is served by the full browser app; physical
+  iPhone visual/heat acceptance remains pending and requires a new signed build.
 - The approved image's split pavilion layout is implemented with rounded
   equipment and architecture, neutral static infrastructure and permission-scoped
   energy display. Stored devices/settings are preserved; phone/tablet framing,

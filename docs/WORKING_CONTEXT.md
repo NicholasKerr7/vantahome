@@ -51,6 +51,26 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Pavilion immersive refinement — December 11 / browser scene built
+
+- Refined the approved reference layout: aligned battery mounting spine, layered
+  inverter and generator panels, compact plumbing board, larger floor slabs,
+  cable saddles and shallow terrace channels. Moved the inverter presentation
+  left to clear a dedicated three-lane output riser; device identities/settings
+  and the property's position/orientation are unchanged.
+- Source routes terminate at distinct bus ports; output paths stay parallel until
+  the terrace. Restrained currents travel at consistent distance-based speed.
+  Small 30px markers retain 44px targets only in pavilion immersive mode; other
+  rooms keep their existing presentation. Camera framing clears the floor readout.
+- 98 focused tests, root/scene types, eight packaging checks, six responsive
+  browser profiles and three packaged profiles pass. Verified shutter/light state,
+  reopen, inspection, grants/revocation, idle/shared pause and reduced motion.
+- Latest offline scene: 32,443,704 bytes / SHA-256
+  `40dc391f0b1b0c452206d8170e2543cdebe9daf877f47af1bf6b37b126b48c9a`.
+  Full app remains at `http://127.0.0.1:5188/`; no signed iPhone build/install.
+  Evidence: cached `work/pavilion-refinement-*`; details in
+  [pavilion flow](ENERGY_PAVILION_FLOW.md). Physical acceptance remains pending.
+
 ## Complete browser preview — December 11
 
 - The complete Expo app is at `http://127.0.0.1:5188/`, running in watch mode

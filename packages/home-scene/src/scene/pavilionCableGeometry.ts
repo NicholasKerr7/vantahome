@@ -16,8 +16,18 @@ export const PAVILION_TRANSFORM = {
   position: PAVILION_ORIGIN,
   rotation: [0, PAVILION_ROTATION, 0] as Point,
 };
-export const PAVILION_BUS_POSITION: Point = [-0.65, 1.91, -1.14];
+export const PAVILION_BUS_POSITION: Point = [-0.80, 1.91, -1.14];
+export const PAVILION_BUS_SIZE: Point = [1.50, 0.20, 0.14];
+export const PAVILION_RACEWAY_RADIUS = 0.028;
+export const PAVILION_FLOOR_Y = -0.155;
 export const PAVILION_PACKET_COUNT = 3;
+
+/** Shared channel centers keep the straight service riser, floor trim and luminous insets aligned. */
+export const PAVILION_OUTPUT_CHANNELS = [
+  { id: 'ground', x: -0.48, terraceX: -0.64, color: '#b684ff' },
+  { id: 'upper', x: -0.33, terraceX: -0.33, color: '#d5b5ff' },
+  { id: 'services', x: -0.18, terraceX: -0.02, color: '#998cfa' },
+] as const;
 
 /** Invert the authored pavilion rotation to anchor new routes to actual device positions. */
 export function pavilionDevicePosition(id: string): Point {
@@ -37,29 +47,27 @@ export function pavilionDevicePosition(id: string): Point {
 /** Fixed, schematic cable routing follows equipment surfaces; it is not an electrical installation plan. */
 export function createPavilionCableRoutes(): PavilionCableRoute[] {
   const rearZ = -1.12;
-  const floorY = -0.155;
   return [
     { id: 'solar', color: '#ffe3a3', points: [
-      [-1.12, 2.40, rearZ], [-1.12, 2.05, rearZ], [-1.12, 1.98, rearZ],
+      [-1.12, 2.40, rearZ], [-1.12, 2.01, rearZ],
     ] },
     { id: 'battery', color: '#c290ff', points: [
-      [-1.66, 0.25, rearZ], [-1.52, 0.25, rearZ], [-1.52, 1.91, rearZ], [-1.29, 1.91, rearZ],
+      [-1.67, 0.25, rearZ], [-1.54, 0.25, rearZ], [-1.54, 1.91, rearZ],
     ] },
     { id: 'grid', color: '#7edeea', points: [
-      [-0.48, 2.40, rearZ], [-0.48, 1.98, rearZ],
+      [-0.78, 2.40, rearZ], [-0.78, 2.01, rearZ],
     ] },
     { id: 'generator', color: '#f1b875', points: [
-      [1.85, 1.05, -0.38], [1.85, 1.18, rearZ], [1.85, 2.04, rearZ],
-      [-0.18, 2.04, rearZ], [-0.18, 1.98, rearZ],
+      [1.85, 1.05, -0.38], [1.85, 1.20, -0.38], [1.85, 1.20, rearZ],
+      [1.85, 2.13, rearZ], [0.13, 2.13, rearZ], [0.13, 1.91, rearZ], [-0.05, 1.91, rearZ],
     ] },
-    ...(['ground', 'upper', 'services'] as const).map((id, index): PavilionCableRoute => {
-      const x = -0.31 + index * 0.13;
-      return { id, color: ['#b684ff', '#d5b5ff', '#998cfa'][index], points: [
-        [-0.92 + index * 0.14, 1.81, -0.96],
-        [x, 1.69 + index * 0.04, -0.96], [x, floorY, -0.96],
-        [x, floorY, 1.72], [x + (index - 1) * 0.19, floorY, 2.28],
-      ] };
-    }),
+    ...PAVILION_OUTPUT_CHANNELS.map(({ id, x, terraceX, color }): PavilionCableRoute => ({
+      id, color, points: [
+        [x, 1.81, rearZ], [x, PAVILION_FLOOR_Y, rearZ],
+        [x, PAVILION_FLOOR_Y, 1.56], [terraceX, PAVILION_FLOOR_Y, 2.12],
+        [terraceX, PAVILION_FLOOR_Y, 2.28],
+      ],
+    })),
   ];
 }
 
@@ -87,7 +95,7 @@ export function roundedPavilionCurve(points: readonly Point[], radius = 0.10): C
 
 /** Lift the luminous inset just above its dark protective raceway, including the floor turn. */
 export function pavilionCorePoints(points: readonly Point[]): Point[] {
-  return points.map(([x, y, z]) => y < 0.02 ? [x, y + 0.033, z] : [x, y, z + 0.033]);
+  return points.map(([x, y, z]) => y < 0.02 ? [x, y + 0.024, z] : [x, y, z + 0.024]);
 }
 
 /** Sum supplied demand into three schematic exits without inferring wiring or requested-but-unserved power. */

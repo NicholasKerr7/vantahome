@@ -101,6 +101,41 @@ Evidence: `work/pavilion-refit-verification.json`, `work/pavilion-browser.json`,
 `work/pavilion-refit-regression.log`, `work/pavilion-refit-build.log`,
 `work/pavilion-refit-*.png` and `work/property-refit-day.png`.
 
+## Immersive layout refinement — December 11, 2026
+
+The second pass keeps the same Higgsfield reference and refines the interactive
+Three.js assembly directly. Three batteries share a mounting spine; the inverter
+moves left to make room for three separate output drops. A contained plumbing
+board, integrated heater backing, deeper generator louvers and larger terrace
+slabs give the bays a consistent scale. Shared indicator coordinates keep live
+strips aligned with their glass faces. Static geometry is split into focused
+builder/equipment/architecture modules and still uses eleven material batches.
+
+All source cables now terminate at explicit enclosure ports. Electrical drops
+clear both inverter and water equipment; floor exits fan out only beyond the
+sill. Neutral saddles, collars and shallow channel trim anchor the routes.
+Slimmer luminous insets and distance-based packet speed improve continuity without
+changing the energy authority, the seven circuits or their 21 direction markers.
+Pavilion immersive markers have 30px visible discs inside unchanged 44px targets,
+with existing off/on, alarm, selection and keyboard-focus distinctions. The camera
+keeps the equipment wall and terrace above the readout. No ordinary page scrolling,
+new media/dependency, account migration or change to the property's transform.
+
+Verification: 98 focused geometry/energy/presentation tests, application and scene
+TypeScript, eight packaging tests, six responsive browser profiles and three
+packaged profiles. New geometry tests check actual route separation, bus attachment
+and appliance clearance. Browser checks cover all eight targets, shutter motion,
+light-off emission, persisted state, scoped access/revocation, inspection without
+mutation, shared pause, night outage and reduced-motion/background suspension.
+No JavaScript/shader errors or vertical overflow were observed. The current
+packaged scene is 32,443,704 bytes, SHA-256
+`40dc391f0b1b0c452206d8170e2543cdebe9daf877f47af1bf6b37b126b48c9a`.
+Evidence: `work/pavilion-refinement-tests.log`, `work/pavilion-refinement-build.log`,
+`work/pavilion-refinement-verification.json`,
+`work/pavilion-refinement-behavior-browser.json`,
+`work/pavilion-refinement-embedded-browser.json` and matching screenshots.
+These are browser checks; no new iPhone package or physical acceptance is claimed.
+
 ## Authority and lifecycle
 
 `readEnergyAllocation` exposes the exact load admission already used by the
