@@ -8,7 +8,7 @@ import {
 
 interface SimulationBridgeStore {
   applySnapshot: (snapshot: SimulationSnapshot, access?: SceneAccess) => void;
-  subscribe: (listener: (next: SimulationSnapshot, previous: SimulationSnapshot) => void) => () => void;
+  subscribe: (listener: (next: SimulationSnapshot & { energyReviewKey?: string }, previous: SimulationSnapshot) => void) => () => void;
 }
 interface SimulationBridgeOptions {
   store: SimulationBridgeStore;
@@ -65,11 +65,12 @@ export function createSimulationBridgeClient({ store, send, onHydrated, onSyncEr
   }
 
   /** Send each edit with the exact values its sender saw, including final edits before navigation. */
-  function publish(base: SimulationChanges, changes: SimulationChanges): void {
+  function publish(base: SimulationChanges, changes: SimulationChanges, energyReviewKey?: string): void {
     const requestId = ++nextRequestId;
     lastSentId = requestId;
     pending.set(requestId, { base, changes });
-    sendSafely({ channel: SIMULATION_CHANNEL, version: 1, type: 'patch', requestId, base, changes });
+    sendSafely({ channel: SIMULATION_CHANNEL, version: 1, type: 'patch', requestId, base, changes,
+      ...(energyReviewKey ? { energyReviewKey } : {}) });
   }
 
   const unsubscribe = store.subscribe((next, previous) => {
@@ -78,7 +79,7 @@ export function createSimulationBridgeClient({ store, send, onHydrated, onSyncEr
     const changes = hydrated ? restrictChanges(differences) : differences;
     if (!Object.keys(changes).length) return;
     const base = simulationChangeBaseline(previous, changes);
-    if (hydrated) publish(base, changes);
+    if (hydrated) publish(base, changes, next.energyReviewKey);
     else beforeHydration.push({ base, changes });
   });
 

@@ -72,8 +72,10 @@ The November 27 [coordinated energy simulation](ENERGY_SIMULATION.md) supersedes
 the originally independent console samples. Battery reserve, source allocation
 and generator phases now share a local demonstration model, but do not implement
 real charging, physical dispatch or certified backup transfer. The December 11
-[source-transition audit](ENERGY_SOURCE_TRANSITION_AUDIT.md) records unresolved
-continuity defects and repair priorities. Existing hub and other deferrals remain.
+[source-transition audit](ENERGY_SOURCE_TRANSITION_AUDIT.md) preserves the original
+reproductions and December 12 simulation repairs for generator continuity, grid
+restoration and source-change warnings. Physical transfer certification, actual
+plant integration and existing hub/other deferrals remain outstanding.
 
 ## Verification
 

@@ -8,6 +8,8 @@ export type VoiceCommandOutcome =
   | { status: 'reconnecting' }
   | { status: 'completed' }
   | { status: 'pending' }
+  | { status: 'review-required' }
+  | { status: 'auto-generator-release' }
   | { status: 'denied' }
   | { status: 'scoped' }
   | { status: 'limited'; completedCount: number; requestedCount: number; fireHeldLightCount: number };
@@ -52,8 +54,15 @@ export function executeVoiceCommand(client: SimulationControlClient, command: Ho
     else if (command.type === 'brightness-adjustment') client.setSetting(id, 'brightness', brightnessTargets.get(id)!);
     else client.setSetting(id, command.type === 'temperature' ? 'tempC' : 'brightness', command.value);
   }
-  const { ready, state } = client.getSnapshot();
+  const { ready, state, energyReviewPending } = client.getSnapshot();
   if (!ready) return { status: 'reconnecting' };
+  if (energyReviewPending) return { status: 'review-required' };
+  if (command.type === 'power' && !command.on && command.deviceIds.length === 1
+    && command.deviceIds[0] === 'utility-generator' && state.energy?.enabled
+    && state.energyMode !== 'shared-paused' && state.deviceStates['utility-generator']?.on === false
+    && state.deviceStates['utility-generator']?.settings?.generatorMode === 'auto') {
+    return { status: 'auto-generator-release' };
+  }
   const unmatchedIds = command.deviceIds.filter((id) => !matchesCommand(state.deviceStates[id], command, brightnessTargets.get(id)));
   if (!unmatchedIds.length) return { status: limitedAccess ? 'scoped' : 'completed' };
   if (unmatchedIds.every((id) => isCommandPending(id, state.deviceStates[id], command))) return { status: 'pending' };

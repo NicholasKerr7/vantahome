@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { assessEnergySupplyImpact, requireEnergySupplyApproval } from '../../../packages/home-scene/src/energySupplyReview';
+import { reviewEnergySupply } from '../../../packages/home-scene/src/energyReviewPrompt';
 import {
   createDefaultSimulationSnapshot,
   parseStoredSimulationSnapshotMessage,
@@ -224,10 +226,13 @@ export class SimulationPersistence {
     const generation = record.connectionGeneration;
     await this.load(scope);
     this.assertConnection(record, generation);
+    const energyReviewKey = await this.reviewLocalSupply(scope, () => reduce(record.state));
+    this.assertConnection(record, generation);
     /** Keep a complete explicit run in the same queue as ordinary shared mutations. */
     const run = async () => {
       const previous = record.state;
       const next = reduce(previous);
+      if (this.allowsLocalEnergy(scope)) requireEnergySupplyApproval(previous, next, energyReviewKey);
       const catalog = [...AUTHORED_DEVICES, ...buildRuntimeDeviceDefinitions(record.placements)];
       // Validate the descriptor and captured values before any server mutation can be accepted.
       const provisional = createSceneRestorationReceipt(descriptor, previous, next, catalog);
@@ -267,12 +272,19 @@ export class SimulationPersistence {
     const generation = record.connectionGeneration;
     await this.load(scope);
     this.assertConnection(record, generation);
+    const energyReviewKey = await this.reviewLocalSupply(scope, () => {
+      const receipt = record.sceneReceipt;
+      if (!receipt || receipt.runId !== expected.runId || receipt.revision !== expected.revision) throw new SceneRestorationConflictError();
+      return reduce ? reduce(record.state, receipt) : record.state;
+    });
+    this.assertConnection(record, generation);
     /** Consume only the exact reviewed receipt, including after asynchronous server acknowledgement. */
     const restore = async () => {
       const receipt = record.sceneReceipt;
       if (!receipt || receipt.runId !== expected.runId || receipt.revision !== expected.revision) throw new SceneRestorationConflictError();
       const previous = record.state;
       const next = reduce ? reduce(previous, receipt) : previous;
+      if (this.allowsLocalEnergy(scope)) requireEnergySupplyApproval(previous, next, energyReviewKey);
       if (!record.requiresRemote) { this.commit(scope, record, next, null); return; }
       const confirmed = await this.transact(record, previous, next, 'command');
       if (record.sceneReceipt !== receipt) throw new SceneRestorationConflictError();
@@ -280,6 +292,23 @@ export class SimulationPersistence {
     };
     if (record.requiresRemote) await this.enqueueMutation(record, generation, restore);
     else await restore();
+  }
+
+  /** Review outside serialized writes, allowing the energy clock to continue while a scene waits. */
+  private async reviewLocalSupply(scope: string, propose: () => SimulationSnapshot): Promise<string | undefined> {
+    if (!this.allowsLocalEnergy(scope)) return undefined;
+    const record = this.record(scope);
+    if (!record.state.energy?.enabled) return undefined;
+    const generation = record.connectionGeneration;
+    const impact = assessEnergySupplyImpact(record.state, propose());
+    if (!impact) return undefined;
+    return reviewEnergySupply(impact, () => {
+      try {
+        this.assertConnection(record, generation);
+        // The caller's reducer rechecks account, grants, definition and receipt identity.
+        return this.allowsLocalEnergy(scope) && assessEnergySupplyImpact(record.state, propose())?.key === impact.key;
+      } catch { return false; }
+    });
   }
 
   /** Await storage acknowledgement without replaying a scene or changing accepted controls. */

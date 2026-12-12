@@ -9,6 +9,7 @@ export const DEMO_ENERGY_CONFIG = {
   solarKw: 12, batteryKwh: 24, inverterKw: 8, batteryKw: 5, generatorKw: 6, gridImportKw: 12,
   emergencyFloorPercent: 10, generatorStartPercent: 25, generatorStopPercent: 60,
   generatorStartSeconds: 5, generatorWarmSeconds: 8, generatorCoolSeconds: 10, generatorMinimumRunSeconds: 30,
+  generatorDemandSeconds: 3, generatorHandoffSeconds: 5,
   gridStableSeconds: 15, gridComfortSeconds: 25, gridFlexibleSeconds: 35,
 } as const;
 
@@ -27,6 +28,9 @@ export interface EnergyRuntime {
   gridRecoverySeconds?: number;
   /** Only loads actually deferred during the cut need staged restoration. */
   gridRestorePendingIds?: string[];
+  /** Bounded foreground qualification; absent legacy values begin at zero. */
+  generatorDemandSeconds?: number;
+  generatorHandoffSeconds?: number;
 }
 
 export interface EnergyFlow {
@@ -113,7 +117,12 @@ export function parseEnergyRuntime(input: unknown): EnergyRuntime | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
   const value = input as Record<string, unknown>;
   if (RUNTIME_FIELDS.some((field) => !Object.hasOwn(value, field))
-    || Object.keys(value).some((field) => !(RUNTIME_FIELDS as readonly string[]).includes(field) && field !== 'gridRecoverySeconds' && field !== 'gridRestorePendingIds')) return null;
+    || Object.keys(value).some((field) => !(RUNTIME_FIELDS as readonly string[]).includes(field)
+      && !['gridRecoverySeconds', 'gridRestorePendingIds', 'generatorDemandSeconds', 'generatorHandoffSeconds'].includes(field))) return null;
+  for (const field of ['generatorDemandSeconds', 'generatorHandoffSeconds'] as const) {
+    if (Object.hasOwn(value, field) && (typeof value[field] !== 'number' || !Number.isFinite(value[field])
+      || value[field] < 0 || value[field] > CONFIG[field])) return null;
+  }
   if (Object.hasOwn(value, 'gridRecoverySeconds')
     && (typeof value.gridRecoverySeconds !== 'number' || !Number.isFinite(value.gridRecoverySeconds)
       || value.gridRecoverySeconds < 0 || value.gridRecoverySeconds > CONFIG.gridFlexibleSeconds)) return null;
@@ -274,20 +283,33 @@ function withPhase(runtime: EnergyRuntime, generatorPhase: EnergyRuntime['genera
 }
 
 /** Apply explicit start/stop and auto hysteresis before spending a foreground simulation second. */
-function reconcileGenerator(runtime: EnergyRuntime, states: DeviceStates, night: boolean): EnergyRuntime {
+function reconcileGenerator(runtime: EnergyRuntime, states: DeviceStates, night: boolean, seconds: number): EnergyRuntime {
   const pref = preferences(states);
   const connected = gridReady(runtime, pref);
   const low = !pref.battery || runtime.batteryKwh <= CONFIG.batteryKwh * CONFIG.generatorStartPercent / 100;
-  const needsSupply = demand(states).reduce((sum, load) => sum + load.kw, 0) > Math.min(CONFIG.inverterKw, availableSolar(states, night)) + EPSILON;
-  const automaticStart = pref.autoGenerator && !connected && low && needsSupply;
-  const recovered = runtime.batteryKwh >= CONFIG.batteryKwh * CONFIG.generatorStopPercent / 100;
-  const continuingAuto = pref.autoGenerator && !connected && (!recovered || runtime.phaseSeconds < CONFIG.generatorMinimumRunSeconds);
+  // Use the same admission/capacity rules as actual operation, excluding the source we may stop.
+  const replacement = calculateFlow({ ...runtime, generatorPhase: 'off' }, states, night, seconds);
+  const solarSufficient = replacement.requestedKw <= Math.min(CONFIG.inverterKw, availableSolar(states, night)) + EPSILON;
+  const shortage = replacement.unservedKw > EPSILON;
+  const recovered = pref.battery && runtime.batteryKwh >= CONFIG.batteryKwh * CONFIG.generatorStopPercent / 100;
+  const replacementReady = !shortage && (solarSufficient || recovered);
+  const generatorDemandSeconds = pref.autoGenerator && !connected && shortage
+    ? Math.min(CONFIG.generatorDemandSeconds, (runtime.generatorDemandSeconds ?? 0) + seconds) : 0;
+  const generatorHandoffSeconds = pref.autoGenerator && !connected && replacementReady
+    ? Math.min(CONFIG.generatorHandoffSeconds, (runtime.generatorHandoffSeconds ?? 0) + seconds) : 0;
+  runtime = { ...runtime, generatorDemandSeconds, generatorHandoffSeconds };
+  const automaticStart = pref.autoGenerator && !connected && !solarSufficient
+    && (low || generatorDemandSeconds >= CONFIG.generatorDemandSeconds);
+  const continuingAuto = pref.autoGenerator && !connected
+    && (generatorHandoffSeconds < CONFIG.generatorHandoffSeconds || runtime.phaseSeconds < CONFIG.generatorMinimumRunSeconds);
   // A manual exercise can run isolated from a healthy grid; it never closes the generator feed onto JPS.
   const wanted = pref.manualGenerator || (runtime.generatorPhase === 'off' || runtime.generatorPhase === 'failed' ? automaticStart : continuingAuto);
   if (runtime.fuelPercent <= EPSILON && (wanted || runtime.generatorPhase !== 'off')) return withPhase(runtime, 'failed');
   if (runtime.generatorPhase === 'failed') return runtime;
   if (!wanted && ['starting', 'warming', 'running'].includes(runtime.generatorPhase)) return withPhase(runtime, 'cooling');
   if (wanted && runtime.generatorPhase === 'off') return withPhase(runtime, 'starting');
+  // A still-rotating engine may requalify after losing its replacement, never invent instant output.
+  if (runtime.generatorPhase === 'cooling' && (pref.manualGenerator || automaticStart)) return withPhase(runtime, 'warming');
   return runtime;
 }
 
@@ -296,10 +318,18 @@ function advanceStep(runtime: EnergyRuntime, states: DeviceStates, night: boolea
   const pref = preferences(states);
   const observed = { ...runtime, gridRecoverySeconds: recoverySeconds(runtime, pref.grid) };
   // Preserve loads already supported by backup; delay only those that were actually waiting.
-  if (!pref.grid || observed.gridRecoverySeconds === 0) {
+  if (!pref.grid || observed.gridRecoverySeconds < CONFIG.gridStableSeconds) {
+    // Track the actual outstanding set until JPS qualifies, including new demand
+    // and loads that recovered on backup during the qualification interval.
     observed.gridRestorePendingIds = calculateFlow(observed, states, night, seconds).deferredDeviceIds;
+  } else if (observed.gridRestorePendingIds?.length) {
+    // Solar/storage/generator can recover a load before JPS qualifies. Once supplied,
+    // that load must not be shed again merely because the grid enters restoration.
+    const supplied = new Set(calculateAllocation(observed, states, night, seconds).loads
+      .filter((load) => load.suppliedKw > EPSILON).map((load) => load.deviceId));
+    observed.gridRestorePendingIds = observed.gridRestorePendingIds.filter((id) => !supplied.has(id));
   }
-  const current = reconcileGenerator(observed, states, night);
+  const current = reconcileGenerator(observed, states, night, seconds);
   const flow = calculateFlow(current, states, night, seconds);
   const hours = seconds / 3600;
   const rotating = ['starting', 'warming', 'running', 'cooling'].includes(current.generatorPhase);

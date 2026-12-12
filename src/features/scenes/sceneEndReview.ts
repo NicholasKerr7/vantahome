@@ -1,4 +1,6 @@
 import { getCapabilities, type DeviceKind } from '../../../packages/home-scene/src/deviceCapabilities';
+import { assessEnergySupplyImpact } from '../../../packages/home-scene/src/energySupplyReview';
+import { canManageEnergyFlow } from '../../../packages/home-scene/src/energyAccess';
 import type { DeviceState, SettingValue, SimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
 import { selectVisibleDevices, selectVisibleRooms, type HomeState } from '../../store/useHomeStore';
 import { homeEditorScope } from '../home-shell/homeEditorScope';
@@ -162,6 +164,9 @@ export async function finishSceneEndReview(session: SceneEndReviewSession, choic
       const plan = buildSceneRestorationPlan(receipt, snapshot, allowedDevices(current));
       if (JSON.stringify(plan) !== session.planKey) throw new SceneRestorationConflictError();
       applied = choice === 'restore' ? applySceneRestoration(receipt, snapshot, allowedDevices(current)) : snapshot;
+      if (assessEnergySupplyImpact(snapshot, applied) && !canManageEnergyFlow(resolveModelSceneAccess(current))) {
+        throw new Error('Whole-home energy access is required to review this source change.');
+      }
       return applied;
     });
   }

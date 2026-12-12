@@ -1,5 +1,7 @@
 import type { WeatherLocation } from '../../../packages/home-scene/src/environment/types';
 import { createEnergyRuntime } from '../../../packages/home-scene/src/energySimulation';
+import { assessEnergySupplyImpact } from '../../../packages/home-scene/src/energySupplyReview';
+import { cancelEnergyReviewPrompt, getEnergyReviewPrompt, requestEnergyReviewPrompt } from '../../../packages/home-scene/src/energyReviewPrompt';
 import { canManageEnergyFlow } from '../../../packages/home-scene/src/energyAccess';
 import { getDevice } from '../../../packages/home-scene/src/data';
 import { applyDeviceSetting, runDeviceActionState, setDeviceLevelState, toggleDeviceState } from '../../../packages/home-scene/src/deviceControlActions';
@@ -13,7 +15,7 @@ import type { SimulationSaveStatus } from './simulationPersistence';
 
 type Session = Pick<SimulationSession, 'handleMessage' | 'dispose' | 'pauseSafety'> & Partial<Pick<SimulationSession, 'canAdvance' | 'advanceEnergy' | 'setEnergyLocation'>>;
 type SessionFactory = (deliver: (message: SimulationSnapshotMessage) => void, status: (status: SimulationSaveStatus) => void) => Session;
-export type ControlSnapshot = { state: SimulationSnapshot; ready: boolean; status: SimulationSaveStatus; access?: SceneAccess };
+export type ControlSnapshot = { state: SimulationSnapshot; ready: boolean; status: SimulationSaveStatus; access?: SceneAccess; energyReviewPending?: boolean };
 
 /** A renderer-independent, optimistic client for the existing local simulation bridge. */
 export class SimulationControlClient {
@@ -117,6 +119,7 @@ export class SimulationControlClient {
   /** Finish acknowledged local edits when the panel closes, without retaining UI listeners. */
   dispose(): void {
     this.closed = true;
+    if (getEnergyReviewPrompt()?.isCurrent() === false) cancelEnergyReviewPrompt();
     this.listeners.clear();
     if (!this.pending.size) { this.session?.dispose(); this.session = null; }
   }
@@ -137,6 +140,7 @@ export class SimulationControlClient {
     let state = this.canonical;
     for (const { base, changes } of this.pending.values()) state = rebaseSimulationChanges(state, base, changes);
     this.publish({ ...this.value, state, access, ready: !['connecting', 'offline', 'conflict', 'disconnected', 'load-error', 'corrupt'].includes(this.value.status) });
+    if (getEnergyReviewPrompt()?.isCurrent() === false) cancelEnergyReviewPrompt();
     if (this.closed && !this.pending.size) { this.session?.dispose(); this.session = null; }
   };
 
@@ -154,19 +158,38 @@ export class SimulationControlClient {
   }
 
   /** Submit bounded local changes through the same bridge as the rendered model. */
-  private commit(changes: SimulationChanges, intent: 'command' | 'tick' = 'command'): void {
-    if (this.closed || !this.value.ready || !this.session || (!changes.energy && !Object.keys(changes.deviceStates ?? {}).length)) return;
+  private commit(changes: SimulationChanges, intent: 'command' | 'tick' = 'command', energyReviewKey?: string): void {
+    if (this.closed || !this.value.ready || !this.session) return;
+    // A new explicit request supersedes this client's older review, even if it is a no-op.
+    // Foreground ticks and the reviewed command itself must not dismiss that decision.
+    if (intent === 'command' && !energyReviewKey && this.value.energyReviewPending) cancelEnergyReviewPrompt();
+    if (!changes.energy && !Object.keys(changes.deviceStates ?? {}).length) return;
     if (changes.energy && (!canManageEnergyFlow(this.value.access) || this.value.state.energyMode === 'shared-paused')) return;
     if (Object.keys(changes.deviceStates ?? {}).some((id) => !this.value.access?.controllableDeviceIds.includes(id))) return;
     const next = mergeSimulationChanges(this.value.state, changes);
     // Cross-device safety effects must stay inside the grant before any optimistic state appears.
     if (Object.keys(diffSimulationSnapshots(this.value.state, next).deviceStates ?? {})
       .some((id) => !this.value.access?.controllableDeviceIds.includes(id))) return;
+    const impact = intent === 'command' ? assessEnergySupplyImpact(this.value.state, next) : null;
+    if (impact && impact.key !== energyReviewKey) {
+      if (!canManageEnergyFlow(this.value.access)) return;
+      const access = JSON.stringify(this.value.access);
+      const baseline = JSON.stringify(simulationChangeBaseline(this.value.state, changes));
+      const isCurrent = () => !this.closed && this.value.ready && JSON.stringify(this.value.access) === access
+        && JSON.stringify(simulationChangeBaseline(this.value.state, changes)) === baseline;
+      requestEnergyReviewPrompt(impact, { isCurrent,
+        confirm: () => { this.publish({ ...this.value, energyReviewPending: false }); if (isCurrent()) this.commit(changes, intent, impact.key); },
+        cancel: () => this.publish({ ...this.value, energyReviewPending: false }),
+      });
+      this.publish({ ...this.value, energyReviewPending: true });
+      return;
+    }
     const requestId = ++this.nextRequest;
     const base = simulationChangeBaseline(this.value.state, changes);
     this.pending.set(requestId, { base, changes });
     this.publish({ ...this.value, state: next });
-    const message = { channel: 'vantahome-simulation', version: 1, type: 'patch', requestId, base, changes };
+    const message = { channel: 'vantahome-simulation', version: 1, type: 'patch', requestId, base, changes,
+      ...(impact && energyReviewKey ? { energyReviewKey } : {}) };
     if (!(intent === 'command' ? this.session.handleMessage(message) : this.session.handleMessage(message, intent))) {
       this.pending.delete(requestId);
       let state = this.canonical;

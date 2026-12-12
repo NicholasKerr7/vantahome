@@ -3,10 +3,10 @@
 Implemented November 27, 2026. Simulation only: no inverter, generator, transfer
 switch, JPS connection or physical device command is connected.
 
-**December 11 audit:** the [source-transition review](ENERGY_SOURCE_TRANSITION_AUDIT.md)
-reproduced Auto generator availability/capacity defects and a stale restoration
-list that can interrupt a recovered load. The behavior descriptions and prior
-verification below do not mean these cases are fixed; repairs remain pending.
+**December 12 repairs:** the [source-transition review](ENERGY_SOURCE_TRANSITION_AUDIT.md)
+now records completed generator continuity, grid recovery and source-change
+warning fixes. Original November verification below is historical; current
+verification and delivery status are in [working context](WORKING_CONTEXT.md).
 
 ## Use it
 
@@ -24,11 +24,20 @@ view. The solar, battery and generator consoles read the same model.
   This is the default for an unconfigured coordinated demonstration; explicitly
   saved Backup or Charge preferences win. Outages allow discharge to the sample
   emergency floor. Solar surplus charges storage, then is curtailed; no export.
-- Auto generator starts on low stored energy and unmet solar demand. Start,
+- Auto generator starts on low/unavailable storage with unmet solar demand, or
+  after three foreground seconds of demand exceeding usable replacement capacity.
+  Islanded shutdown requires five stable seconds of adequate solar/recovered
+  storage and the 30-second minimum run. Disabled storage never justifies a stop. Start,
   warm-up, running, minimum run, cooldown and depleted-fuel failure are distinct.
   A manual exercise while JPS is healthy consumes simulated fuel but remains
   electrically isolated. Release manual start removes the manual request;
   Auto can still run when backup is needed.
+- Removing source capacity that would interrupt or delay currently supplied
+  loads opens a review. Keep current supply cancels; Continue simulation reevaluates
+  the latest state before applying. Consoles, voice and scene Run share the same
+  45-second forecast; native warnings appear over device sheets. Older demo catalog
+  controls revert risky edits and direct you to full controls. No warning authorizes
+  hardware, changes grants or manufactures missing supply.
 - Pause/Resume retains charge, fuel and totals. Pausing returns ordinary device
   previews to their requested state. Time while backgrounded is never replayed.
 
@@ -89,7 +98,8 @@ represented as a fixed instantaneous percentage or a verified result.
 - `energySimulation.ts` is the pure shared model. It changes no requested device
   state. 3D supply effects are projected copies, preserving settings for recovery.
 - An optional validated `energy` field joins the existing scoped persisted
-  snapshot. Legacy caches remain valid; starting is explicit. Native Home,
+  snapshot. Optional bounded demand/handoff counters accept legacy absence as zero.
+  Review keys are transient transport metadata, not persisted approval. Legacy caches remain valid; starting is explicit. Native Home,
   Devices and the embedded scene share one canonical persistence record.
 - The existing single foreground owner advances energy in five-second batches,
   internally integrated in steps of at most one second. No panel owns a clock.

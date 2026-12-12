@@ -2,6 +2,8 @@ import type { VoiceCommandOutcome } from './executeVoiceCommand';
 
 /** Describe the actual reducer result, including safety holds, without promising physical delivery. */
 export function voiceCommandFeedback(outcome: VoiceCommandOutcome, description: string): string {
+  if (outcome.status === 'review-required') return 'That would interrupt simulated power. Review the warning on screen. Nothing has changed yet.';
+  if (outcome.status === 'auto-generator-release') return 'The manual generator request is released. Auto backup can keep it running when needed.';
   if (outcome.status === 'reconnecting') return 'Controls are reconnecting. Close and reopen voice control.';
   if (outcome.status === 'denied') return 'Those controls are not available with your current access.';
   if (outcome.status === 'scoped') return 'Updated your permitted devices. Other controls remain restricted.';

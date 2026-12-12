@@ -1,6 +1,6 @@
 # VantaHome working context
 
-Last maintained: **2026-12-11**. Read this before rediscovering the project.
+Last maintained: **2026-12-12**. Read this before rediscovering the project.
 
 Track remaining work and deeper implementation opportunities in the maintained
 [implementation backlog](IMPLEMENTATION_BACKLOG.md). Update it at meaningful
@@ -51,20 +51,38 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## Energy continuity audit — December 11 / findings recorded, fixes pending
+## Energy continuity repairs — December 12 / browser built, phone pending
 
-- Read-only audit of `425a050`: opening/selecting energy controls is navigation;
-  it does not switch supply. Twelve isolated model probes reproduce three
-  avoidable transition problems: Auto cycling with disabled storage, load-blind
-  generator start/stop, and recovered solar loads interrupted during grid return.
-- Source-off commands also lack a shared last-source impact review. Prioritize
-  usable-capacity-aware generator decisions, restoration continuity, then command
-  impact confirmation. See [evidence and repair plan](ENERGY_SOURCE_TRANSITION_AUDIT.md).
-- 246 existing tests pass across model/UI/client/session/persistence/lifecycle/access.
-  Those suites miss the new scenarios; no behavior fix, app rebuild, iPhone install
-  or physical electrical verification occurred. Cache: `work/energy-transition-audit-dec11*`.
-- Physical transfer guarantees remain unverified; illustrated capacities/timings
-  are samples. Shared energy authority and actual hardware integration stay deferred.
+- Completed E1/E2 capacity-aware Auto generation, E3 grid-restoration continuity,
+  and E4 shared source-loss review from the December 11 audit. Generator dispatch
+  uses usable supply, a three-second demand trigger and five-second stable handoff;
+  recovered backup loads are no longer dropped during grid qualification.
+- Console/quick/voice/scene source commands review affected supply before writes.
+  Confirmation rechecks current grants/impact; cancel, expiry, scope change and
+  stale actions cannot replay. Scenes save receipts only after an accepted run.
+  Legacy demo catalog source-off is reverted and routed to full controls.
+- Native warnings use platform alerts above existing sheets; web uses the purple
+  review. Native copy avoids private room names; stale OS alerts may remain until
+  dismissed but cannot execute. Voice explains Auto manual-release semantics and
+  cancels an earlier pending review when a new explicit command arrives.
+- Verification: **519 app tests across 24 suites**, eight packaging checks,
+  root/scene TypeScript, 12 responsive browser profiles (six each scene/native-web),
+  actual packaged battery-console approval transport, and the 12 original model
+  probes. Includes settings retention, cancel/reopen, raw/stale host rejection,
+  permissions, scene atomicity, fuel failure and repeated grid transitions.
+- Offline scene rebuilt: **32,449,380 bytes**, SHA-256
+  `e88a52b5109d6432978256c54675fe32f6c07c9e00141d9fbfb39b544aed4c85`.
+  HTTP hash matches the complete app at `http://127.0.0.1:5188/`.
+  This does not install an iPhone update. No signed app built or installed here;
+  physical warning presentation/transition/heat acceptance remains pending.
+- Cache evidence: `work/energy-repair-{scene,native}-final.log`,
+  `energy-continuity-{after.json,browser.json,build.log,packaging.log,served.json}`,
+  `energy-review-{native-browser.json,embedded.json}` and native alert tests.
+  [Audit and implementation details](ENERGY_SOURCE_TRANSITION_AUDIT.md).
+- All capacities/timings remain illustrative. Initial startup with no bridging
+  source, deliberate last-source stop and fuel exhaustion still lose simulated
+  supply. Shared energy authority, real adapters and electrical commissioning
+  remain separate deferred work; no real equipment or production was changed.
 
 ## Pavilion immersive refinement — December 11 / browser scene built
 

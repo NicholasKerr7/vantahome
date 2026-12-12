@@ -1,9 +1,9 @@
 # Energy source transition audit
 
 Reviewed December 11, 2026 against source commit `425a050` on
-`3d-home-integration`. This is an implementation audit and repair proposal.
-No application behavior, household settings, deployment or physical equipment
-was changed. All scenarios used isolated in-memory sample states.
+`3d-home-integration`. The original audit below used isolated in-memory sample
+states and changed no application behavior or equipment. Repairs were implemented
+and verified on December 12; the historical reproductions are retained below.
 
 ## Answer
 
@@ -12,9 +12,51 @@ inspecting a cable do not switch the electrical supply. Selection changes
 navigation or local presentation; the application owns one energy clock.
 
 Changing source operation can interrupt the simulated property. Three concrete
-continuity problems were reproduced, plus a missing last-source impact review.
+continuity problems were reproduced, plus a missing last-source impact review;
+all four now have simulation repairs and regression coverage.
 The current model should not be described as an uninterrupted-power guarantee.
 No physical hub, inverter, generator or transfer equipment is connected.
+
+## December 12 implementation
+
+- **E1/E2 repaired:** Auto evaluates usable replacement supply with the same
+  allocator that powers the home. Disabled storage cannot justify a shutdown.
+  Sustained capacity shortfall qualifies a start after three foreground seconds,
+  even with high charge. Normal islanded handoff requires five seconds of adequate
+  solar/recovered storage and the existing 30-second minimum run. Lost replacement
+  during cooldown requalifies through warm-up; fuel exhaustion and Manual stop
+  remain real simulated interruptions.
+- **E3 repaired:** outstanding loads are refreshed during the full 15-second grid
+  qualification. Loads recovered on backup stay admitted; genuinely waiting
+  comfort/flexible loads retain staged recovery. New demand and repeated outages
+  are covered without resetting requested device settings.
+- **E4 implemented:** a shared, bounded 45-second before/after forecast reviews
+  source changes through consoles, quick controls, voice and scene Run. Nothing
+  is changed while the review is pending. Confirm reevaluates actual canonical
+  state and grants; cancellation, expiry, account changes and stale approvals
+  cannot replay a source-off command. Scene receipts are created only with an
+  accepted atomic run. Approval is ephemeral, never saved with device settings.
+- Native source warnings use the platform alert so they can appear over the
+  already-open device or Ask sheet. They show affected load count/watts without
+  private room names; web uses the purple accessible review. Native alerts may
+  remain visible until dismissed after expiry, but their old actions are inert.
+- Older unauthenticated catalog mutations that would interrupt supply are reverted
+  and directed to the energy source's full controls for review. They cannot bypass
+  the canonical guard. Shared-home energy remains paused pending separate authority.
+- Voice distinguishes **Release manual start** from stopping Auto backup. A new
+  explicit command supersedes that client's earlier review and reports its own
+  result; foreground ticks do not dismiss a valid review.
+
+The repeated original probes now show the disabled-battery generator supplying
+continuously after second 13, the 5.98 kW high-charge case supplied after second 15,
+and the solar-recovered heater remaining at 3 kW through grid qualification.
+The initial start delay still has no supply if no source can bridge it; a confirmed
+last-source shutdown still produces the deliberate simulated interruption.
+
+Verification and current delivery evidence are recorded in the working context.
+This repairs the demonstration, not installed electrical equipment. The forecast
+holds current day/night and requested loads constant; it is neither unlimited
+future forecasting nor a physical safety interlock.
 
 ## Sources and limits actually implemented
 
@@ -23,7 +65,7 @@ No physical hub, inverter, generator or transfer equipment is connected.
 | Solar array | One canonical source; 12 kW nameplate sample, fixed daytime percentage, no night production | Weather and actual irradiance do not determine production. Losing PV is bridged only if other supply has capacity. |
 | Battery | One aggregate 24 kWh bank; maximum 5 kW charge/discharge; configured grid-connected reserve and 10% outage floor | A high charge percentage does not mean enough instantaneous power. Disabled storage cannot bridge anything. |
 | Inverter | 8 kW shared solar/battery discharge limit | Capacity is bounded, but inverter hardware failure, overload trip and black-start recovery are not modeled. |
-| Generator | 6 kW maximum, finite fuel, manual request or Auto | Only the running phase supplies power. Starting, warming and cooling do not. Auto decision defects are detailed below. |
+| Generator | 6 kW maximum, finite fuel, manual request or Auto | Only the running phase supplies power. Starting, warming and cooling do not. Capacity-aware Auto; historical defects below. |
 | JPS | 12 kW sample import limit; availability and staged return | Generator and JPS never supply simultaneously in the model. This is arithmetic isolation, not a certified physical transfer switch. |
 | Home energy console | Coordinator and readings | It is not an additional power source. |
 | Solar streetlights | Independent fixture presentation, excluded from home balance | They do not support the house. Their independent battery endurance is not modeled by the pavilion allocator. |
@@ -39,7 +81,7 @@ the remaining 2.02 kW. Deferred requested settings are retained for recovery.
 Gate/door position, alarm and emergency presentation are deliberately protected;
 their appearance is not evidence that a real motor, detector or circuit has power.
 
-## Reproduced findings
+## Original December 11 reproductions (repaired above)
 
 ### E1 — P1: Auto generator stops when its replacement battery is disabled
 
@@ -196,7 +238,7 @@ These are design requirements, not diagnosed faults in an installed system.
 No actual inverter/BMS health, transfer time, surge capability, earthing, protective
 device coordination or independent backup supply has been inspected here.
 
-## Verification and repair order
+## Original audit verification and repair order
 
 - **246 existing tests passed:** 110 in five scene energy/controller/pavilion
   suites; 47 in two native controller/client suites; 89 in four session,
@@ -219,4 +261,5 @@ continuity, then E4 shared impact review. Add regression tests from these traces
 before changes; cover repeated outage/return, rapid commands, storage modes,
 reserve limits, fuel failure, foreground resume, grants and native/web parity.
 Keep the separately deferred shared energy authority and physical integrations
-out of this repair scope. No fixes are claimed complete by this report.
+out of this repair scope. The December 12 section above records the subsequent
+completed simulation repairs; these original traces remain historical evidence.

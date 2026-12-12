@@ -1,5 +1,6 @@
 import "react-native-gesture-handler";
 import { AppFeedbackHost } from "./src/components/AppFeedback";
+import { EnergySupplyReviewHost } from './src/components/EnergySupplyReviewHost';
 import { captureMembershipRead, isMembershipReadCurrent } from "./src/services/membershipRevision";
 import React, { useEffect } from "react";
 import { AppState, StyleSheet } from "react-native";
@@ -173,6 +174,7 @@ function App() {
       <SafeAreaProvider>
         <StatusBar style="light" />
         <AppFeedbackHost />
+        <EnergySupplyReviewHost />
         <AppNavigator />
       </SafeAreaProvider>
     </GestureHandlerRootView>

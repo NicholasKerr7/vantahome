@@ -25,6 +25,7 @@ import { canViewPavilionEnergyFlow, derivePavilionEnergyFlow } from './scene/pav
 import { PavilionEnergyDisplay } from './PavilionEnergyDisplay';
 import { useScenePreview } from './useScenePreview';
 import { ScenePreviewToolbar } from './ScenePreviewToolbar';
+import { EnergySupplyReviewDialog } from './EnergySupplyReviewDialog';
 import { useSimulationBridge } from './useSimulationBridge';
 import { useLiveEnvironment, type LiveEnvironment } from './environment/useLiveEnvironment';
 import { usePropertyWeatherLocation } from './environment/usePropertyWeatherLocation';
@@ -355,6 +356,7 @@ export default function App(): ReactNode {
     {!orientationPaused && library ? <DashboardLibrary environment={environment} onEnvironment={() => setLibrary('environment')} key={library} view={library} reducedMotion={reducedMotion} systemReducedMotion={prefersReduced} onClose={() => setLibrary(null)} onDevice={(id) => { selectDevice(id); openFullControls(id); }} /> : null}
     {!orientationPaused && sheetDeviceId ? <DeviceControlSheet deviceId={sheetDeviceId} onClose={closeFullControls} /> : null}
     {!embedded ? <SafetyPreview /> : null}
+    <EnergySupplyReviewDialog />
     {showcase ? <CinematicTourOverlay /> : null}
     {simulationSyncError || persistenceError ? <p className="storage-notice" role="status">{simulationSyncError ? "Your saved simulation couldn’t sync. Changes in this view may not be saved." : "Your browser couldn’t save these settings. The preview still works for this session."}</p> : null}
   </div>;

@@ -3,6 +3,8 @@ import { PROPERTY_LOCATION, type WeatherLocation } from '../../../packages/home-
 import { synchronizeSolarLights } from '../../../packages/home-scene/src/lightingAutomation';
 import { synchronizeEnergyInputs, advanceEnergySimulation, createEnergyRuntime } from '../../../packages/home-scene/src/energySimulation';
 import { canManageEnergyFlow } from '../../../packages/home-scene/src/energyAccess';
+import { assessEnergySupplyImpact } from '../../../packages/home-scene/src/energySupplyReview';
+import { AppFeedback } from '../../services/appFeedback';
 import { equalSimulationDeviceState } from './simulationStateEquality';
 import { GATE_DEVICE_ID } from '../../../packages/home-scene/src/gateSafetySimulation';
 import { pauseSafetySimulation } from '../../../packages/home-scene/src/safetySimulation';
@@ -129,6 +131,14 @@ export class SimulationSession {
       const previousSnapshot = this.state;
       const next = overlayDemoDevices(this.state, state.devices, previous.devices);
       if (next === this.state) return;
+      if (this.persistence.allowsLocalEnergy(this.scope) && assessEnergySupplyImpact(previousSnapshot, next)) {
+        // Legacy native mutations cannot bypass the reviewed simulation controller path.
+        this.projecting = true;
+        try { this.store.setState({ devices: projectSimulationToDemo(previousSnapshot, next, state.devices) }); }
+        finally { this.projecting = false; }
+        AppFeedback.alert('Keep your supply protected', 'This change would interrupt simulated power. Open the energy source’s full controls to review and confirm it. Nothing changed.');
+        return;
+      }
       this.state = next;
       this.persistence.save(this.scope, next);
       // Reflect normalized positions back into the catalog so a later native edit
@@ -217,6 +227,13 @@ export class SimulationSession {
       // Safety simulations may span several devices. Do not let their derived effects widen a partial grant.
       if (Object.keys(diffSimulationSnapshots(previous, next).deviceStates ?? {}).some((id) => !allowed.has(id))) {
         this.sendSnapshot(message.requestId);
+        return;
+      }
+      // Review is intent only, never authority: recheck the latest canonical supply and grants.
+      const impact = this.persistence.allowsLocalEnergy(this.scope) ? assessEnergySupplyImpact(previous, next) : null;
+      if (impact && (!canManageEnergyFlow(access) || impact.key !== message.energyReviewKey)) {
+        this.sendSnapshot(message.requestId);
+        if (canManageEnergyFlow(access)) AppFeedback.alert('Supply changed', 'Review the energy source again before changing it. Your current supply is unchanged.');
         return;
       }
       // Publish first so another session cannot project a stale dashboard snapshot over

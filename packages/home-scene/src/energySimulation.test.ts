@@ -358,7 +358,7 @@ describe('backup generator lifecycle', () => {
     states['kitchen-fridge'].on = true;
     const runtime: EnergyRuntime = { ...createEnergyRuntime(states), generatorPhase: 'running', batteryKwh: 15, phaseSeconds: 5 };
     expect(tick(runtime, states, true, 1).generatorPhase).toBe('running');
-    expect(tick({ ...runtime, phaseSeconds: 30 }, states, true, 1).generatorPhase).toBe('cooling');
+    expect(tick({ ...runtime, phaseSeconds: 30 }, states, true, CONFIG.generatorHandoffSeconds).generatorPhase).toBe('cooling');
   });
 
   it('fails on fuel exhaustion without inventing generation or changing load settings', () => {

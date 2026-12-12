@@ -2,8 +2,10 @@ import { synchronizeEnergyInputs, advanceEnergySimulation, createEnergyRuntime, 
 import { canManageEnergyFlow } from './energyAccess';
 import { EMPTY_SCENE_ACCESS, FULL_SCENE_ACCESS, canNavigateSceneRoom, canViewPropertyOverview, canExploreInteriorLayout, canViewSceneDevice, canControlSceneDevice, type SceneAccess } from './sceneAccess';
 import { isEmbeddedScene } from './embeddedHost';
-import { guardScenePreviewControl } from './scenePreviewStore';
-import { createDefaultSimulationSnapshot } from './simulationBridgeProtocol';
+import { guardScenePreviewControl, useScenePreviewStore } from './scenePreviewStore';
+import { createDefaultSimulationSnapshot, diffSimulationSnapshots, simulationChangeBaseline } from './simulationBridgeProtocol';
+import { assessEnergySupplyImpact } from './energySupplyReview';
+import { requestEnergyReviewPrompt } from './energyReviewPrompt';
 import { applyModelPreset } from './modelScenePresets';
 import { create } from 'zustand';
 import { synchronizeSolarLights, type LightingMode } from './lightingAutomation';
@@ -40,6 +42,8 @@ export interface HomeSnapshot {
 }
 
 interface HomeStore extends HomeSnapshot {
+  /** One reviewed command's intent travels to the host, never into saved simulation data. */
+  energyReviewKey?: string;
   /** Account display preference supplied by the host; never part of the saved simulation. */
   tempUnit: 'C' | 'F';
   access: SceneAccess;
@@ -219,6 +223,27 @@ function authorizedDeviceChanges(state: HomeStore, next: DeviceStates): DeviceSt
   return changed ? Object.fromEntries(entries) : state.deviceStates;
 }
 
+/** Review source losses before any optimistic display or persistence subscriber sees them. */
+function commitReviewedCommand(reduce: (state: HomeStore) => Partial<HomeSnapshot>, approvedKey?: string): void {
+  const current = useHomeStore.getState();
+  const change = reduce(current);
+  const proposed = { ...current, ...change };
+  const impact = assessEnergySupplyImpact(current, proposed);
+  if (impact && impact.key !== approvedKey) {
+    if (!canManageEnergyFlow(current.access)) return;
+    const access = JSON.stringify(current.access);
+    const changes = diffSimulationSnapshots(current, proposed);
+    const baseline = JSON.stringify(simulationChangeBaseline(current, changes));
+    const isCurrent = () => JSON.stringify(useHomeStore.getState().access) === access
+      && JSON.stringify(simulationChangeBaseline(useHomeStore.getState(), changes)) === baseline
+      && !useScenePreviewStore.getState().active;
+    requestEnergyReviewPrompt(impact, { isCurrent, cancel: () => undefined,
+      confirm: () => { if (isCurrent()) commitReviewedCommand(reduce, impact.key); } });
+    return;
+  }
+  useHomeStore.setState({ ...change, energyReviewKey: impact ? approvedKey : undefined });
+}
+
 export const useHomeStore = create<HomeStore>((set) => ({
   ...readInitialState(), persistenceError: false, tempUnit: 'C',
   access: isEmbeddedScene() ? EMPTY_SCENE_ACCESS : FULL_SCENE_ACCESS,
@@ -280,23 +305,23 @@ export const useHomeStore = create<HomeStore>((set) => ({
   /** Hotspot selection preserves a shared exterior camera without expanding the selected device grant. */
   selectHotspotDevice: guardScenePreviewControl((id) => set((state) => deviceNavigation(state, id, true))),
   /** Perform a kind-appropriate quick action without altering the selected camera. */
-  toggleDevice: guardScenePreviewControl((id) => set((state) => getDevice(id) && canControlSceneDevice(state.access, id) ? {
+  toggleDevice: guardScenePreviewControl((id) => commitReviewedCommand((state) => getDevice(id) && canControlSceneDevice(state.access, id) ? {
     deviceStates: authorizedDeviceChanges(state, synchronizeSafetySimulation({ ...state.deviceStates, [id]: toggleDeviceState(id, state.deviceStates[id]) }, state.deviceStates)), activePreset: null,
   } : {})),
   /** Preserve existing percentage-based animation inputs and cover behavior. */
-  setDeviceLevel: guardScenePreviewControl((id, level) => set((state) => {
+  setDeviceLevel: guardScenePreviewControl((id, level) => commitReviewedCommand((state) => {
     if (!getDevice(id) || !canControlSceneDevice(state.access, id)) return {};
     const next = setDeviceLevelState(id, state.deviceStates[id], level);
     return { deviceStates: authorizedDeviceChanges(state, synchronizeSafetySimulation({ ...state.deviceStates, [id]: next }, state.deviceStates)), activePreset: null };
   })),
   /** Validate schema-backed controls before applying them to the simulation. */
-  setDeviceSetting: guardScenePreviewControl((id, field, value) => set((state) => {
+  setDeviceSetting: guardScenePreviewControl((id, field, value) => commitReviewedCommand((state) => {
     if (!getDevice(id) || !canControlSceneDevice(state.access, id)) return {};
     const next = applyDeviceSetting(id, state.deviceStates[id], field, value);
     return next === state.deviceStates[id] ? {} : { deviceStates: authorizedDeviceChanges(state, synchronizeSafetySimulation({ ...state.deviceStates, [id]: next }, state.deviceStates)), activePreset: null };
   })),
   /** Run only explicitly cataloged action patches; arbitrary input cannot add state. */
-  runDeviceAction: guardScenePreviewControl((id, actionId) => set((state) => {
+  runDeviceAction: guardScenePreviewControl((id, actionId) => commitReviewedCommand((state) => {
     if (!getDevice(id) || !canControlSceneDevice(state.access, id)) return {};
     const current = state.deviceStates[id];
     const next = runDeviceActionState(id, current, actionId);
@@ -348,7 +373,7 @@ export const useHomeStore = create<HomeStore>((set) => ({
   /** Let users reduce motion in addition to the operating-system preference. */
   setMotionDisabled: (motionDisabled) => set({ motionDisabled }),
   /** Batch all device and environmental changes into a single Zustand update. */
-  activatePreset: guardScenePreviewControl((preset) => set((state) => state.access.fullHome && state.access.controllableDeviceIds.length === DEVICES.length ? applyPreset(state, preset) : {})),
+  activatePreset: guardScenePreviewControl((preset) => commitReviewedCommand((state) => state.access.fullHome && state.access.controllableDeviceIds.length === DEVICES.length ? applyPreset(state, preset) : {})),
   /** Reset the devices and camera while allowing the live clock to retain its current night. */
   reset: guardScenePreviewControl((localNight = false) => set((state) => {
     if (!state.access.fullHome || state.access.controllableDeviceIds.length !== DEVICES.length) return {};

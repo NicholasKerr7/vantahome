@@ -1,4 +1,5 @@
 import { synchronizeEnergyInputs, parseEnergyRuntime, type EnergyRuntime } from './energySimulation';
+import { ENERGY_REVIEW_KEY_LIMIT } from './energySupplyReview';
 import { GATE_DEVICE_ID } from './gateSafetySimulation';
 import { restoreSafetySimulation, synchronizeSafetySimulation } from './safetySimulation';
 import { AUTHORED_DEVICES, DEVICES, getDevice, isPositionDevice, type DeviceDefinition } from './data';
@@ -30,7 +31,7 @@ export type SimulationChanges = Partial<Omit<SimulationSnapshot, 'energyMode' | 
 interface SimulationEnvelope { channel: typeof SIMULATION_CHANNEL; version: 1 }
 export type SimulationRequest = SimulationEnvelope & (
   | { type: 'request' }
-  | { type: 'patch'; requestId: number; base: SimulationChanges; changes: SimulationChanges }
+  | { type: 'patch'; requestId: number; base: SimulationChanges; changes: SimulationChanges; energyReviewKey?: string }
 );
 export interface SimulationSnapshotMessage extends SimulationEnvelope {
   type: 'snapshot';
@@ -134,14 +135,17 @@ export function parseSimulationRequest(input: unknown): SimulationRequest | null
   const message = readEnvelope(input);
   if (!message) return null;
   if (message.type === 'request' && hasKeys(message, ['channel', 'version', 'type'])) return { channel: SIMULATION_CHANNEL, version: 1, type: 'request' };
-  if (message.type !== 'patch' || !hasKeys(message, ['channel', 'version', 'type', 'requestId', 'base', 'changes']) || !isRequestId(message.requestId)) return null;
+  if (message.type !== 'patch' || !hasKeys(message, ['channel', 'version', 'type', 'requestId', 'base', 'changes'], ['energyReviewKey']) || !isRequestId(message.requestId)) return null;
+  if (Object.hasOwn(message, 'energyReviewKey') && (typeof message.energyReviewKey !== 'string'
+    || !message.energyReviewKey.length || message.energyReviewKey.length > ENERGY_REVIEW_KEY_LIMIT)) return null;
   const changes = readChanges(message.changes, false);
   const base = readChanges(message.base, false);
   if (!changes || !base || !Object.keys(changes).length) return null;
   // A baseline contains precisely the edited fields/devices, never a second hidden payload.
   if (!hasKeys(base as Record<string, unknown>, Object.keys(changes))
     || !hasKeys(base.deviceStates ?? {}, Object.keys(changes.deviceStates ?? {}))) return null;
-  return { channel: SIMULATION_CHANNEL, version: 1, type: 'patch', requestId: message.requestId, base, changes };
+  return { channel: SIMULATION_CHANNEL, version: 1, type: 'patch', requestId: message.requestId, base, changes,
+    ...(typeof message.energyReviewKey === 'string' ? { energyReviewKey: message.energyReviewKey } : {}) };
 }
 
 /** Parse only complete host snapshots, preventing partial hydration or an arbitrary host payload. */

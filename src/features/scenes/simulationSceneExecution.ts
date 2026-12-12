@@ -1,4 +1,6 @@
 import { getSceneDependencyHealth } from '../devices/deviceChangeImpact';
+import { assessEnergySupplyImpact } from '../../../packages/home-scene/src/energySupplyReview';
+import { canManageEnergyFlow } from '../../../packages/home-scene/src/energyAccess';
 import { getDevice } from '../../../packages/home-scene/src/data';
 import { applyDeviceSetting, toggleDeviceState } from '../../../packages/home-scene/src/deviceControlActions';
 import { getCapabilities, isMonitor, validateSetting } from '../../../packages/home-scene/src/deviceCapabilities';
@@ -84,6 +86,9 @@ export async function runSimulationScene(initial: HomeState, scene: Scene, getSt
     if (!freshBindings || [...bindings].some(([id, target]) => freshBindings.get(id) !== target)) throw new Error('Scene devices changed. Review the scene before running it.');
     const source = isModelHome(current) ? overlayDemoDevices(snapshot, current.devices) : snapshot;
     const next = reduceSimulationScene(source, scene, freshBindings);
+    if (assessEnergySupplyImpact(snapshot, next) && !canManageEnergyFlow(resolveModelSceneAccess(current))) {
+      throw new Error('Whole-home energy access is required to review this source change.');
+    }
     const allowed = new Set(resolveModelSceneAccess(current).controllableDeviceIds);
     if (Object.keys(diffSimulationSnapshots(snapshot, next).deviceStates ?? {}).some((id) => !allowed.has(id))) throw new Error('This scene needs access to additional safety controls.');
     return next;
