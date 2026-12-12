@@ -51,6 +51,21 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Energy continuity audit — December 11 / findings recorded, fixes pending
+
+- Read-only audit of `425a050`: opening/selecting energy controls is navigation;
+  it does not switch supply. Twelve isolated model probes reproduce three
+  avoidable transition problems: Auto cycling with disabled storage, load-blind
+  generator start/stop, and recovered solar loads interrupted during grid return.
+- Source-off commands also lack a shared last-source impact review. Prioritize
+  usable-capacity-aware generator decisions, restoration continuity, then command
+  impact confirmation. See [evidence and repair plan](ENERGY_SOURCE_TRANSITION_AUDIT.md).
+- 246 existing tests pass across model/UI/client/session/persistence/lifecycle/access.
+  Those suites miss the new scenarios; no behavior fix, app rebuild, iPhone install
+  or physical electrical verification occurred. Cache: `work/energy-transition-audit-dec11*`.
+- Physical transfer guarantees remain unverified; illustrated capacities/timings
+  are samples. Shared energy authority and actual hardware integration stay deferred.
+
 ## Pavilion immersive refinement — December 11 / browser scene built
 
 - Refined the approved reference layout: aligned battery mounting spine, layered

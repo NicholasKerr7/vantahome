@@ -5,6 +5,28 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Energy source continuity — December 11 verified findings, fixes pending
+
+Read-only audit of `425a050`; 12 isolated scenarios and 246 existing passing tests.
+These findings are distinct from physical transfer certification and the deferred
+shared energy authority. [Reproductions and repair criteria](ENERGY_SOURCE_TRANSITION_AUDIT.md).
+
+- **P1 E1: generator continuity.** Auto stops based on high stored charge even
+  with the battery disabled, then restarts, producing repeated supply cuts.
+  Require usable replacement supply before normal Auto cooldown.
+- **P1 E2: load-aware dispatch.** High charge suppresses Auto start despite demand
+  exceeding battery output; Auto can also stop a generator still needed for that
+  demand. Add sustained demand/capacity triggers and stable handoff conditions.
+- **P1 E3: restoration continuity.** A load recovered on solar during grid
+  stabilization remains in the old waiting list and is shed again at grid return.
+  Track outstanding waiting loads without interrupting already supplied loads.
+- **P2 E4, required before hardware: shared source-off impact review.** Console,
+  quick controls, voice and scenes should evaluate affected supply consistently;
+  explain deliberate simulated interruptions and recheck before confirmation.
+  Preserve grants and emergency isolation; an app confirmation is not protection.
+- Add regression coverage for the reproduced traces before implementation. No
+  application code, user settings, installation or production change in this audit.
+
 ## Reference pavilion and realistic property materials — scene built
 
 - December 11 refinement completes the organized equipment wall, separate output

@@ -3,6 +3,11 @@
 Implemented November 27, 2026. Simulation only: no inverter, generator, transfer
 switch, JPS connection or physical device command is connected.
 
+**December 11 audit:** the [source-transition review](ENERGY_SOURCE_TRANSITION_AUDIT.md)
+reproduced Auto generator availability/capacity defects and a stale restoration
+list that can interrupt a recovered load. The behavior descriptions and prior
+verification below do not mean these cases are fixed; repairs remain pending.
+
 ## Use it
 
 Open **Energy pavilion → Home energy controller → Full controls → Power flow →

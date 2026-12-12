@@ -68,9 +68,12 @@ timestamps, stale-state handling, bounded commands and confirmed outcomes.
 Electrical protection and generator sequencing must remain independent of AI,
 the phone, household authentication and internet availability.
 
-Current energy consoles remain independent simulation samples. Battery reserve
-and generator mode are saved preferences; they do not implement real charging,
-automatic dispatch or backup transfer. Existing hub and other deferrals remain.
+The November 27 [coordinated energy simulation](ENERGY_SIMULATION.md) supersedes
+the originally independent console samples. Battery reserve, source allocation
+and generator phases now share a local demonstration model, but do not implement
+real charging, physical dispatch or certified backup transfer. The December 11
+[source-transition audit](ENERGY_SOURCE_TRANSITION_AUDIT.md) records unresolved
+continuity defects and repair priorities. Existing hub and other deferrals remain.
 
 ## Verification
 
