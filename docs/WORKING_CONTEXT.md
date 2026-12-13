@@ -1,6 +1,6 @@
 # VantaHome working context
 
-Last maintained: **2026-12-12**. Read this before rediscovering the project.
+Last maintained: **2026-12-13**. Read this before rediscovering the project.
 
 Track remaining work and deeper implementation opportunities in the maintained
 [implementation backlog](IMPLEMENTATION_BACKLOG.md). Update it at meaningful
@@ -50,6 +50,36 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## Energy source tracking — December 13 / browser built, phone pending
+
+- Added **Home energy controller → Full controls → Sources** with Home supply,
+  Stored energy and Accounting views on native and embedded consoles. Solar share
+  counts direct solar plus solar-origin battery delivery divided by all supplied
+  energy, including unknown origin. Charging is not double-counted as consumption.
+- Existing battery charge starts unknown; legacy counters establish a prospective
+  baseline without resetting the home. Stored origins use proportional mixing.
+  Imports, generator contribution, curtailment and unserved demand remain separate;
+  losses are explicitly unmodeled. The 99% annual goal is not an annual result.
+- Ledger is versioned, validated and saved with the existing scoped runtime.
+  Forecasts/inspection cannot write it, frames cannot forge host totals, restricted
+  views receive no property-wide ledger, and shared energy remains paused.
+- Verification: **450 app tests across 23 suites**, eight packaging checks,
+  root/scene TypeScript and secret checks pass. An independent 20,000-step
+  mixed-source probe retained conservation and parsed each serialized runtime.
+  Native-sheet and standalone browser checks pass six sizes each and all three
+  source views with 44pt targets and no page scrolling. Standalone cold reload
+  retains the ledger. The packaged frame passes phone/tablet inspection, zero-write
+  tab changes, read-only command denial and immediate history revocation. Physical
+  iPhone acceptance remains pending.
+- Offline scene rebuilt: **32,461,708 bytes**, SHA-256
+  `9c20170b2213f555aeb96130467b0772be6e7849f3f26747743a6afefbf84143`.
+  The complete app at `http://127.0.0.1:5188/` serves this exact scene.
+  No signed iPhone build/install, real equipment or production changes.
+- Evidence: cached `work/energy-origin-*` logs, screenshots and receipts.
+  [Accounting method and limits](ENERGY_SOURCE_ACCOUNTING.md). Next: physical
+  readability/pause/reopen acceptance; annual weather/load/loss modeling and
+  coordinated shared-energy authority remain separate future work.
 
 ## Energy continuity repairs — December 12 / browser built, phone pending
 

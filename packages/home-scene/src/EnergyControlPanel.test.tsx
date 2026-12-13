@@ -44,6 +44,25 @@ afterEach(() => {
 });
 
 describe('selected-device energy consoles', () => {
+  it('keeps whole-home source history inspectable through the actual sheet without command grants', () => {
+    const state = useHomeStore.getState();
+    const energy = createEnergyRuntime(state.deviceStates);
+    useHomeStore.setState({ energy, access: { ...FULL_SCENE_ACCESS, controllableDeviceIds: [] } });
+    const before = structuredClone(useHomeStore.getState().deviceStates);
+    act(() => root.render(<DeviceControlSheet deviceId="utility-energy" onClose={() => undefined} />));
+    click('Sources');
+    expect(container.querySelector('.energy-origin-panel')).not.toBeNull();
+    expect(container.textContent).toContain('Unknown origin');
+    click('Console');
+    expect([...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Simulate outage')?.disabled).toBe(true);
+    click('Simulate outage');
+    expect(useHomeStore.getState().deviceStates).toEqual(before);
+    expect(useHomeStore.getState().energy).toBe(energy);
+    act(() => useHomeStore.setState({ access: { ...FULL_SCENE_ACCESS, fullHome: false, controllableDeviceIds: [] } }));
+    expect(container.querySelector('.energy-origin-panel')).toBeNull();
+    expect(container.textContent).toContain('View only');
+  });
+
   it.each(['energy', 'solar', 'battery', 'generator'])('opens %s directly and retains advanced settings and focus', (kind) => {
     const id = `utility-${kind}`;
     act(() => root.render(<DeviceControlSheet deviceId={id} onClose={() => undefined} />));

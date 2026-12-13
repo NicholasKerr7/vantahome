@@ -77,6 +77,17 @@ reproductions and December 12 simulation repairs for generator continuity, grid
 restoration and source-change warnings. Physical transfer certification, actual
 plant integration and existing hub/other deferrals remain outstanding.
 
+The December 13 [energy source accounting](ENERGY_SOURCE_ACCOUNTING.md) implements
+the dossier's solar-origin method within that simulation. It records direct
+supply, the origin of battery charging and proportional discharge, and separates
+JPS imports, generator contribution, curtailment and unserved energy. Previously
+stored charge remains unknown; earlier history is not invented. The 99% headline
+describes the tracked simulation period, not annual proof. Realistic losses,
+chronological weather/load modeling and commissioned meter data remain required
+for the dossier's annual assessment. The original PDF is unchanged and its older
+description of independent app samples is superseded by these implementation
+records.
+
 ## Verification
 
 Reviewed all 27 rendered pages, corrected diagram spacing and charge/discharge

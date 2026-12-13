@@ -8,6 +8,7 @@ import { ENERGY_SOURCE_IDS, canManageEnergyFlow, canViewEnergyFlow } from './ene
 import { PagedDeviceControls } from './PagedDeviceControls';
 import { EnergyConsoleArtwork } from './EnergyConsoleArtwork';
 import { EnergyFlowPanel } from './EnergyFlowPanel';
+import { EnergyOriginPanel } from './EnergyOriginPanel';
 import { ENERGY_LOCATION_PAUSED_DESCRIPTION, ENERGY_SHARED_PAUSED_DESCRIPTION, coordinatedEnergyController, energyFlowForSnapshot, energyAdvancedDisplayState } from './energyFlowPresentation';
 import { BATTERY_RESERVE_PRESETS, BATTERY_STORAGE_OPTIONS, GENERATOR_MODE_OPTIONS, energyActionId, formatEnergyReading, readEnergyControllerState, type EnergyReading } from './energyController';
 import './energy-controller.css';
@@ -34,7 +35,7 @@ function EnergyChoices({ label, choices, selected, disabled, onChoose }: {
 /** A selected-device energy console reads existing samples and dispatches only guarded simulation commands. */
 export function EnergyController({ device, current }: { device: DeviceDefinition; current: DeviceState }) {
   const [more, setMore] = useState(false);
-  const [panel, setPanel] = useState<'console' | 'flow'>('console');
+  const [panel, setPanel] = useState<'console' | 'flow' | 'sources'>('console');
   const changed = useRef(false);
   const moreButton = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
@@ -77,17 +78,19 @@ export function EnergyController({ device, current }: { device: DeviceDefinition
   const preferenceNote = sharedPaused ? pauseReason : flow ? 'Connected energy simulation · No live equipment' : energy.kind === 'battery' ? 'Reserve & storage mode are saved preferences.' : energy.kind === 'generator' ? 'Start mode is saved only; it does not auto-start.' : 'Selected device samples · No live meter connected';
 
   return <section className="energy-workspace" aria-label={`${device.name} energy console`} data-motion-disabled={motionDisabled}>
-    <div className="energy-stage"><div className="energy-console" data-kind={energy.kind} data-powered={energy.on} data-flow={hasPowerFlow && panel === 'flow'}>
+    <div className="energy-stage"><div className="energy-console" data-kind={energy.kind} data-powered={energy.on} data-flow={hasPowerFlow && panel !== 'console'} data-has-origins={hasPowerFlow} data-sources={panel === 'sources'}>
       <header className="energy-top">
         {energy.kind === 'battery' ? <button type="button" className="energy-key energy-battery-power" role="switch" aria-label={energy.on ? 'Disable battery preview' : 'Enable battery preview'} aria-checked={energy.on} disabled={!controllable} onClick={() => useHomeStore.getState().toggleDevice(device.id)}><Power size={21} aria-hidden="true" /></button>
           : <span className="energy-emblem"><Icon size={22} aria-hidden="true" /></span>}
         <div className="energy-brand"><span>VANTAHOME</span>{hasPowerFlow ? <div className="energy-panel-tabs" role="group" aria-label="Energy console view">
           <button type="button" aria-pressed={panel === 'console'} onClick={() => setPanel('console')}>Console</button>
           <button type="button" aria-pressed={panel === 'flow'} onClick={() => setPanel('flow')}>Power flow</button>
+          <button type="button" aria-pressed={panel === 'sources'} onClick={() => setPanel('sources')}>Sources</button>
         </div> : <strong>{TITLES[energy.kind]}</strong>}</div>
         <button ref={moreButton} type="button" className="energy-key" aria-label="More energy settings" onClick={() => changePanel(true)}><Ellipsis size={22} aria-hidden="true" /></button>
       </header>
-      {energy.kind === 'energy' && device.id === 'utility-energy' && panel === 'flow' ? <EnergyFlowPanel flow={flow} runtime={runtime} gridAvailable={energy.gridAvailable} sharedPaused={sharedPaused} pauseReason={pauseReason} canManage={canManageEnergy}
+      {hasPowerFlow && panel === 'sources' ? <EnergyOriginPanel runtime={canReadFlow ? runtime : null} canView={canReadFlow} paused={sharedPaused} pauseReason={pauseReason} />
+        : energy.kind === 'energy' && device.id === 'utility-energy' && panel === 'flow' ? <EnergyFlowPanel flow={flow} runtime={runtime} gridAvailable={energy.gridAvailable} sharedPaused={sharedPaused} pauseReason={pauseReason} canManage={canManageEnergy}
         motionDisabled={motionDisabled} onEnabledChange={(enabled) => useHomeStore.getState().setEnergyEnabled(enabled)} /> : <>
       <div className="energy-hero">
         <EnergyConsoleArtwork energy={energy} />
@@ -106,11 +109,11 @@ export function EnergyController({ device, current }: { device: DeviceDefinition
       {energy.primaryActionLabel && (energy.kind !== 'energy' || (!flow && panel === 'console')) && <button type="button" className="energy-primary" disabled={!controllable} onClick={() => useHomeStore.getState().toggleDevice(device.id)}>
         {energy.kind === 'generator' ? <Power size={18} aria-hidden="true" /> : <RefreshCw size={18} aria-hidden="true" />}{energy.primaryActionLabel}
       </button>}
-      {energy.kind === 'energy' && device.id === 'utility-energy' && <div className="energy-grid-actions" role="group" aria-label="Grid simulation">
+      {energy.kind === 'energy' && device.id === 'utility-energy' && panel !== 'sources' && <div className="energy-grid-actions" role="group" aria-label="Grid simulation">
         <button type="button" disabled={!controllable || energy.gridAvailable === false} onClick={() => gridAction('outage')}>Simulate outage</button>
         <button type="button" disabled={!controllable || energy.gridAvailable === true} onClick={() => gridAction('restoreGrid')}>{flow ? 'Restore grid' : 'Restore grid sample'}</button>
       </div>}
-      {!(energy.kind === 'energy' && device.id === 'utility-energy' && panel === 'flow') && <p className="energy-note">{preferenceNote}</p>}
+      {!(hasPowerFlow && panel !== 'console') && <p className="energy-note">{preferenceNote}</p>}
     </div></div>
     <p className="energy-feedback"><span>SIMULATION</span>{sharedPaused ? 'Local power simulation paused for household sync' : flow ? 'One property · linked solar, storage and backup' : energy.kind === 'energy' ? 'Samples do not start backup equipment · Explore Power flow.' : energy.kind === 'battery' ? 'Reserve changes do not change the charge sample.' : energy.kind === 'solar' ? 'Sample generation does not follow live sunlight.' : 'Local generator preview'}</p>
   </section>;

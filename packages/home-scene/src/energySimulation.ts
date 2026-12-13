@@ -1,3 +1,4 @@
+import { advanceEnergyProvenance, emptyEnergyOrigins, parseEnergyProvenance, type EnergyProvenance, type EnergyProvenanceRoutes } from './energyProvenance';
 import { DEVICES, getDevice, isPositionDevice, type DeviceDefinition } from './data';
 import { readDeviceSetting, type DeviceKind } from './deviceCapabilities';
 import type { DeviceState, DeviceStates } from './simulationTypes';
@@ -31,6 +32,8 @@ export interface EnergyRuntime {
   /** Bounded foreground qualification; absent legacy values begin at zero. */
   generatorDemandSeconds?: number;
   generatorHandoffSeconds?: number;
+  /** Optional prospective source ledger; older charge stays explicitly unattributed. */
+  provenance?: EnergyProvenance;
 }
 
 export interface EnergyFlow {
@@ -63,6 +66,8 @@ export interface EnergyLoadAllocation {
 export interface EnergyAllocation {
   flow: EnergyFlow;
   loads: EnergyLoadAllocation[];
+  /** Accepted source routes for accounting only; they never influence dispatch. */
+  sourceRoutes: EnergyProvenanceRoutes;
 }
 
 type Demand = { id: string; kw: number; priority: number };
@@ -118,7 +123,7 @@ export function parseEnergyRuntime(input: unknown): EnergyRuntime | null {
   const value = input as Record<string, unknown>;
   if (RUNTIME_FIELDS.some((field) => !Object.hasOwn(value, field))
     || Object.keys(value).some((field) => !(RUNTIME_FIELDS as readonly string[]).includes(field)
-      && !['gridRecoverySeconds', 'gridRestorePendingIds', 'generatorDemandSeconds', 'generatorHandoffSeconds'].includes(field))) return null;
+      && !['gridRecoverySeconds', 'gridRestorePendingIds', 'generatorDemandSeconds', 'generatorHandoffSeconds', 'provenance'].includes(field))) return null;
   for (const field of ['generatorDemandSeconds', 'generatorHandoffSeconds'] as const) {
     if (Object.hasOwn(value, field) && (typeof value[field] !== 'number' || !Number.isFinite(value[field])
       || value[field] < 0 || value[field] > CONFIG[field])) return null;
@@ -137,7 +142,13 @@ export function parseEnergyRuntime(input: unknown): EnergyRuntime | null {
     const maximum = field === 'batteryKwh' ? CONFIG.batteryKwh : field === 'fuelPercent' ? 100 : MAX_COUNTER;
     if (typeof value[field] !== 'number' || !Number.isFinite(value[field]) || value[field] < 0 || value[field] > maximum) return null;
   }
-  return { ...value } as unknown as EnergyRuntime;
+  const runtime = { ...value } as unknown as EnergyRuntime;
+  if (Object.hasOwn(value, 'provenance')) {
+    const provenance = parseEnergyProvenance(value.provenance, runtime, CONFIG.batteryKwh);
+    if (!provenance) return null;
+    runtime.provenance = provenance;
+  }
+  return runtime;
 }
 
 /** Ignore opening position and self-contained solar poles; use reproducible operating-load samples. */
@@ -251,7 +262,13 @@ function calculateAllocation(runtime: EnergyRuntime, states: DeviceStates, night
   const gridKw = connected ? firmToHome + firmToBattery : 0;
   const generatorKw = connected ? 0 : firmToHome + firmToBattery;
   const sources = [solarKw > EPSILON ? 'Solar' : '', batteryKw > EPSILON ? 'Battery' : '', generatorKw > EPSILON ? 'Generator' : '', gridKw > EPSILON ? 'JPS grid' : ''].filter(Boolean);
-  return { loads: allocations, flow: {
+  const sourceRoutes: EnergyProvenanceRoutes = {
+    directKw: { ...emptyEnergyOrigins(), solar: solarToHome, grid: connected ? firmToHome : 0, generator: connected ? 0 : firmToHome },
+    chargeKw: { ...emptyEnergyOrigins(), solar: solarToBattery, grid: connected ? firmToBattery : 0, generator: connected ? 0 : firmToBattery },
+    batteryToHomeKw: batteryToHome, curtailedKw: Math.max(0, potentialSolar - solarKw),
+    unservedKw: Math.max(0, requestedKw - homeKw),
+  };
+  return { loads: allocations, sourceRoutes, flow: {
     solarKw, homeKw, requestedKw, batteryKw, gridKw, generatorKw,
     curtailedKw: Math.max(0, potentialSolar - solarKw), unservedKw: Math.max(0, requestedKw - homeKw),
     batteryPercent: runtime.batteryKwh / CONFIG.batteryKwh * 100,
@@ -330,12 +347,14 @@ function advanceStep(runtime: EnergyRuntime, states: DeviceStates, night: boolea
     observed.gridRestorePendingIds = observed.gridRestorePendingIds.filter((id) => !supplied.has(id));
   }
   const current = reconcileGenerator(observed, states, night, seconds);
-  const flow = calculateFlow(current, states, night, seconds);
+  const allocation = calculateAllocation(current, states, night, seconds);
+  const flow = allocation.flow;
   const hours = seconds / 3600;
   const rotating = ['starting', 'warming', 'running', 'cooling'].includes(current.generatorPhase);
   const fuelUsed = rotating ? (1 + flow.generatorKw / CONFIG.generatorKw * 5) * hours : 0;
   const next: EnergyRuntime = {
     ...current,
+    provenance: advanceEnergyProvenance(current, allocation.sourceRoutes, seconds),
     gridRecoverySeconds: pref.grid ? Math.min(CONFIG.gridFlexibleSeconds, recoverySeconds(current, true) + seconds) : 0,
     elapsedSeconds: Math.min(MAX_COUNTER, current.elapsedSeconds + seconds),
     batteryKwh: Math.max(0, Math.min(CONFIG.batteryKwh, current.batteryKwh - flow.batteryKw * hours)),
@@ -357,7 +376,8 @@ function advanceStep(runtime: EnergyRuntime, states: DeviceStates, night: boolea
 /** Advance at most five foreground seconds; callers must not replay background elapsed time. */
 export function advanceEnergySimulation(runtime: EnergyRuntime, states: DeviceStates, night: boolean, seconds: number): EnergyRuntime {
   if (!runtime.enabled || !Number.isFinite(seconds) || seconds <= 0) return runtime;
-  let remaining = Math.min(5, seconds);
+  // Stop at the bounded clock horizon rather than accumulate energy outside its recorded period.
+  let remaining = Math.min(5, seconds, Math.max(0, MAX_COUNTER - runtime.elapsedSeconds));
   let next = runtime;
   while (remaining > EPSILON) {
     const step = Math.min(1, remaining);

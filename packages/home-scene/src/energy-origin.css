@@ -1,0 +1,46 @@
+/* The read-only ledger shares the console's bounded surface and adds no rendering loop. */
+.energy-origin-panel { display: grid; gap: 8px; min-width: 0; }
+.energy-origin-hero { display: flex; align-items: center; gap: 13px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 18px; background: radial-gradient(ellipse at 18% 50%, #B46BFF1A, transparent 65%), #130D1D; }
+.energy-origin-orbit { width: 88px; height: 88px; flex: 0 0 88px; }
+.energy-origin-orbit svg { display: block; width: 100%; height: 100%; }
+.energy-origin-outer { fill: none; stroke: #705385; stroke-width: .5; stroke-dasharray: 1 5; }
+.energy-origin-track { fill: none; stroke: #34283F; stroke-width: 5; }
+.energy-origin-mark { fill: none; stroke: #DEC6F3; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.energy-origin-headline { display: grid; gap: 3px; min-width: 0; }
+.energy-origin-kicker { color: var(--accent-text); font-size: 10px; letter-spacing: 1.4px; }
+.energy-origin-headline > strong { font-size: 30px; line-height: 1.05; font-weight: 300; letter-spacing: -.8px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.energy-origin-headline > span:not(.energy-origin-kicker) { color: #CFBBDD; font-size: 11px; line-height: 1.4; }
+.energy-origin-headline small { color: var(--muted); font-size: 11px; }
+.energy-origin-tabs { display: flex; gap: 5px; }
+.energy-origin-ledger { display: grid; gap: 3px; min-width: 0; }
+.energy-origin-source { display: flex; gap: 8px; align-items: center; min-height: 34px; padding: 4px 5px; }
+.energy-origin-dot { flex: 0 0 5px; width: 5px; height: 5px; border-radius: 50%; background: #968AAB; }
+.energy-origin-source[data-source='solar'] .energy-origin-dot { background: #D5B2FF; }
+.energy-origin-source[data-source='grid'] .energy-origin-dot { background: #7EC5DD; }
+.energy-origin-source[data-source='generator'] .energy-origin-dot { background: #EDBF85; }
+.energy-origin-source > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.energy-origin-source strong, .energy-origin-account > span { color: var(--text); font-size: 13px; font-weight: 500; }
+.energy-origin-source small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+.energy-origin-source > b, .energy-origin-account > strong { color: #E7D5F5; font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 500; }
+.energy-origin-account { min-height: 25px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 5px; }
+.energy-origin-note, .energy-origin-method { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; text-align: center; }
+.energy-origin-empty { align-content: center; min-height: 230px; text-align: center; padding: 16px; border-radius: 18px; background: #160E22; }
+.energy-origin-empty h3 { margin: 0; font-size: 18px; font-weight: 500; color: var(--text); }
+.energy-origin-empty p { margin: 6px 0; font-size: 12px; line-height: 1.6; color: var(--text-soft); }
+.energy-origin-empty small { color: var(--muted); font-size: 10px; }
+.energy-console[data-has-origins='true'] .energy-top { grid-template-columns: minmax(0, 1fr) 44px; }
+.energy-console[data-has-origins='true'] .energy-emblem { display: none; }
+.energy-console[data-has-origins='true'] .energy-panel-tabs > button { font-size: 10px; }
+@container energy-stage (max-height: 490px) {
+  .energy-origin-panel { gap: 5px; }
+  .energy-origin-hero { padding: 5px 8px; gap: 9px; }
+  .energy-origin-orbit { width: 64px; height: 64px; flex-basis: 64px; }
+  .energy-origin-headline > strong { font-size: 25px; }
+  .energy-origin-source { min-height: 29px; padding-block: 2px; }
+  .energy-origin-note { font-size: 10px; }
+}
+
+.energy-origin-warning { margin: 0; color: #EDBF85; font-size: 11px; line-height: 1.4; }
+.energy-origin-tabs > button { flex: 1; font-size: 10px; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); color: var(--text); touch-action: manipulation; cursor: pointer; }
+.energy-origin-tabs > button[aria-pressed="true"] { border-color: var(--accent); background: #49305C; }
+.energy-origin-tabs > button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }

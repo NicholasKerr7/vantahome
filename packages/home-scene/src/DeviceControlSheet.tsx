@@ -18,6 +18,7 @@ import { ClimateController } from './ClimateControlPanel';
 import { BlindsController } from './BlindsControlPanel';
 import { LightingController } from './LightingControlPanel';
 import { EnergyController } from './EnergyControlPanel';
+import { canViewEnergyFlow } from './energyAccess';
 import { isEnergyDeviceKind } from './energyController';
 import { GateController } from './GateControlPanel';
 import { WaterController } from './WaterControlPanel';
@@ -89,6 +90,8 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
   const action = primaryDeviceAction(device, current);
   const ActionIcon = action.isSwitch ? Power : Icon;
   const controllable = useHomeStore((state) => canControlSceneDevice(state.access, deviceId));
+  // Whole-home history remains inspectable without granting equipment commands.
+  const energyOverviewVisible = useHomeStore((state) => deviceId === 'utility-energy' && canViewEnergyFlow(state.access));
   const tempUnit = useHomeStore((state) => state.tempUnit);
   const editable = useHomeStore((state) => canViewSceneDevice(state.access, deviceId) && state.access.editableDeviceIds?.includes(deviceId) === true);
   const water = device.kind === 'water-heater' ? readWaterControllerState(device, current) : null;
@@ -138,7 +141,7 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
     }
   }
 
-  const controllerClass = controllable ? ` ${CONTROLLER_CLASSES[device.kind] ?? ''}` : '';
+  const controllerClass = controllable || energyOverviewVisible ? ` ${CONTROLLER_CLASSES[device.kind] ?? ''}` : '';
   return <dialog ref={dialog} id="full-device-controls" className={`device-control-sheet${controllerClass}`} aria-labelledby="sheet-device-control-title" onKeyDown={trapFocus} onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
     <div className="device-sheet-content">
       <header className="device-sheet-heading" data-device-active={presentation.active} data-device-monitoring={presentation.monitoring} data-device-tone={presentation.tone}>
@@ -157,7 +160,7 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
         : device.kind === 'ac' && controllable ? <ClimateController key={deviceId} device={device} current={current} />
         : device.kind === 'blinds' && controllable ? <BlindsController key={deviceId} device={device} current={current} />
         : device.kind === 'light' && controllable ? <LightingController key={deviceId} device={device} current={current} />
-        : isEnergyDeviceKind(device.kind) && controllable ? <EnergyController key={deviceId} device={device} current={current} />
+        : isEnergyDeviceKind(device.kind) && (controllable || energyOverviewVisible) ? <EnergyController key={deviceId} device={device} current={current} />
         : isWaterDeviceKind(device.kind) && controllable ? <WaterController key={deviceId} device={device} current={current} />
         : device.kind === 'vacuum' && controllable ? <VacuumController key={deviceId} device={device} current={current} />
         : device.kind === 'speaker' && controllable ? <SpeakerController key={deviceId} device={device} current={current} />

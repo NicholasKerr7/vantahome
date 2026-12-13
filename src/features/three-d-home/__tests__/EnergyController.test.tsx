@@ -179,7 +179,7 @@ test.each(['energy', 'solar', 'battery', 'generator'] as const)('%s revoked cont
   const { screen, props, client } = setup(kind);
   screen.rerender(<EnergyController {...props} disabled />);
   for (const control of [...screen.getAllByRole('button'), ...screen.queryAllByRole('radio')]) {
-    if (['More energy controls', 'Console', 'Power flow'].includes(control.props.accessibilityLabel)) continue;
+    if (['More energy controls', 'Console', 'Power flow', 'Sources'].includes(control.props.accessibilityLabel)) continue;
     expect(control.props.accessibilityState.disabled).toBe(true);
     fireEvent.press(control);
   }

@@ -2,6 +2,7 @@ import { ENERGY_SOURCE_IDS } from '../../../packages/home-scene/src/energyAccess
 import React, { useState } from 'react';
 import { EnergyConsoleArtwork } from './EnergyConsoleArtwork';
 import { EnergyFlowPanel } from './EnergyFlowPanel';
+import { EnergyOriginPanel } from './EnergyOriginPanel';
 import { ENERGY_LOCATION_PAUSED_DESCRIPTION, ENERGY_SHARED_PAUSED_DESCRIPTION, coordinatedEnergyController, energyFlowForSnapshot } from '../../../packages/home-scene/src/energyFlowPresentation';
 import type { SimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
 import { Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -20,7 +21,7 @@ import { theme } from '../../theme/theme';
 interface Props {
   device: DeviceDefinition; state: DeviceState; client: SimulationDeviceControls;
   disabled: boolean; compact: boolean; fontScale: number; onMore: () => void;
-  simulation?: SimulationSnapshot; canManageEnergy?: boolean; motionAllowed?: boolean;
+  simulation?: SimulationSnapshot; canViewEnergy?: boolean; canManageEnergy?: boolean; motionAllowed?: boolean;
 }
 type EnergyAction = Parameters<typeof energyActionId>[0];
 type EnergyField = 'storageMode' | 'reservePercent' | 'generatorMode';
@@ -68,8 +69,8 @@ function EnergyChoices({ label, options, selected, disabled, largeText, onChoose
 }
 
 /** A selected-device energy console preserves the existing guarded, persisted simulation command paths. */
-export function EnergyController({ device, state, client, disabled, compact, fontScale, onMore, simulation, canManageEnergy = false, motionAllowed = true }: Props) {
-  const [panel, setPanel] = useState<'console' | 'flow'>('console');
+export function EnergyController({ device, state, client, disabled, compact, fontScale, onMore, simulation, canViewEnergy = false, canManageEnergy = false, motionAllowed = true }: Props) {
+  const [panel, setPanel] = useState<'console' | 'flow' | 'sources'>('console');
   const flow = ENERGY_SOURCE_IDS.some((id) => id === device.id) ? energyFlowForSnapshot(simulation) : null;
   const runtime = simulation?.energy;
   const sharedPaused = Boolean(simulation?.energyMode && simulation.energyMode !== 'local');
@@ -91,21 +92,23 @@ export function EnergyController({ device, state, client, disabled, compact, fon
   return <ScrollView testID="energy-controller-scroll" style={styles.viewport} contentContainerStyle={styles.scrollContent}
     bounces={false} overScrollMode="never" nestedScrollEnabled showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
     <LinearGradient testID="energy-tactile-controller" colors={energyControllerMaterials.edge} style={[styles.shell, compact && styles.shellCompact]}>
-      <LinearGradient colors={energyControllerMaterials.body} style={[styles.body, compact && styles.bodyCompact, hasPowerFlow && panel === 'flow' && styles.bodyFlow]}>
+      <LinearGradient colors={energyControllerMaterials.body} style={[styles.body, compact && styles.bodyCompact, hasPowerFlow && panel !== 'console' && styles.bodyFlow]}>
         <View style={[styles.row, styles.header]}>
           {energy.kind === 'battery'
             ? <EnergyKey label={energy.on ? 'Disable battery preview' : 'Enable battery preview'} icon="power"
               active={energy.on} disabled={disabled} onPress={() => { if (!disabled) client.toggle(device.id); }} style={styles.keyCircle} />
-            : <View style={styles.emblem} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            : hasPowerFlow ? null : <View style={styles.emblem} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <Ionicons accessible={false} name="flash-outline" size={22} color={theme.colors.accentText} />
             </View>}
           <View style={styles.identity}><Text style={styles.brand}>VANTAHOME</Text>{hasPowerFlow ? <View accessibilityRole="radiogroup" accessibilityLabel="Energy console view" style={[styles.choices, styles.headerChoices]}>
             <EnergyKey label="Console" text="Console" choice active={panel === 'console'} onPress={() => setPanel('console')} style={styles.keyWide} />
             <EnergyKey label="Power flow" text="Power flow" choice active={panel === 'flow'} onPress={() => setPanel('flow')} style={styles.keyWide} />
+            <EnergyKey label="Sources" text="Sources" choice active={panel === 'sources'} onPress={() => setPanel('sources')} style={styles.keyWide} />
           </View> : <Text style={styles.title}>{TITLES[energy.kind]}</Text>}</View>
           <EnergyKey label="More energy controls" icon="ellipsis-horizontal" onPress={onMore} style={styles.keyCircle} />
         </View>
-        {energy.kind === 'energy' && device.id === 'utility-energy' && panel === 'flow' ? <EnergyFlowPanel flow={flow} runtime={runtime} gridAvailable={energy.gridAvailable} sharedPaused={sharedPaused} pauseReason={pauseReason}
+        {hasPowerFlow && panel === 'sources' ? <EnergyOriginPanel runtime={canViewEnergy ? runtime : null} canView={canViewEnergy} paused={sharedPaused} pauseReason={pauseReason} compact={compact} />
+          : energy.kind === 'energy' && device.id === 'utility-energy' && panel === 'flow' ? <EnergyFlowPanel flow={flow} runtime={runtime} gridAvailable={energy.gridAvailable} sharedPaused={sharedPaused} pauseReason={pauseReason}
           compact={compact} motionAllowed={motionAllowed && !simulation?.motionDisabled}
           canManage={!disabled && canManageEnergy && Boolean(client.setEnergyEnabled)} onEnabledChange={(enabled) => client.setEnergyEnabled?.(enabled)} /> : <>
         <EnergyConsoleArtwork energy={energy} compact={compact} />
@@ -122,7 +125,7 @@ export function EnergyController({ device, state, client, disabled, compact, fon
         </>}
         {energy.primaryActionLabel && (energy.kind !== 'energy' || (!flow && panel === 'console')) && <EnergyKey label={energy.primaryActionLabel} text={energy.primaryActionLabel} disabled={disabled}
           active={energy.kind === 'generator' && energy.on} onPress={() => { if (!disabled) client.toggle(device.id); }} />}
-        {energy.kind === 'energy' && device.id === 'utility-energy' && <View style={[styles.choices, largeText && styles.choicesLarge]}>
+        {energy.kind === 'energy' && device.id === 'utility-energy' && panel !== 'sources' && <View style={[styles.choices, largeText && styles.choicesLarge]}>
           <EnergyKey label="Simulate grid outage" text="Grid outage" disabled={disabled || energy.gridAvailable === false}
             onPress={() => run('outage')} style={[styles.keyWide, largeText && styles.choiceLarge]} />
           <EnergyKey label="Restore sample grid" text="Restore grid" disabled={disabled || energy.gridAvailable === true}
@@ -140,7 +143,7 @@ export function EnergyController({ device, state, client, disabled, compact, fon
             disabled={disabled} largeText={largeText} onChoose={(value) => choose('generatorMode', value)} />
           <Text style={styles.feedback}>{flow ? 'Auto follows simulated backup demand · No real generator starts.' : 'Start mode: saved preference only · No automatic start.'}</Text>
         </>}
-        {!(energy.kind === 'energy' && device.id === 'utility-energy' && panel === 'flow') && <Text style={styles.feedback}>{sharedPaused ? pauseReason : disabled ? 'View only · Controls unavailable' : flow ? 'Connected energy simulation · No live equipment' : 'Local sample · Simulation'}</Text>}
+        {!(hasPowerFlow && panel !== 'console') && <Text style={styles.feedback}>{sharedPaused ? pauseReason : disabled ? 'View only · Controls unavailable' : flow ? 'Connected energy simulation · No live equipment' : 'Local sample · Simulation'}</Text>}
       </LinearGradient>
     </LinearGradient>
   </ScrollView>;

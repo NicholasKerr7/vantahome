@@ -1,5 +1,5 @@
 import { energyAdvancedDisplayState } from '../../../packages/home-scene/src/energyFlowPresentation';
-import { canManageEnergyFlow } from '../../../packages/home-scene/src/energyAccess';
+import { canManageEnergyFlow, canViewEnergyFlow } from '../../../packages/home-scene/src/energyAccess';
 import type { SimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
 import { getFireIncident } from '../../../packages/home-scene/src/fireSafetySimulation';
 import React, { Suspense, useEffect, useState } from 'react';
@@ -159,7 +159,7 @@ export function DeviceControlsSheet({ deviceId, client, snapshot, motionAllowed,
             : sharedPaused ? 'Shared controls are paused while the latest household settings are verified.' : 'Preparing your saved controls…'}</Text></View>
             : showingBrowser ? <DeviceBrowser snapshot={snapshot} client={client} allowedDeviceIds={visibleDeviceIds} onSelect={(id) => { onSelect(id); setBrowsing(false); }} />
             : <DeviceInspector key={device.id} device={device} state={snapshot.state.deviceStates[device.id]}
-              simulation={snapshot.state} canManageEnergy={canManageEnergyFlow(snapshot.access)}
+              simulation={snapshot.state} canManageEnergy={canManageEnergyFlow(snapshot.access)} canViewEnergy={canViewEnergyFlow(snapshot.access)}
               smokeScenariosAllowed={device.kind === 'smoke' && canRunSmokeScenarios(snapshot.access, device.id)}
               client={client} disabled={!snapshot.ready || (snapshot.access !== undefined && !snapshot.access.controllableDeviceIds.includes(device.id))} compact={compact} fontScale={fontScale}
               onWatchCamera={onWatchCamera} motionAllowed={motionAllowed && !snapshot.state.motionDisabled} onBrowse={() => setBrowsing(true)} onRoutines={() => openDeviceRoutines(device.id)} />}
@@ -177,8 +177,8 @@ export function DeviceControlsSheet({ deviceId, client, snapshot, motionAllowed,
 }
 
 /** Give supported devices tactile primary controls while preserving every advanced capability. */
-function DeviceInspector({ device, state, simulation, canManageEnergy, client, disabled, smokeScenariosAllowed, compact, fontScale, motionAllowed, onBrowse, onRoutines, onWatchCamera }: {
-  device: DeviceDefinition; state: DeviceState; simulation: SimulationSnapshot; canManageEnergy: boolean; client: SimulationDeviceControls; disabled: boolean; smokeScenariosAllowed: boolean; compact: boolean; fontScale: number; motionAllowed: boolean; onBrowse: () => void; onRoutines: () => void; onWatchCamera?: (modelDeviceId: string) => void;
+function DeviceInspector({ device, state, simulation, canManageEnergy, canViewEnergy, client, disabled, smokeScenariosAllowed, compact, fontScale, motionAllowed, onBrowse, onRoutines, onWatchCamera }: {
+  device: DeviceDefinition; state: DeviceState; simulation: SimulationSnapshot; canManageEnergy: boolean; canViewEnergy: boolean; client: SimulationDeviceControls; disabled: boolean; smokeScenariosAllowed: boolean; compact: boolean; fontScale: number; motionAllowed: boolean; onBrowse: () => void; onRoutines: () => void; onWatchCamera?: (modelDeviceId: string) => void;
 }) {
   const [advancedControls, setAdvancedControls] = useState(false);
   const [group, setGroup] = useState<Group>('controls');
@@ -219,7 +219,7 @@ function DeviceInspector({ device, state, simulation, canManageEnergy, client, d
     disabled={disabled} compact={compact} fontScale={fontScale} onMore={() => setAdvancedControls(true)} />;
   if (device.kind === 'light' && !advancedControls) return <LightingController device={device} state={state} client={client}
     disabled={disabled} compact={compact} fontScale={fontScale} onMore={() => setAdvancedControls(true)} />;
-  if (isEnergyDeviceKind(device.kind) && !advancedControls) return <EnergyController device={device} state={state} client={client} simulation={simulation} canManageEnergy={canManageEnergy} motionAllowed={motionAllowed}
+  if (isEnergyDeviceKind(device.kind) && !advancedControls) return <EnergyController device={device} state={state} client={client} simulation={simulation} canManageEnergy={canManageEnergy} canViewEnergy={canViewEnergy} motionAllowed={motionAllowed}
     disabled={disabled} compact={compact} fontScale={fontScale} onMore={() => setAdvancedControls(true)} />;
   if (device.kind === 'gate' && device.id === GATE_DEVICE_ID && !advancedControls) return <GateController device={device} state={state} client={client}
     disabled={disabled} compact={compact} fontScale={fontScale} onMore={() => setAdvancedControls(true)} />;

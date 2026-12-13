@@ -8,10 +8,15 @@ now records completed generator continuity, grid recovery and source-change
 warning fixes. Original November verification below is historical; current
 verification and delivery status are in [working context](WORKING_CONTEXT.md).
 
+**December 13 source accounting:** the new **Sources** tab tracks delivered
+energy and the battery's original charging sources. See
+[energy source accounting](ENERGY_SOURCE_ACCOUNTING.md) for the prospective
+baseline, proportional battery mixture, 99% calculation and verification scope.
+
 ## Use it
 
 Open **Energy pavilion → Home energy controller → Full controls → Power flow →
-Start energy simulation**. The equipment console remains beside the Power flow
+Start energy simulation**. The equipment console and Sources history remain beside the Power flow
 view. The solar, battery and generator consoles read the same model.
 
 - Choose Day or Night through the existing time controls, or leave automatic

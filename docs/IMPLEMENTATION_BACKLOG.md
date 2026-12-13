@@ -1,9 +1,31 @@
 # VantaHome implementation backlog
 
-Maintained December 12, 2026. This is the current delivery queue, not a claim that
+Maintained December 13, 2026. This is the current delivery queue, not a claim that
 every undiscovered defect has been found. Start with [working context](WORKING_CONTEXT.md)
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
+
+## Energy source accounting — December 13 implemented, phone acceptance pending
+
+- Local simulation records direct source delivery, battery charging origins and
+  proportional discharge; **Sources** exposes supplied/stored/accounting views.
+  Opening charge is unknown and old totals are not retroactively credited.
+  Saved history, migration, malformed-cache handling, host authority, read-only
+  inspection and restricted access are covered by focused tests.
+- The current share tracks supplied energy only. Unserved demand stays visible;
+  grid imports and battery delivery are distinct. Losses remain unmodeled and
+  this is not evidence that 99% of an actual year will be solar-powered.
+- Browser scene rebuilt; no signed iPhone update installed. **Next acceptance:**
+  install a new build, open Home energy controller → Sources, compare Home/Devices,
+  check pause/resume and cold reopen. Physical iPad acceptance remains deferred.
+- **Future modeling (P2, required for annual claims):** chronological local
+  irradiance/weather, representative load profiles, measured/specified storage
+  and conversion losses, seasonal coverage and reliability accounting. This is
+  a modeling gap, not a demonstrated defect in current source bookkeeping.
+- **Existing shared authority gap (P1):** no new local clock or household ticking
+  was enabled; shared energy remains paused until a canonical energy owner and
+  persistence/tick policy are implemented. Real source telemetry stays deferred.
+  [Method, implementation and limits](ENERGY_SOURCE_ACCOUNTING.md).
 
 ## Energy source continuity — December 12 repairs complete, physical acceptance pending
 
