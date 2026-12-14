@@ -18,7 +18,14 @@ inspection itself changes no setting.
   outdoor/services demand. These are illustrative routes, not surveyed wiring.
 - Moving packets and soft strip spill follow actual simulated allocation. Room
   readings retain stable room order and show small loads in watts; waiting demand
-  is explicit. Horizontal touch/keyboard scrolling reveals the room list.
+  is explicit. The room strip automatically glides at 18px/second, pauses for
+  1.8 seconds at each end and reverses without a reset jump. Native horizontal
+  touch/keyboard scrolling remains available. Hover, keyboard focus and touch
+  suspend playback; manual movement gets a five-second quiet interval. A 44px
+  pause/resume control retains the choice while this readout stays mounted.
+  App/system reduced motion, host suspension, backgrounding, hidden strips and
+  fitting content stop animation work. One accessible list remains; no duplicated
+  room nodes, device writes or new energy clock are introduced.
 - Tall phones place the readout in spare space above the model. Smaller phones
   retain the total and room strip, with full source details one tap away. Very
   short views keep a compact inspection entry. No ordinary vertical page scroll.

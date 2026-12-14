@@ -51,6 +51,19 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Pavilion room-strip automatic scrolling — December 13
+
+- The room energy-use strip glides back and forth with end pauses, manual
+  touch/keyboard scrolling and an explicit 44px pause/resume control. Hover and
+  gestures yield immediately; reduced motion, hidden/fitting content, background
+  and host suspension stop its frame work. Energy readings/commands are unchanged.
+- 25 focused tests, root/scene TypeScript, offline build and eight packaging checks
+  pass. Six packaged browser sizes verify automatic movement, manual pause/resume,
+  hover, reduced-motion keyboard scrolling, shared-mode removal, 44px controls and
+  no page overflow. Evidence: `work/pavilion-room-scroll-*`.
+- Full browser app `http://127.0.0.1:5188/` serves **32,465,543 bytes**, SHA-256
+  `a93421a5b501a58b20681e188faf81a4d2fb5d540f19cc04e5c48dce9d200659`. No iPhone build/install in this change.
+
 ## Energy source tracking — December 13 / browser built, phone pending
 
 - Added **Home energy controller → Full controls → Sources** with Home supply,

@@ -54,6 +54,7 @@ describe('pavilion energy readout', () => {
 
   it('opens the matching controller for inspection without mutating the flow', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
     const container = document.createElement('div');
     const root = createRoot(container);
     const flow = fixture();

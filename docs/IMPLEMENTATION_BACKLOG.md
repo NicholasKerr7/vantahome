@@ -53,6 +53,10 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Reference pavilion and realistic property materials — scene built
 
+- December 13: automatic room-energy strip added with manual takeover, explicit
+  pause/resume and reduced-motion/lifecycle handling. Browser scene rebuilt;
+  physical iPhone motion/gesture acceptance remains part of the next install.
+
 - December 11 refinement completes the organized equipment wall, separate output
   riser, aligned source ports, channel trim and smaller immersive markers with
   full touch targets. Browser checks include stored state, restricted views and

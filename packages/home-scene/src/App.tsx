@@ -218,7 +218,7 @@ function HomeViewport({ environment, reducedMotion, onFullControls, onRooms, she
       </SceneErrorBoundary>
     </div>
     {pavilionVisible && ready && !sceneFailed && !orientationPaused && !covered && !quickDeviceId && !sheetDeviceId
-      ? <PavilionEnergyDisplay flow={pavilionFlow} unavailableReason={pavilionUnavailableReason} onInspect={openFullControls} /> : null}
+      ? <PavilionEnergyDisplay flow={pavilionFlow} unavailableReason={pavilionUnavailableReason} onInspect={openFullControls} reducedMotion={reducedMotion} /> : null}
     {!preview && !orientationPaused && quickDeviceId ? <QuickDeviceControls deviceId={quickDeviceId} onClose={closeQuickControls} onFullControls={openFullControls} /> : null}
     <ScenePreviewToolbar />
     <div className="viewport-bottom" inert={Boolean(preview)}>

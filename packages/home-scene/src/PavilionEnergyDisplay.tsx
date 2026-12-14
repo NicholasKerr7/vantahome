@@ -1,5 +1,5 @@
 import { ArrowDownLeft, ArrowUpRight, BatteryCharging, ChevronRight, Sun, UtilityPole, Zap } from 'lucide-react';
-import { getRoom } from './data';
+import { PavilionEnergyRooms } from './PavilionEnergyRooms';
 import type { PavilionEnergyFlow } from './scene/pavilionEnergyFlow';
 import './pavilion-energy.css';
 
@@ -14,6 +14,7 @@ interface Props {
   flow: PavilionEnergyFlow | null;
   unavailableReason: string;
   onInspect: (id: string) => void;
+  reducedMotion?: boolean;
 }
 
 /** Preserve small sensor and lighting loads instead of rounding them to zero kilowatts. */
@@ -23,7 +24,7 @@ export function formatPavilionPower(kw: number | undefined): string {
 }
 
 /** Read the same allocations as the physical cable display without changing device state. */
-export function PavilionEnergyDisplay({ flow, unavailableReason, onInspect }: Props) {
+export function PavilionEnergyDisplay({ flow, unavailableReason, onInspect, reducedMotion = false }: Props) {
   const rooms = flow?.rooms.filter((room) => room.requestedKw > 0) ?? [];
   return <div className="pavilion-energy-region"><section className="pavilion-energy-display" aria-label="Energy pavilion simulated power routing" data-flow-state={flow ? 'active' : 'paused'}>
     <div className="pavilion-energy-heading">
@@ -46,12 +47,7 @@ export function PavilionEnergyDisplay({ flow, unavailableReason, onInspect }: Pr
           </button>;
         })}
       </div>
-      <div className="pavilion-energy-destinations" tabIndex={0} role="region" aria-label="Room energy use. Scroll horizontally for every room.">
-        {rooms.length ? rooms.map((room) => <span className="pavilion-energy-destination" key={room.roomId}>
-          <span>{getRoom(room.roomId).name}</span><strong>{formatPavilionPower(room.kw)}</strong>
-          {room.waitingCount > 0 && <small>{room.waitingCount} waiting</small>}
-        </span>) : <span className="pavilion-energy-idle">No active household demand</span>}
-      </div>
+      <PavilionEnergyRooms rooms={rooms} reducedMotion={reducedMotion} formatPower={formatPavilionPower} />
       {flow.unservedKw > 0.000001 && <p className="pavilion-energy-waiting">{formatPavilionPower(flow.unservedKw)} of requested demand is waiting for supply.</p>}
     </> : <p className="pavilion-energy-unavailable">{unavailableReason}</p>}
   </section></div>;
