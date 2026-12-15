@@ -1,7 +1,8 @@
 import { showsPavilionMarker, usePavilionPresentation } from '../PavilionInspection';
 import { isPavilionDevice, presentPavilionDevice } from './pavilionLayout';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
-import { memo, useMemo, useRef, type RefObject } from 'react';
+import { createEntryFinish, disposeHouseDetail, keepEntryPart } from './houseExterior';
+import { memo, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { Group, MathUtils } from 'three';
@@ -177,6 +178,8 @@ function MovingAssembly({
   const rotor = useRef<Group>(null);
   const cover = useRef<Group>(null);
   const door = useRef<Group>(null);
+  const entryFinish = useMemo(() => device.id === 'entry-door' ? createEntryFinish() : undefined, [device.id]);
+  useEffect(() => () => disposeHouseDetail(entryFinish), [entryFinish]);
   const window = useRef<Group>(null);
   const robot = useRef<Group>(null);
   const slats = useRef<Group>(null);
@@ -199,9 +202,9 @@ function MovingAssembly({
           'robot',
           'slat',
           'blindBottom',
-        ].map((role) => [role, parts.filter((part) => part.role === role)]),
+        ].map((role) => [role, parts.filter((part) => part.role === role && (!entryFinish || keepEntryPart(part)))]),
       ),
-    [parts],
+    [parts, entryFinish],
   );
   const light = device.kind === 'light' ? readLabLightState(device, state) : undefined;
   const gasTone = gasStatusTone(device.kind, state);
@@ -286,6 +289,7 @@ function MovingAssembly({
         {groups.rotor.map((part) => partMesh(part, pivot))}
       </group>
       <group ref={door}>
+        {entryFinish && <primitive object={entryFinish} />}
         {groups.door.map((part) => partMesh(part, [0, 0, 0]))}
       </group>
       <group ref={window} position={[0, device.dimensions[1], 0]}>

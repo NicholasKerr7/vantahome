@@ -8,6 +8,9 @@ interface SurfaceFinish {
 }
 
 const finishes: Readonly<Record<string, SurfaceFinish>> = {
+  'House limestone': { roughness: 0.68, reflection: 0.72, grain: 0.09, profile: 'stone' },
+  'House cedar': { roughness: 0.48, reflection: 0.8, grain: 0.19, profile: 'wood' },
+  'House metal': { roughness: 0.34, reflection: 0.94, grain: 0.024, profile: 'metal' },
   'Pavilion metal': { roughness: 0.27, reflection: 1.0, grain: 0.01, profile: 'metal' },
   Furniture_linen: { roughness: 0.92, reflection: 0.4, grain: 0.04, profile: 'fabric' },
   'Luxury device linen': { roughness: 0.92, reflection: 0.4, grain: 0.04, profile: 'fabric' },

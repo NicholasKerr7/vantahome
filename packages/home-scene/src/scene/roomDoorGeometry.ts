@@ -40,6 +40,15 @@ export function createRoomDoorParts(doors: readonly RoomDoor[], cutaway = false)
         add('edge', [center, height / 2, 0], [width, height, 0.044], hinge, fold, width);
         for (const side of [-1, 1]) {
           add('face', [center, height / 2, side * 0.024], [width - 0.045, height - 0.07, 0.006], hinge, fold, width);
+          // Recessed bronze seams move with each exterior leaf and reuse the existing frame batch.
+          if (!cutaway && door.security === 'exterior') {
+            for (const fraction of [0.24, 0.48, 0.72]) {
+              add('frame', [direction * width * fraction, height / 2, side * 0.029],
+                [0.012, height - 0.07, 0.005], hinge, fold, width);
+            }
+            add('metal', [direction * width * 0.18, height / 2, side * 0.03],
+              [0.014, height - 0.11, 0.006], hinge, fold, width);
+          }
           if (!cutaway && (door.layout !== 'bifold' || fold)) {
             const handle = direction * (width - 0.075);
             add('metal', [handle, door.height / 2 - 0.04, side * 0.04], [0.032, 0.12, 0.025], hinge, fold, width);

@@ -1,6 +1,8 @@
 import { usePavilionInspection } from '../PavilionInspection';
-import { FULL_SCENE_ACCESS, canExploreInteriorLayout } from '../sceneAccess';
-import { getRoom } from '../data';
+import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
+import { createHouseExterior, disposeHouseDetail, HOUSE_DETAIL, updateHouseExterior } from './houseExterior';
+import { readLabLightState } from '../lightAppearance';
+import { getDevice, getRoom } from '../data';
 import { disposeRoomGeometry, isolateRoomGeometry, prepareExteriorOverview, disposeExteriorOverview } from './roomPrivacy';
 import { requiresRoomIsolation, scopeSceneDeviceStates } from './scenePresentationAccess';
 import { getModelUrl } from '../embeddedHost';
@@ -64,6 +66,7 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
         node.receiveShadow = true;
       }
     });
+    if (model === 'exterior' && !privateRoomId) copy.add(createHouseExterior(copy));
     return copy;
   }, [scene, model, exteriorOnly, privateRoomId]);
   useSceneFrameReady(preparedScene, onReady);
@@ -73,7 +76,20 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
     return () => finish.dispose();
   }, [preparedScene]);
 
+  useLayoutEffect(() => {
+    const exterior = preparedScene.getObjectByName(HOUSE_DETAIL);
+    if (!exterior) return;
+    const path = getDevice('grounds-light');
+    updateHouseExterior(exterior, {
+      arrival: path && canViewSceneDevice(access, path.id)
+        ? readLabLightState(path, readDevice(deviceStates, path.id)) : undefined,
+      showEntryDevice: !exteriorOnly && canViewSceneDevice(access, 'entry-door'),
+      showWindowDevice: !exteriorOnly && canViewSceneDevice(access, 'kitchen-window'),
+    });
+  }, [access, deviceStates, exteriorOnly, preparedScene]);
+
   useEffect(() => () => {
+    disposeHouseDetail(preparedScene.getObjectByName(HOUSE_DETAIL));
     if (privateRoomId) disposeRoomGeometry(preparedScene);
     if (exteriorOnly) disposeExteriorOverview(preparedScene);
   }, [preparedScene, privateRoomId, exteriorOnly]);

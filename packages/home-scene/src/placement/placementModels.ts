@@ -5,6 +5,8 @@ import {
   createPavilionArchitecture, createPavilionDoors, createPavilionRoof, createPavilionShutter, disposePavilionArchitecture,
 } from '../scene/pavilionArchitecture';
 import { PAVILION_EQUIPMENT, PAVILION_SITE, PAVILION_ROTATION } from '../scene/pavilionLayout';
+import { createHouseExterior, HOUSE_DETAIL, disposeHouseDetail } from '../scene/houseExterior';
+import { removeOldHouseShrubs, disposeOldHouseShrubs } from '../scene/housePlanting';
 import { disposePavilionReplacement, replaceBakedPavilion } from '../scene/pavilionReplacement';
 import { disposeRoomGeometry, isolateRoomGeometry } from '../scene/roomPrivacy';
 
@@ -30,10 +32,12 @@ export function preparePlacementModel(scenes: readonly Object3D[], room: RoomDef
   const model = new Group();
   const landscape = scenes[0]!.clone(true);
   replaceBakedPavilion(landscape);
+  removeOldHouseShrubs(landscape);
   const house = scenes[1]!.clone(true);
   house.userData = { ...house.userData, placementKeepOut: true };
   const oldSite = house.getObjectByName(siteLayout.runtime.replaceExistingGroup);
   if (oldSite) oldSite.visible = false;
+  house.add(createHouseExterior(house));
   model.add(landscape, house, createPlacementPavilion());
   model.traverse((node) => {
     // Three's raycaster can still hit invisible geometry, including the previous roof and site.
@@ -47,6 +51,8 @@ export function preparePlacementModel(scenes: readonly Object3D[], room: RoomDef
 export function disposePlacementModel(model: Object3D): void {
   const pavilion = model.children.find((child) => child.name === PREVIEW_PAVILION);
   if (!pavilion) return disposeRoomGeometry(model);
+  disposeHouseDetail(model.getObjectByName(HOUSE_DETAIL));
+  disposeOldHouseShrubs(model);
   disposePavilionArchitecture(pavilion);
   disposePavilionReplacement(model);
 }

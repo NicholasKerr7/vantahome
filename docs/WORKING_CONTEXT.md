@@ -51,6 +51,27 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## House exterior — December 15 / browser built, phone pending
+
+- Three.js adds the new cladding, window frames, hip tiles, terrace finishes and
+  foundation planting to a clone of the complete exterior. Keep the original
+  house footprint, floor plans and compact P06 overview scale. Outdoor placement
+  uses a closed, unlit version. Treat these finishes as a visual concept.
+- Arrival path lighting controls the facade in simulation. Dim, power off or
+  lose permission and the light washes follow. The front door and kitchen sash
+  use opaque infills in the tour and when their interactive fixtures are absent.
+- The browser at `http://127.0.0.1:5188/` serves the rebuilt offline scene
+  (**32,512,687 bytes**, SHA-256
+  `433f79b7e6d2d3cb3904649d708264e4efb21584a67f8a835d1b8990626e45ca`).
+  2,172 scene tests in 177 files, both TypeScript checks, eight packaging
+  checks and the secret scan passed. Browser checks covered three packaged
+  layouts, door and window movement, path dimming, access changes, returning
+  from a floor plan, the tour and day/night views. See `work/facade-*.log`
+  and `work/house-finished.log`. No physical installation.
+- In the same desktop overview capture, the new exterior took 634 draws and
+  694,100 triangles including shadows, up from 612 and 651,306. Check on a
+  physical phone before treating that increase as performance-neutral.
+
 ## P06 pavilion in 3D Home — December 15 / browser built, phone pending
 
 - The [immersive pavilion](ENERGY_PAVILION_FLOW.md) follows the P06 single-roof
@@ -60,8 +81,7 @@ defects from ideas or untested risks.
 - The property view, tour and placement preview show a compact pavilion at
   72% scale. Keep the interactive inspection, paths and P06 drawings at full
   scale. The overview cannot be used to measure physical clearances.
-- `npm run build:home-scene` and the full browser app at `http://127.0.0.1:5188/`
-  serve matching offline scenes, **32,488,195 bytes**, SHA-256
+- The earlier pavilion build matched the browser at **32,488,195 bytes**, SHA-256
   `75162dba47d4d94e60b82f76c5e24bb18edf96aaf9bdc08c40f258395369d6ad`.
 - 2,163 scene tests in 173 files, host and scene TypeScript and eight packaging
   tests passed. Five views at nine sizes, three packaged browser profiles,

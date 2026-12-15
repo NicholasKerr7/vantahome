@@ -5,6 +5,19 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## House exterior — next signed iPhone acceptance
+
+- Compare the updated roof and verandas from Landscape, Gate view and the
+  idle tour. Open and close the front door and kitchen awning. Verify the
+  entrance sconces and tread dim with Arrival path lighting, including off.
+  Keep exterior-only sharing opaque with no unassigned fixture state.
+- On a physical phone compare orbit, zoom, memory and heat with the previous
+  build during repeated floor changes and tour entry. The browser draw count
+  rose by 22 on the reference overview. No phone measurements yet.
+- Future property pass, subject to design direction, could extend the house
+  palette to the gate, driveway, boundary and garden. Keep these separate
+  from the completed house and pavilion work.
+
 ## P06 pavilion — next signed iPhone acceptance
 
 - In local simulation, check Energy pavilion → Immersive on a phone. Switch

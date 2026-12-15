@@ -16,6 +16,7 @@ import { prepareCinematicMaterials } from './cinematicMaterials';
 import { presentationGateLevel } from './cinematicPresentation';
 import type { CinematicTourFrame } from './cinematicTour';
 import { RoadMarkings } from './RoadMarkings';
+import { removeOldHouseShrubs, disposeOldHouseShrubs } from './housePlanting';
 import { replaceBakedPavilion, disposePavilionReplacement } from './pavilionReplacement';
 import { advanceGateMotion } from './gateMotion';
 
@@ -43,9 +44,13 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
   const preparedSite = useMemo(() => {
     const copy = prepareLandscapeModel(site);
     replaceBakedPavilion(copy);
+    removeOldHouseShrubs(copy);
     return copy;
   }, [site]);
-  useEffect(() => () => disposePavilionReplacement(preparedSite), [preparedSite]);
+  useEffect(() => () => {
+    disposeOldHouseShrubs(preparedSite);
+    disposePavilionReplacement(preparedSite);
+  }, [preparedSite]);
   const preparedLeaf = useMemo(() => prepareLandscapeModel(leaf), [leaf]);
   useLayoutEffect(() => {
     const siteFinish = prepareCinematicMaterials(preparedSite);
