@@ -1,6 +1,7 @@
 import { usePavilionInspection } from '../PavilionInspection';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
 import { createHouseExterior, disposeHouseDetail, HOUSE_DETAIL, updateHouseExterior } from './houseExterior';
+import { disposeInteriors, fitInteriors, lightInteriors } from './interiorRooms';
 import { readLabLightState } from '../lightAppearance';
 import { getDevice, getRoom } from '../data';
 import { disposeRoomGeometry, isolateRoomGeometry, prepareExteriorOverview, disposeExteriorOverview } from './roomPrivacy';
@@ -53,6 +54,7 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   const washer = readDevice(deviceStates, 'laundry-washer');
   const privateRoomId = requiresRoomIsolation(access, view) ? roomId : '';
   const exteriorOnly = view === 'exterior' && (cinematic || !canExploreInteriorLayout(access));
+  const furnished = view === 'ground' || (view === 'immersive' && !getRoom(roomId).outdoor && getRoom(roomId).floor === 'ground');
   const preparedScene = useMemo(() => {
     const copy = privateRoomId ? isolateRoomGeometry(scene, getRoom(privateRoomId))
       : exteriorOnly ? prepareExteriorOverview(scene) : scene.clone(true);
@@ -67,8 +69,9 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
       }
     });
     if (model === 'exterior' && !privateRoomId) copy.add(createHouseExterior(copy));
+    if (furnished) fitInteriors(copy, model === 'ground', privateRoomId);
     return copy;
-  }, [scene, model, exteriorOnly, privateRoomId]);
+  }, [scene, model, exteriorOnly, privateRoomId, furnished]);
   useSceneFrameReady(preparedScene, onReady);
 
   useLayoutEffect(() => {
@@ -77,6 +80,7 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   }, [preparedScene]);
 
   useLayoutEffect(() => {
+    lightInteriors(preparedScene, access, deviceStates);
     const exterior = preparedScene.getObjectByName(HOUSE_DETAIL);
     if (!exterior) return;
     const path = getDevice('grounds-light');
@@ -89,6 +93,7 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   }, [access, deviceStates, exteriorOnly, preparedScene]);
 
   useEffect(() => () => {
+    disposeInteriors(preparedScene);
     disposeHouseDetail(preparedScene.getObjectByName(HOUSE_DETAIL));
     if (privateRoomId) disposeRoomGeometry(preparedScene);
     if (exteriorOnly) disposeExteriorOverview(preparedScene);

@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
 import type { RoomDefinition } from '../data';
+import { interiorBounds } from './interiorBounds';
 
 /** Extract complete indoor triangles, since exported meshes batch furniture from many rooms by material. */
 export function isolateRoomGeometry(scene: Object3D, room: RoomDefinition): Object3D {
@@ -8,14 +9,17 @@ export function isolateRoomGeometry(scene: Object3D, room: RoomDefinition): Obje
   const bounds = room.outdoor ? undefined : room.bounds;
   copy.traverse((node) => {
     if (!(node instanceof Mesh)) return;
-    if (!bounds) { node.visible = false; return; }
+    if (!bounds) { node.visible = false; node.layers.disableAll(); return; }
     const original = node.geometry as BufferGeometry;
     const positions = original.getAttribute('position');
-    if (!positions) { node.visible = false; return; }
+    if (!positions) { node.visible = false; node.layers.disableAll(); return; }
     const point = new Vector3();
     const inside = new Uint8Array(positions.count);
     for (let index = 0; index < positions.count; index += 1) {
       point.fromBufferAttribute(positions, index).applyMatrix4(node.matrixWorld);
+      // The kitchen and dining area form an L. The other two corners belong to neighbouring rooms.
+      if (room.id === 'kitchen' && (point.z < interiorBounds.dining[2]
+        ? point.x < interiorBounds.kitchen[0] : point.x > interiorBounds.dining[1])) continue;
       inside[index] = Number(point.x >= bounds[0] && point.x <= bounds[1]
         && point.z >= bounds[2] && point.z <= bounds[3] && point.y >= -0.3 && point.y <= 3);
     }
@@ -34,7 +38,7 @@ export function isolateRoomGeometry(scene: Object3D, room: RoomDefinition): Obje
       }
       if (retained.length > start) geometry.addGroup(start, retained.length - start, group.materialIndex ?? 0);
     }
-    if (!retained.length) { node.visible = false; geometry.dispose(); return; }
+    if (!retained.length) { node.visible = false; node.layers.disableAll(); geometry.dispose(); return; }
     const vertexIds = [...new Set(retained)];
     const remap = new Map(vertexIds.map((id, index) => [id, index]));
     for (const [name, attribute] of Object.entries(original.attributes)) {

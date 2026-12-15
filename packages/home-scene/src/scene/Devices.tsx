@@ -1,3 +1,4 @@
+import { useInteriorView } from '../InteriorInspection';
 import { showsPavilionMarker, usePavilionPresentation } from '../PavilionInspection';
 import { isPavilionDevice, presentPavilionDevice } from './pavilionLayout';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
@@ -390,6 +391,7 @@ export function Devices({
 }: DeviceProps) {
   const canAnimate = usePageMotion(reducedMotion);
   const { inspection, pose } = usePavilionPresentation();
+  const { markers } = useInteriorView();
   /** Keep a real shutter visible behind its controls while preserving its current position. */
   function inspectDevice(id: string) {
     if (id === 'utility-shutter') inspection?.showExterior();
@@ -427,7 +429,7 @@ export function Devices({
         const state = readDevice(deviceStates, device.id);
         const hotspot = hotspotPresentation(device, state);
         const showHotspot =
-          !interactionDisabled && device.roomId === roomId && device.id !== 'entry-gate' && showsPavilionMarker(inspection, device.id);
+          markers && !interactionDisabled && device.roomId === roomId && device.id !== 'entry-gate' && showsPavilionMarker(inspection, device.id);
         return (
           <group key={device.id} position={[0, elevation, 0]}>
             {!isPavilionDevice(device.id) && <Fixture

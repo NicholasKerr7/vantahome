@@ -51,6 +51,23 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Seaview living room, kitchen and dining — December 15 / browser built, phone pending
+
+- The Three.js ground plan, immersive rooms and device placement editor share
+  the fitted furniture in `scene/interiorRooms.ts`. Preserve the L-shaped
+  kitchen footprint and the adjacent bedroom. The living speaker and hotspot
+  now sit on the reeded panel beside the bedroom door. No device IDs changed.
+- Kitchen and Dining are two viewpoints in the same authorized room. The eye
+  hides markers locally. Viewpoints reset on room exit. Accent lighting follows
+  the three existing authorized circuits. The placement editor stays unlit.
+- The preview at `http://127.0.0.1:5188/` served the **32,568,621-byte** bundle
+  with SHA-256 `41af2276f1d34642af5c94c39d99bbb565cffc37ab53867c92544e9b345850da`.
+  Host and scene TypeScript, 2,192 scene tests and eight packaging tests passed.
+  The packaged browser checks covered marker and viewpoint changes on three
+  phone sizes and two tablet orientations, plus five quick controls and keyboard
+  navigation. See `work/interior-native2.log`, `work/interior-controls-retry.log`
+  and `work/interior-final-tests.log`. Physical phone performance is unmeasured.
+
 ## Seaview grounds — December 15 / browser built, phone pending
 
 - The main scene and outdoor placement share the same inlaid drive, limestone

@@ -52,7 +52,7 @@ const finishes: Readonly<Record<string, SurfaceFinish>> = {
 
 // Dominant-plane projection keeps grain readable on horizontal and upright faces
 // without UV changes. Every frequency fades before it can shimmer at a distance.
-const surfaceFunctions = `
+export const surfaceFunctions = `
   varying vec3 cinematicSurfacePosition;
   vec2 cinematicSurfacePoint(vec3 position) {
     vec3 face = abs(cross(dFdx(position), dFdy(position)));

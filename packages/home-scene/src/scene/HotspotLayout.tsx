@@ -1,3 +1,4 @@
+import { useInteriorView } from '../InteriorInspection';
 import { arrangePavilionMarkers } from './pavilionViews';
 import { showsPavilionMarker, usePavilionPresentation } from '../PavilionInspection';
 import { presentPavilionDevice } from './pavilionLayout';
@@ -30,10 +31,12 @@ export function HotspotLayout({
   children,
 }: Pick<HouseSceneProps, 'roomId' | 'view' | 'access'> & { children: ReactNode }) {
   const { inspection, pose } = usePavilionPresentation();
+  const { markers } = useInteriorView();
   const positions = useRef<ScreenPositions>({});
   const previousProjection = useRef('');
   const { camera, size } = useThree();
   const anchors = useMemo(() => {
+    if (!markers) return [];
     const full = view === 'immersive' || view === 'exterior';
     const elevation = full && getRoom(roomId).floor === 'upper' ? UPPER_ELEVATION : 0;
     return DEVICES.filter((device) =>
@@ -42,7 +45,7 @@ export function HotspotLayout({
       const { id, hotspot: [x, y, z] } = presentPavilionDevice(definition, pose);
       return { id, world: new Vector3(x, y + elevation, z) };
     });
-  }, [roomId, view, access, inspection, pose]);
+  }, [roomId, view, access, inspection, pose, markers]);
   useFrame(() => {
     if (document.hidden) return;
     const projected = projectHotspotAnchors(anchors, camera, size);

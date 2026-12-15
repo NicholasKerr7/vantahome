@@ -5,6 +5,15 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Seaview interiors — next signed iPhone acceptance
+
+- Open Living room, then Kitchen & dining in Immersive. Check the portrait
+  camera, hide and restore markers, switch to Dining and return to Kitchen.
+  Verify the speaker and both pendants respond at their new visual positions.
+  Compare the ground plan with device placement and try the entry, terrace
+  and bedroom doors. Check returning from the idle tour and repeated room
+  switches for heat or memory pressure. Keep physical iPad testing deferred.
+
 ## House exterior and grounds — next signed iPhone acceptance
 
 - Compare the updated roof and verandas from Landscape, Gate view and the

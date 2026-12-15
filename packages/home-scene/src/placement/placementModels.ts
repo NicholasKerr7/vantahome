@@ -6,6 +6,7 @@ import {
 } from '../scene/pavilionArchitecture';
 import { PAVILION_EQUIPMENT, PAVILION_SITE, PAVILION_ROTATION } from '../scene/pavilionLayout';
 import { createHouseExterior, HOUSE_DETAIL, disposeHouseDetail } from '../scene/houseExterior';
+import { disposeInteriors, fitInteriors } from '../scene/interiorRooms';
 import { fitEstateGrounds, GROUNDS_DETAIL } from '../scene/estateGrounds';
 import { disposePavilionReplacement, replaceBakedPavilion } from '../scene/pavilionReplacement';
 import { disposeRoomGeometry, isolateRoomGeometry } from '../scene/roomPrivacy';
@@ -28,7 +29,11 @@ function createPlacementPavilion(): Group {
 
 /** Build a furnished room or complete grounds context without mutating shared GLTF geometry or materials. */
 export function preparePlacementModel(scenes: readonly Object3D[], room: RoomDefinition): Object3D {
-  if (!room.outdoor) return isolateRoomGeometry(scenes[0]!, room);
+  if (!room.outdoor) {
+    const isolated = isolateRoomGeometry(scenes[0]!, room);
+    fitInteriors(isolated, true, room.id);
+    return isolated;
+  }
   const model = new Group();
   const landscape = scenes[0]!.clone(true);
   replaceBakedPavilion(landscape);
@@ -50,7 +55,10 @@ export function preparePlacementModel(scenes: readonly Object3D[], room: RoomDef
 /** Release the editor's own procedural parts and extracted surfaces while retaining the shared GLTFs. */
 export function disposePlacementModel(model: Object3D): void {
   const pavilion = model.children.find((child) => child.name === PREVIEW_PAVILION);
-  if (!pavilion) return disposeRoomGeometry(model);
+  if (!pavilion) {
+    disposeInteriors(model);
+    return disposeRoomGeometry(model);
+  }
   disposeHouseDetail(model.getObjectByName(HOUSE_DETAIL));
   disposeHouseDetail(model.getObjectByName(GROUNDS_DETAIL));
   disposePavilionArchitecture(pavilion);
