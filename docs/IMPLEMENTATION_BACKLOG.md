@@ -7,14 +7,15 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Pavilion siting — P1 before physical design or procurement
 
-- Verify the [private P05 covered option](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p05)
+- Verify the [private P06 single-roof option](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p06)
   against a survey, including roof and slab setbacks, service access, the
   assumed house and tank positions, drainage field and buried services.
 - Require written manufacturer acceptance for the selected standby set under
-  the proposed canopy. Review the fixed screen, air restriction, cooling,
-  exhaust dispersion, adjacent openings, neighbours and maintenance access.
-  Check structural anchorage and rainwater disposal. Revisit P04 or revise
-  the bay if the selected model cannot run here. Retire the old narrow bay.
+  the shared roof. Review the fixed side fins, cooling, exhaust dispersion,
+  openings, neighbours and maintenance access. If incompatible, revise the
+  bay or revisit the uncovered P04 option.
+- Confirm solar module sizes, roof-edge offsets, fire access, wind uplift,
+  drainage, support and exhaust exposure before fixing the array layout.
 - Obtain approved terminal drawings, source and protection studies, engineering
   and utility review before installation. Keep the simulation independent.
 

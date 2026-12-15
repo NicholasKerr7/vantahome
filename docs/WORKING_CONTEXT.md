@@ -166,12 +166,13 @@ defects from ideas or untested risks.
 
 ## Energy Pavilion drawings — December 15 / private coordination issue
 
-The [P05 drawing record](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p05)
-locates the private package. A-103 shows the raised canopy, bronze side
-louvres and open front and rear. S-003 compares the model with one supplier
-example. Confirm the exact model, air paths and exhaust before selecting a
-site. The generator base, assumed house and septic positions, and field at B
-remain as in P04. The source plan, physical system and app are unchanged.
+The [P06 drawing record](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p06)
+locates the private package. A-102 and A-103 show a single solar roof over
+a level floor and a smaller standby bay. The generator retains a separate
+support, side screen and open front and rear. S-003 compares the clearances
+with one supplier example. Confirm model acceptance, air paths, exhaust and
+solar access before final design. The house, septic tank and field at B are
+still concept positions. The source plan, physical system and app are unchanged.
 
 ## Reference pavilion and property finishes — December 10 / scene built
 
