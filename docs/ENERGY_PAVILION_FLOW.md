@@ -21,8 +21,8 @@ inspection itself changes no setting.
   is explicit. The room strip automatically glides at 18px/second, pauses for
   1.8 seconds at each end and reverses without a reset jump. Native horizontal
   touch/keyboard scrolling remains available. Hover, keyboard focus and touch
-  suspend playback; manual movement gets a five-second quiet interval. A 44px
-  pause/resume control retains the choice while this readout stays mounted.
+  suspend playback. Automatic motion resumes five seconds after manual scrolling
+  settles. The readings use the full width with a hidden scrollbar and no pause button.
   App/system reduced motion, host suspension, backgrounding, hidden strips and
   fitting content stop animation work. One accessible list remains; no duplicated
   room nodes, device writes or new energy clock are introduced.

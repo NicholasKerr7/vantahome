@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { subscribeScenePresentation } from './scenePresentation';
 
 const SPEED_PX_PER_SECOND = 18;
@@ -6,8 +6,7 @@ const END_PAUSE_MS = 1800;
 const INTERACTION_PAUSE_MS = 5000;
 
 /** Move the existing overflow surface gently, yielding to native gestures and presentation lifecycle. */
-export function useAutomaticRoomScroll(track: RefObject<HTMLDivElement | null>, content: RefObject<HTMLDivElement | null>, paused: boolean, reducedMotion: boolean) {
-  const [available, setAvailable] = useState(false);
+export function useAutomaticRoomScroll(track: RefObject<HTMLDivElement | null>, content: RefObject<HTMLDivElement | null>, reducedMotion: boolean): void {
   const direction = useRef(1);
 
   useLayoutEffect(() => {
@@ -38,7 +37,6 @@ export function useAutomaticRoomScroll(track: RefObject<HTMLDivElement | null>, 
     /** Avoid layout polling: observers refresh visibility and available horizontal distance. */
     function measure(): void {
       maximum = element!.clientHeight > 0 ? Math.max(0, element!.scrollWidth - element!.clientWidth) : 0;
-      setAvailable(maximum > 1 && !reducedMotion && !media.matches);
       update();
     }
 
@@ -59,7 +57,7 @@ export function useAutomaticRoomScroll(track: RefObject<HTMLDivElement | null>, 
     /** Resume from the user's current offset only after all pause reasons have cleared. */
     function update(): void {
       stop();
-      if (paused || reducedMotion || media.matches || document.hidden || suspended || hovered || touching || keyboardFocus || maximum <= 1) return;
+      if (reducedMotion || media.matches || document.hidden || suspended || hovered || touching || keyboardFocus || maximum <= 1) return;
       const delay = resumeAt - performance.now();
       if (delay > 0) { timer = setTimeout(update, delay); return; }
       manual = false;
@@ -130,6 +128,5 @@ export function useAutomaticRoomScroll(track: RefObject<HTMLDivElement | null>, 
       media.removeEventListener('change', measure);
       document.removeEventListener('visibilitychange', visibility);
     };
-  }, [track, content, paused, reducedMotion]);
-  return available;
+  }, [track, content, reducedMotion]);
 }

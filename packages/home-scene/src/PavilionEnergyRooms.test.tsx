@@ -56,16 +56,7 @@ test('glides with an opening pause, reads each room once and reverses without a 
   advance(1000); expect(track.scrollLeft).toBe(20);
   advance(1600); expect(track.scrollLeft).toBeLessThan(20);
   expect(container.querySelectorAll('.pavilion-energy-destination')).toHaveLength(rooms.length);
-  expect(JSON.stringify(rooms)).toContain('3.35');
-});
-
-test('explicit pause stays stopped until resumed and keeps the current offset', () => {
-  const track = render(); advance(3000); const position = track.scrollLeft;
-  act(() => container.querySelector<HTMLButtonElement>('button')!.click());
-  expect(container.querySelector('button')?.getAttribute('aria-label')).toBe('Resume automatic room scrolling');
-  advance(10000); expect(track.scrollLeft).toBe(position); expect(frames.size).toBe(0);
-  act(() => container.querySelector<HTMLButtonElement>('button')!.click());
-  advance(3000); expect(track.scrollLeft).toBeGreaterThan(position);
+  expect(container.querySelector('button')).toBeNull();
 });
 
 test('touch and momentum own the scroll surface until a quiet interval has passed', () => {

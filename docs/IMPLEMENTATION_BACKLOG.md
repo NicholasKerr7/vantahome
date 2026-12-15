@@ -1,6 +1,6 @@
 # VantaHome implementation backlog
 
-Maintained December 13, 2026. This is the current delivery queue, not a claim that
+Maintained December 15, 2026. This is the current delivery queue, not a claim that
 every undiscovered defect has been found. Start with [working context](WORKING_CONTEXT.md)
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
@@ -53,9 +53,9 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Reference pavilion and realistic property materials — scene built
 
-- December 13: automatic room-energy strip added with manual takeover, explicit
-  pause/resume and reduced-motion/lifecycle handling. Browser scene rebuilt;
-  physical iPhone motion/gesture acceptance remains part of the next install.
+- December 15. The room energy strip scrolls automatically with a hidden scrollbar
+  and no pause button. Check touch gestures and reduced motion on the iPhone
+  after the next install.
 
 - December 11 refinement completes the organized equipment wall, separate output
   riser, aligned source ports, channel trim and smaller immersive markers with
