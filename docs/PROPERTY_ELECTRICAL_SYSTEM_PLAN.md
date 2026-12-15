@@ -24,26 +24,28 @@ reference. Keep those files outside the tracked app and shipped assets. Reuse th
 local research rather than rediscovering it; recheck volatile authority rules,
 equipment approvals and tariffs before procurement.
 
-## Energy Pavilion coordination drawings P01
+## Energy Pavilion coordination drawings P02
 
-The private package `VantaHome_Energy_Pavilion_P01.zip` sits beside the owner
-dossier above. Its unpacked files are in the adjacent `energy-pavilion/` folder.
-Keep the drawings, equipment locations, site extracts and preview models local.
+The revised private package `VantaHome_Energy_Pavilion_P02.zip` is beside the
+owner dossier. Its files are in the adjacent `energy-pavilion-p02/` folder.
+P02 supersedes P01 for design review. Keep both issues, source models and
+owner drawings outside the repository and shipped app.
 
-- The eight A3 sheets include an exploded view, proposed plan, elevations,
-  section, roof, site study, power single-line, control connections and register.
-  M-901 records the simulation at `4e1a6e7` separately from proposal A-101.
-- The proposal keeps the model footprint for comparison, splits wet and dry
-  services and reserves a separately approved outdoor location for the generator.
-  The site model shows very little separation between the apron and buried tank.
-  C-101 flags this and the nearby boundaries for field verification. Equipment
-  envelopes, canopy graphics and functional connections are provisional.
-- Reopened both DXFs and checked native dimensions, equipment block positions,
-  layout scales and power/control IDs against the registers. Reviewed all eight
-  PDF pages. The USDZ passed Apple's ARKit file validation. Phone viewing,
-  field survey, site approval and installation engineering remain unverified.
-
-The drawing set changes no device locations or energy behavior in the app.
+- The 12-page A3 PDF opens with four visual sheets. Five Blender renders show
+  the open and closed frontage, roof, cutaway and the two equipment rooms.
+  The package includes the editable Blender scene and an Apple USDZ cutaway.
+- Eight technical sheets cover the proposal, elevations, section, roof, site,
+  power single-line, controls and connection register. M-901 documents the
+  simulation at `4e1a6e7` separately from the proposed layout on A-101.
+- The proposal omits the buried water tank. The pressure set and heater stay
+  in the separate wet bay. Confirm the water supply independently. C-101 still
+  flags both tight boundary gaps. The standby generator needs a separate
+  approved outdoor location. The original property plan and app are unchanged.
+- Both DXFs passed audit. All eight CAD layouts were rendered separately.
+  Checks covered 39 dimensions, 11 block positions, 21 connection IDs and the
+  PDF navigation. The Blender scene reopened without external dependencies.
+  The USDZ passed ARKit file validation. Phone viewing, field survey, approvals
+  and installation engineering remain outstanding.
 
 ## Design direction
 
