@@ -1,3 +1,4 @@
+import { showsPavilionMarker, usePavilionInspection } from '../PavilionInspection';
 import { isPavilionDevice, presentPavilionDevice } from './pavilionLayout';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
 import { memo, useMemo, useRef, type RefObject } from 'react';
@@ -384,10 +385,17 @@ export function Devices({
   onSelectDevice,
 }: DeviceProps) {
   const canAnimate = usePageMotion(reducedMotion);
+  const inspection = usePavilionInspection();
+  /** Keep a real shutter visible behind its controls while preserving its current position. */
+  function inspectDevice(id: string) {
+    if (id === 'utility-shutter') inspection?.showExterior();
+    onSelectDevice(id);
+  }
+
   const full = view === 'exterior' || view === 'immersive';
   const visible = DEVICES.filter((device) => {
     const room = getRoom(device.roomId);
-    if (!canViewSceneDevice(access, device.id)) return false;
+    if (!canViewSceneDevice(access, device.id) || (inspection && device.roomId !== roomId)) return false;
     if (view === 'exterior' && !canExploreInteriorLayout(access) && !room.outdoor) return false;
     if (!canExploreInteriorLayout(access) && !full) return device.roomId === roomId;
     return full || (!room.outdoor && room.floor === floor);
@@ -414,7 +422,7 @@ export function Devices({
         const state = readDevice(deviceStates, device.id);
         const hotspot = hotspotPresentation(device, state);
         const showHotspot =
-          !interactionDisabled && device.roomId === roomId && device.id !== 'entry-gate';
+          !interactionDisabled && device.roomId === roomId && device.id !== 'entry-gate' && showsPavilionMarker(inspection, device.id);
         return (
           <group key={device.id} position={[0, elevation, 0]}>
             {!isPavilionDevice(device.id) && <Fixture
@@ -438,7 +446,7 @@ export function Devices({
                 selected={selectedDevice === device.id}
                 expanded={quickDeviceId === device.id}
                 controlMode={hotspotControlMode}
-                onSelect={onSelectDevice}
+                onSelect={inspectDevice}
               />
             )}
           </group>

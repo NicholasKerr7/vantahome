@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Box3, Matrix4, TubeGeometry, Vector3 } from 'three';
+import { Box3, Matrix4, Vector3 } from 'three';
 import { getDevice } from '../data';
-import { PAVILION_EQUIPMENT, presentPavilionDevice } from './pavilionLayout';
+import { PAVILION_EQUIPMENT, PAVILION_SW1, presentPavilionDevice } from './pavilionLayout';
 import type { PavilionEnergyFlow } from './pavilionEnergyFlow';
 import {
-  createPavilionCableRoutes, pavilionCircuitPower, pavilionCorePoints, pavilionDevicePosition,
-  roundedPavilionCurve, PAVILION_BUS_POSITION, PAVILION_BUS_SIZE, PAVILION_PACKET_COUNT,
+  createPavilionCableRoutes, PavilionCableSweep, pavilionCircuitPower, pavilionCorePoints, pavilionPacketCount,
+  roundedPavilionCurve, PAVILION_FLOOR_Y, PAVILION_PACKET_COUNT,
   PAVILION_RACEWAY_RADIUS, PAVILION_TRANSFORM,
 } from './pavilionCableGeometry';
 
@@ -24,21 +24,31 @@ function flow(): PavilionEnergyFlow {
 }
 
 describe('pavilion physical cable geometry', () => {
-  it('seats source and destination terminals in the distribution enclosure without crossing feeders', () => {
-    const routes = createPavilionCableRoutes();
-    const bus = new Box3().setFromCenterAndSize(new Vector3(...PAVILION_BUS_POSITION), new Vector3(...PAVILION_BUS_SIZE));
-    bus.expandByScalar(0.002);
-    for (const route of routes) {
-      const source = ['solar', 'battery', 'grid', 'generator'].includes(route.id);
+  it('seats solar and storage at the inverter and both firm inputs at the AC board', () => {
+    const inverter = new Box3().setFromCenterAndSize(new Vector3(...PAVILION_EQUIPMENT['utility-energy'].position), new Vector3(0.80, 1.02, 0.32));
+    const board = new Box3().setFromCenterAndSize(new Vector3(...PAVILION_SW1), new Vector3(0.72, 1.36, 0.32));
+    const bank = new Box3().setFromCenterAndSize(new Vector3(...PAVILION_EQUIPMENT['utility-battery'].position), new Vector3(0.86, 2, 0.29));
+    for (const route of createPavilionCableRoutes()) {
       const curve = roundedPavilionCurve(route.points);
-      expect(bus.containsPoint(curve.getPointAt(source ? 1 : 0)), `${route.id} must terminate at the bus`).toBe(true);
-      if (source) {
-        for (let index = 1; index < route.points.length; index += 1) {
-          const changedAxes = route.points[index].filter((value, axis) => Math.abs(value - route.points[index - 1][axis]) > 1e-8);
-          expect(changedAxes).toHaveLength(1);
-        }
+      const first = curve.getPointAt(0);
+      const last = curve.getPointAt(1);
+      if (route.id === 'battery') expect(bank.distanceToPoint(first)).toBeCloseTo(0);
+      if (route.id === 'solar' || route.id === 'grid') expect(first.y).toBeCloseTo(2.34);
+      if (route.id === 'inverter') expect(inverter.distanceToPoint(first)).toBeCloseTo(0);
+      if (route.id === 'solar' || route.id === 'battery') {
+        expect(inverter.distanceToPoint(last)).toBeCloseTo(0);
+      } else if (['generator', 'grid', 'inverter'].includes(route.id)) {
+        expect(board.distanceToPoint(last)).toBeCloseTo(0);
+      } else {
+        expect(board.distanceToPoint(first)).toBeCloseTo(0);
+        expect(last.y).toBe(PAVILION_FLOOR_Y);
+        expect(last.z).toBeCloseTo(2.36);
       }
     }
+  });
+
+  it('keeps bends and channels separated across all sources, loads and the AC link', () => {
+    const routes = createPavilionCableRoutes();
     const sampled = routes.map((route) => roundedPavilionCurve(route.points).getSpacedPoints(140));
     for (let first = 0; first < sampled.length; first += 1) {
       for (let second = first + 1; second < sampled.length; second += 1) {
@@ -51,50 +61,72 @@ describe('pavilion physical cable geometry', () => {
     }
   });
 
-  it('keeps the service riser clear of the inverter and water station and fans out only beyond the sill', () => {
-    const inverter = new Box3().setFromCenterAndSize(new Vector3(...PAVILION_EQUIPMENT['utility-energy'].position), new Vector3(0.80, 1.02, 0.32));
-    const water = new Box3(new Vector3(-0.11, -0.20, -1.48), new Vector3(0.59, 1.28, -0.82));
-    inverter.expandByScalar(PAVILION_RACEWAY_RADIUS);
-    water.expandByScalar(PAVILION_RACEWAY_RADIUS);
-    for (const route of createPavilionCableRoutes().slice(4)) {
-      const startX = route.points[0][0];
+  it('takes the standby connection around the wet bay and fans out the outputs only beyond the sill', () => {
+    const routes = createPavilionCableRoutes();
+    const generator = routes.find(({ id }) => id === 'generator')!;
+    const [x, , z] = PAVILION_EQUIPMENT['utility-generator'].position;
+    expect(generator.points[0][0]).toBeCloseTo(x);
+    expect(generator.points[0][2]).toBeCloseTo(z + 0.64);
+    expect(generator.points[0][1]).toBeCloseTo(-0.155);
+    const wetBay = new Box3(new Vector3(0.79, -0.21, -1.65), new Vector3(2.95, 2.34, 1.57));
+    wetBay.expandByScalar(PAVILION_RACEWAY_RADIUS);
+    for (const route of routes) {
       for (const point of roundedPavilionCurve(route.points).getSpacedPoints(180)) {
-        expect(inverter.containsPoint(point), `${route.id} must not cut through the inverter`).toBe(false);
-        expect(water.containsPoint(point), `${route.id} must not cut through the water station`).toBe(false);
-        if (point.z < 1.45) expect(point.x).toBeCloseTo(startX, 6);
+        expect(wetBay.containsPoint(point), route.id).toBe(false);
+        if (route.id === 'generator' && point.x > 0.75 && point.x < 3.15) {
+          expect(point.y).toBeCloseTo(PAVILION_FLOOR_Y);
+          expect(point.z).toBeGreaterThan(1.72);
+        }
+        if (['ground', 'upper', 'services'].includes(route.id) && point.z < 1.45) {
+          expect(point.x).toBeCloseTo(route.points[0][0], 6);
+        }
       }
     }
   });
 
-  it('keeps controls attached to the revised equipment coordinates and bounds the seven-route presentation budget', () => {
+  it('keeps the eight mapped routes inside the new footprint with fewer than 21 visible markers', () => {
     const transform = new Matrix4().makeRotationY(PAVILION_TRANSFORM.rotation[1]);
     transform.setPosition(...PAVILION_TRANSFORM.position);
-    for (const id of ['utility-solar', 'utility-battery', 'utility-generator', 'utility-energy']) {
-      const world = new Vector3(...pavilionDevicePosition(id)).applyMatrix4(transform);
+    for (const id of ['utility-solar', 'utility-battery', 'utility-generator', 'utility-energy'] as const) {
+      const world = new Vector3(...PAVILION_EQUIPMENT[id].position).applyMatrix4(transform);
       expect(world.distanceTo(new Vector3(...presentPavilionDevice(getDevice(id)!).position))).toBeLessThan(1e-10);
     }
     const routes = createPavilionCableRoutes();
-    expect(routes.map(({ id }) => id)).toEqual(['solar', 'battery', 'grid', 'generator', 'ground', 'upper', 'services']);
-    expect(routes.length * PAVILION_PACKET_COUNT).toBe(21);
+    expect(routes.map(({ id }) => id)).toEqual(['solar', 'battery', 'grid', 'generator', 'inverter', 'ground', 'upper', 'services']);
+    let markerCount = 0;
     for (const route of routes) {
       const curve = roundedPavilionCurve(route.points);
       const inset = roundedPavilionCurve(pavilionCorePoints(route.points));
+      const markers = pavilionPacketCount(inset.getLength());
+      expect(markers).toBeGreaterThanOrEqual(1);
+      expect(markers).toBeLessThanOrEqual(PAVILION_PACKET_COUNT);
+      markerCount += markers;
       for (const progress of [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]) {
         const point = curve.getPointAt(progress);
         expect(point.toArray().every(Number.isFinite)).toBe(true);
         expect(point.x).toBeGreaterThan(-2.65);
-        expect(point.x).toBeLessThan(2.6);
-        expect(point.y).toBeGreaterThan(-0.2);
+        expect(point.x).toBeLessThan(6.75);
+        expect(point.y).toBeGreaterThanOrEqual(PAVILION_FLOOR_Y - 1e-8);
         expect(point.y).toBeLessThan(2.6);
         expect(point.z).toBeGreaterThan(-1.5);
-        expect(point.z).toBeLessThan(2.5);
+        expect(point.z).toBeLessThan(2.45);
         expect(inset.getTangentAt(progress).length()).toBeCloseTo(1);
       }
-      const mesh = new TubeGeometry(inset, 64, 0.016, 6, false);
-      expect(mesh.getAttribute('position').count).toBeLessThan(500);
+      const sweep = new PavilionCableSweep(inset);
+      const mesh = sweep.tube(0.021, 8);
+      expect(mesh.getAttribute('position').count).toBeLessThan(550);
+      const uv = mesh.getAttribute('uv');
+      expect(sweep.distances[0]).toBe(0);
+      expect(sweep.distances.at(-1)).toBeCloseTo(1);
+      for (const [index, distance] of sweep.distances.entries()) {
+        expect(uv.getX(index * 9)).toBeCloseTo(distance);
+        expect(sweep.getPointAt(index / (sweep.distances.length - 1)).distanceTo(inset.getPoint(distance))).toBeLessThan(1e-6);
+        if (index > 0) expect(distance).toBeGreaterThan(sweep.distances[index - 1]);
+      }
       expect([...mesh.getAttribute('position').array].every(Number.isFinite)).toBe(true);
       mesh.dispose();
     }
+    expect(markerCount).toBeLessThan(21);
   });
 
   it('rejects damaged and zero-length paths instead of sending invalid transforms to the GPU', () => {
@@ -124,6 +156,31 @@ describe('pavilion visual circuit allocation', () => {
     const discharge = flow();
     discharge.sources[0].direction = 'to-bus';
     expect(pavilionCircuitPower(discharge, 'battery')).toEqual({ kw: 2, direction: 1 });
+  });
+
+  it('shows only net DC to AC transfer and reverses the link for firm-source charging', () => {
+    const state = flow();
+    state.sources.push({ id: 'solar', kw: 2, direction: 'to-bus', active: true });
+    expect(pavilionCircuitPower(state, 'inverter')).toEqual({ kw: 0, direction: 0 });
+    state.sources[2].kw = 3.5;
+    expect(pavilionCircuitPower(state, 'inverter')).toEqual({ kw: 1.5, direction: 1 });
+    state.sources[2].kw = 0.5;
+    state.sources.push({ id: 'generator', kw: 1.5, direction: 'to-bus', active: true });
+    expect(pavilionCircuitPower(state, 'inverter')).toEqual({ kw: 1.5, direction: -1 });
+    state.sources[0].direction = 'to-bus';
+    expect(pavilionCircuitPower(state, 'inverter')).toEqual({ kw: 2.5, direction: 1 });
+  });
+
+  it('keeps paused, invalid, inactive and zero-output sources dark', () => {
+    for (const route of createPavilionCableRoutes()) {
+      expect(pavilionCircuitPower(null, route.id)).toEqual({ kw: 0, direction: 0 });
+    }
+    const state = flow();
+    for (const override of [{ active: false }, { kw: 0 }, { kw: NaN }, { direction: 'idle' as const }]) {
+      state.sources[0] = { ...flow().sources[0], ...override };
+      expect(pavilionCircuitPower(state, 'battery')).toEqual({ kw: 0, direction: 0 });
+      expect(pavilionCircuitPower(state, 'inverter')).toEqual({ kw: 0, direction: 0 });
+    }
   });
 
   it('routes only supplied room power to floors and services, preserving the model total', () => {

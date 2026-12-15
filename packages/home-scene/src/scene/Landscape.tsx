@@ -16,7 +16,6 @@ import { prepareCinematicMaterials } from './cinematicMaterials';
 import { presentationGateLevel } from './cinematicPresentation';
 import type { CinematicTourFrame } from './cinematicTour';
 import { RoadMarkings } from './RoadMarkings';
-import { PavilionBuilding } from './PavilionBuilding';
 import { replaceBakedPavilion, disposePavilionReplacement } from './pavilionReplacement';
 import { advanceGateMotion } from './gateMotion';
 
@@ -92,7 +91,6 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
 
   return <group name="seaview-landscape">
     <primitive object={preparedSite} />
-    <PavilionBuilding illuminate={roomId === 'utility' && view === 'immersive'} access={access} deviceStates={deviceStates} reducedMotion={reducedMotion || suspended} />
     <RoadMarkings />
     <group ref={carriage} name="entry-gate-carriage" position={initialPosition.current} rotation={[0, gateLayout.rotationY, 0]} onClick={!interactionDisabled && canViewGate && !cinematic ? (event) => { event.stopPropagation(); onSelectDevice('entry-gate'); } : undefined}>
       <primitive object={preparedLeaf} />

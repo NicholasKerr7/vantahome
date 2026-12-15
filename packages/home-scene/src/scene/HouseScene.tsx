@@ -1,3 +1,4 @@
+import { usePavilionInspection } from '../PavilionInspection';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout } from '../sceneAccess';
 import { getRoom } from '../data';
 import { disposeRoomGeometry, isolateRoomGeometry, prepareExteriorOverview, disposeExteriorOverview } from './roomPrivacy';
@@ -119,6 +120,10 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
   const view = cinematic ? 'exterior' : props.view;
   const tourFrame = useMemo(createCinematicTourFrame, []);
   const roomOnly = requiresRoomIsolation(access, view);
+  const inspection = usePavilionInspection();
+  const pavilionRoom = view === 'immersive' && props.roomId === 'utility';
+  const studio = pavilionRoom && Boolean(inspection);
+  const showSite = !roomOnly && !studio && (view === 'exterior' || view === 'immersive');
   const exteriorOnly = props.view === 'exterior' && !canExploreInteriorLayout(access);
   const bounds = roomOnly ? getRoom(props.roomId).bounds : undefined;
   const visibleStates = useMemo(() => scopeSceneDeviceStates(props.deviceStates, access), [props.deviceStates, access]);
@@ -142,23 +147,25 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
       {!cinematic && !roomOnly && props.view !== 'immersive' && <CinematicStage exterior={props.view === 'exterior'} />}
       <PropertyCompassProjection markers={compassMarkers} enabled={showCompass} />
       <Suspense key={`model:${presentationScope}`} fallback={null}>
-        <HouseModel access={access} roomId={props.roomId} view={view} cinematic={cinematic} deviceStates={visibleStates} reducedMotion={props.reducedMotion} onReady={props.onReady} />
-        <RoomDoors {...visibleProps} />
-        {!cinematic && !props.interactionDisabled && view === 'immersive' && props.roomId === 'utility'
+        <group visible={!studio}>
+          <HouseModel access={access} roomId={props.roomId} view={view} cinematic={cinematic} deviceStates={visibleStates} reducedMotion={props.reducedMotion} onReady={props.onReady} />
+        </group>
+        {!studio && <RoomDoors {...visibleProps} />}
+        {!cinematic && !props.interactionDisabled && pavilionRoom
           && canViewEnergyFlow(access) && props.pavilionEnergy !== undefined
           ? <PavilionEnergyPaths key={presentationScope} flow={props.pavilionEnergy} reducedMotion={props.reducedMotion} suspended={suspended} /> : null}
         <HotspotLayout access={props.access} roomId={props.roomId} view={view}>
-        {!cinematic && <Devices {...visibleProps} />}
-        {roomOnly && view === 'immersive' && props.roomId === 'utility' && <PavilionBuilding illuminate access={access} deviceStates={visibleStates} reducedMotion={props.reducedMotion || suspended} />}
-        {!roomOnly && (view === 'exterior' || view === 'immersive') && <Landscape {...visibleProps} suspended={suspended} tourFrame={tourFrame} windSpeedKmh={weather?.windSpeedKmh ?? 0} windDirectionDeg={weather?.windDirectionDeg ?? 0} />}
+          {!cinematic && <Devices {...visibleProps} />}
+          {(showSite || pavilionRoom) && <PavilionBuilding illuminate={pavilionRoom} access={access} deviceStates={visibleStates} reducedMotion={props.reducedMotion || suspended} />}
+          {showSite && <Landscape {...visibleProps} suspended={suspended} tourFrame={tourFrame} windSpeedKmh={weather?.windSpeedKmh ?? 0} windDirectionDeg={weather?.windDirectionDeg ?? 0} />}
         </HotspotLayout>
-        {!roomOnly && (view === 'exterior' || view === 'immersive') && <SolarLightPools deviceStates={visibleStates} reducedMotion={props.reducedMotion} />}
-        {!roomOnly && weather ? <WeatherEffects weather={weather} view={view} roomId={props.roomId} reducedMotion={props.reducedMotion} /> : null}
+        {showSite && <SolarLightPools deviceStates={visibleStates} reducedMotion={props.reducedMotion} />}
+        {!roomOnly && !studio && weather ? <WeatherEffects weather={weather} view={view} roomId={props.roomId} reducedMotion={props.reducedMotion} /> : null}
       </Suspense>
       {bounds && props.roomId !== 'utility' && <mesh position={[(bounds[0] + bounds[1]) / 2, -0.08, (bounds[2] + bounds[3]) / 2]} receiveShadow>
         <boxGeometry args={[bounds[1] - bounds[0], 0.12, bounds[3] - bounds[2]]} /><meshStandardMaterial color="#b6aca0" roughness={0.7} />
       </mesh>}
-      <mesh position={[8, -1.02, -8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[200, 200]} /><shadowMaterial color="#02080c" transparent opacity={0.42} depthWrite={false} /></mesh>
+      {!studio && <mesh position={[8, -1.02, -8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[200, 200]} /><shadowMaterial color="#02080c" transparent opacity={0.42} depthWrite={false} /></mesh>}
     </Canvas>
     {showCompass && <PropertyCompass markers={compassMarkers} />}
     </>;

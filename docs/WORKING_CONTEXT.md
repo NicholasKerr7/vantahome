@@ -51,6 +51,20 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## P06 pavilion in 3D Home — December 15 / browser built, phone pending
+
+- The [immersive pavilion](ENERGY_PAVILION_FLOW.md) follows the P06 single-roof
+  concept in Three.js, including the property and placement previews. Use All,
+  Power, Water, Backup or Roof. The eye hides markers. Inspecting the cutaway
+  never changes the shutter, device settings or energy simulation.
+- `npm run build:home-scene` and the full browser app at `http://127.0.0.1:5188/`
+  serve matching offline scenes, **32,487,727 bytes**, SHA-256
+  `c563e5311fca45761bc75a8fdc1cf750b0c5820a2ac19ee97ad1ef66e9ed88de`.
+- 2,159 scene tests in 173 files, host and scene TypeScript and eight packaging
+  tests passed. Five views at nine sizes, three packaged browser profiles,
+  energy changes, restricted access, interrupted navigation and reduced motion
+  passed. Local evidence lives in `work/p06-*.log`. No physical install.
+
 ## Pavilion room energy strip — December 15
 
 - The readings use the full strip with a hidden scrollbar and no pause button.
@@ -60,9 +74,6 @@ defects from ideas or untested risks.
   Six browser sizes verified the full-width strip, hidden scrollbar, absent toggle,
   automatic movement where visible, and no page overflow. Hover and reduced-motion
   keyboard scrolling also passed. Evidence is in `work/pavilion-strip-cleanup-*`.
-- Full browser app `http://127.0.0.1:5188/` serves **32,464,877 bytes**, SHA-256
-  `6611ebaedf0e28a4c0062f44d60f3d31129282c5294340ba7bb777e5f92eed12`.
-  Physical iPhone verification is pending the next install.
 
 ## Energy source tracking — December 13 / browser built, phone pending
 
@@ -172,9 +183,10 @@ a level floor and a smaller standby bay. The generator retains a separate
 support, side screen and open front and rear. S-003 compares the clearances
 with one supplier example. Confirm model acceptance, air paths, exhaust and
 solar access before final design. The house, septic tank and field at B are
-still concept positions. The source plan, physical system and app are unchanged.
+still concept positions. The app now shows the P06 pavilion. The source plan, house and
+septic locations in the app and the physical system are unchanged.
 
-## Reference pavilion and property finishes — December 10 / scene built
+## Earlier pavilion and property finishes — December 10 / pavilion superseded by P06
 
 - Rebuilt the pavilion against the approved Higgsfield image: graphite canopy,
   three rounded battery cabinets, inverter, compact water station, side-mounted

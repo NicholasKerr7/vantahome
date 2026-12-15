@@ -1,0 +1,75 @@
+.pavilion-tools {
+  position: absolute;
+  inset: 0;
+  z-index: 29;
+  pointer-events: none;
+  container: pavilion-tools / size;
+}
+.pavilion-lenses {
+  position: absolute;
+  inset: 92px 8px auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(44px, 1fr)) 44px;
+  max-width: 380px;
+  margin-inline: auto;
+  padding: 3px;
+  gap: 2px;
+  background: rgb(15 11 29 / 92%);
+  border-radius: 18px;
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px rgb(var(--text-rgb) / 6%), 0 6px 20px #07031144;
+  pointer-events: auto;
+}
+.pavilion-lenses button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  min-height: 44px;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--text-soft);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.pavilion-lenses button[aria-pressed='true']:not(.pavilion-markers) {
+  color: var(--text);
+  border-color: rgb(var(--accent-rgb) / 46%);
+  background: linear-gradient(150deg, rgb(var(--accent-rgb) / 42%), rgb(var(--accent-rgb) / 15%));
+}
+.pavilion-lenses .pavilion-markers { color: var(--muted); }
+.pavilion-lenses .pavilion-markers[aria-pressed='true'] { color: var(--accent-text); }
+.pavilion-lenses button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+@media (hover: hover) {
+  .pavilion-lenses button:hover { color: var(--text); background: var(--surface-raised); }
+}
+@container pavilion-tools (min-width: 685px) {
+  .pavilion-lenses { inset: 18px 24px auto auto; width: 354px; }
+}
+@container pavilion-tools (max-width: 520px) and (min-height: 620px) {
+  .pavilion-lenses { inset: auto 10px 80px; }
+}
+.pavilion-compact-lens { display: none; }
+
+/* A native picker keeps every view available on short screens without taking space from the cutaway. */
+@container pavilion-tools (max-width: 684px) and (max-height: 619px) {
+  .pavilion-lenses { inset: 10px 9px auto auto; grid-template-columns: 47px 44px; padding: 1px; gap: 0; }
+  .pavilion-lenses button:not(.pavilion-markers) { display: none; }
+  .pavilion-compact-lens {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--text);
+    border-radius: 15px;
+    background: rgb(var(--accent-rgb) / 28%);
+  }
+  .pavilion-compact-lens:focus-within { outline: 2px solid var(--accent-text); }
+  .pavilion-compact-lens select { position: absolute; inset: 0; height: 100%; width: 100%; opacity: 0; cursor: pointer; }
+}

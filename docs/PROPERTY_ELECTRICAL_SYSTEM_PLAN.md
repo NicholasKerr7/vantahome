@@ -40,6 +40,8 @@ uncovered P04 alternatives. Keep plans and models outside the repository.
   The smaller standby bay shares the water-room jamb. Side fins screen the
   independent generator base. The front and rear remain open. G1 still uses
   power path P04 and control path C03. M-901 shows the earlier simulation.
+  The [Three.js pavilion](ENERGY_PAVILION_FLOW.md) now follows P06. The paths
+  illustrate simulated allocation and do not specify field wiring.
 - S-001 and S-003 record the cover and screen assumptions. The example gaps
   do not establish cooling performance or approval. Obtain written acceptance
   for the selected model, check exhaust dispersion and review roof loading,

@@ -2,13 +2,13 @@ import { Component, Suspense, useCallback, useEffect, useMemo, useState, type Re
 import { Canvas, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import { AUTHORED_DEVICES, getRoom, type DeviceDefinition } from '../data';
-import { buildRuntimeDeviceDefinitions, clampDevicePlacement, devicePlacementHeightRange, getSimulationDeviceTemplate, replaceRuntimeDevices, type RuntimePlacedDevice, type SimulationDevicePlacement } from '../devicePlacement';
+import { buildRuntimeDeviceDefinitions, devicePlacementHeightRange, getSimulationDeviceTemplate, replaceRuntimeDevices, type RuntimePlacedDevice, type SimulationDevicePlacement } from '../devicePlacement';
 import { getModelUrl } from '../embeddedHost';
-import { disposeRoomGeometry } from '../scene/roomPrivacy';
 import { FIXTURE_LIBRARY, getDeviceFixtureGeometry } from '../scene/deviceGeometry';
 import { useSceneFrameReady } from '../scene/useSceneFrameReady';
+import { clampPlacementDraft } from './placementDraft';
 import { parsePlacementMessage, PLACEMENT_CHANNEL, type PlacementMessage } from './placementProtocol';
-import { isPlacementKeepOut, preparePlacementModel } from './placementModels';
+import { disposePlacementModel, isPlacementKeepOut, preparePlacementModel } from './placementModels';
 import './placement.css';
 
 const PREVIEW_ID = 'placed-00000000-0000-4000-8000-000000000000';
@@ -52,7 +52,7 @@ function RoomModel({ placement, onPick }: { placement: SimulationDevicePlacement
   const model = useMemo(() => preparePlacementModel(exteriorScene ? [primaryScene, exteriorScene] : [primaryScene], room), [primaryScene, exteriorScene, room]);
   const ready = useCallback(() => send({ channel: PLACEMENT_CHANNEL, version: 1, type: 'rendered' }), []);
   useSceneFrameReady(model, ready);
-  useEffect(() => () => { if (!room.outdoor) disposeRoomGeometry(model); }, [model, room.outdoor]);
+  useEffect(() => () => disposePlacementModel(model), [model]);
   return <primitive object={model} onClick={(event: ThreeEvent<MouseEvent>) => {
     if (isPlacementKeepOut(event.object)) event.stopPropagation();
     else onPick(event);
@@ -72,7 +72,7 @@ function PlacementCanvas({ placement, devices, disabled, onChange }: { placement
   function pick(event: ThreeEvent<MouseEvent>): void {
     event.stopPropagation();
     if (disabled || event.delta > 5) return;
-    const next = clampDevicePlacement({ ...placement, position: [event.point.x, placement.mount === 'surface' ? event.point.y + 0.015 : placement.position[1], event.point.z] });
+    const next = clampPlacementDraft({ ...placement, position: [event.point.x, placement.mount === 'surface' ? event.point.y + 0.015 : placement.position[1], event.point.z] });
     if (next) onChange(next);
   }
   return <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [x + span * 0.55, span * 1.05, z + span * 0.85], fov: 43, near: 0.1, far: 160 }}
@@ -122,7 +122,7 @@ export default function PlacementEditor() {
   /** Use the same snapping for touch picking and keyboard/screen-reader position buttons. */
   function adjust(dx = 0, dz = 0, dy = 0, angle = 0): void {
     if (!draft || disabled) return;
-    const next = clampDevicePlacement({ ...draft, position: [draft.position[0] + dx, draft.position[1] + dy, draft.position[2] + dz], rotationY: draft.rotationY + angle });
+    const next = clampPlacementDraft({ ...draft, position: [draft.position[0] + dx, draft.position[1] + dy, draft.position[2] + dz], rotationY: draft.rotationY + angle });
     if (next) change(next);
   }
   if (!draft) return <main className="placement-editor placement-wait" aria-live="polite">Preparing your room…</main>;

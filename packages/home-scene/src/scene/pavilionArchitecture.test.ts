@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Box3, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import { getDevice } from '../data';
-import { createPavilionArchitecture, disposePavilionArchitecture } from './pavilionArchitecture';
 import {
-  isPavilionDevice, PAVILION_EQUIPMENT, PAVILION_ORIGIN, PAVILION_ROTATION,
+  createPavilionArchitecture, createPavilionDoors, createPavilionRoof, createPavilionShutter,
+  disposePavilionArchitecture, PAVILION_DOWNLIGHTS,
+} from './pavilionArchitecture';
+import {
+  isPavilionDevice, PAVILION_EQUIPMENT, PAVILION_INDICATORS, PAVILION_ORIGIN, PAVILION_ROTATION,
   pavilionCamera, pavilionWorldPoint, presentPavilionDevice, type PavilionPoint,
 } from './pavilionLayout';
 import { disposePavilionReplacement, insideOriginalPavilion, replaceBakedPavilion } from './pavilionReplacement';
@@ -78,18 +81,32 @@ describe('pavilion presentation layout', () => {
     expect(pavilionWorldPoint([0, 0, 0])).toEqual(PAVILION_ORIGIN);
   });
 
-  it.each([416 / 699, 712 / 638, 1440 / 900, 320 / 740])('keeps the canopy and front terrace in frame at aspect %s', (aspect) => {
-    const framing = pavilionCamera(aspect);
+  it('places the eight controls in their P06 bays and keeps the wet room separate from standby', () => {
+    const positions = Object.fromEntries(Object.entries(PAVILION_EQUIPMENT).map(([id, placement]) => [id, placement.position]));
+    // Independent local metre coordinates from the plan, not derived from the implementation's converter.
+    expect(positions).toEqual({
+      'utility-battery': [-2.10, 0.94, -1.235],
+      'utility-energy': [-1.00, 1.04, -1.212],
+      'utility-generator': [4.78, 0.4225, -0.07],
+      'utility-water': [1.83, 0.20, -0.98],
+      'utility-water-heater': [2.58, 1.13, 0.275],
+      'utility-solar': [1.90, 3.065, 0.40],
+      'utility-light': [-0.19, 2.309, 0.35],
+      'utility-shutter': [-1.49, 0.95, 1.49],
+    });
+  });
+
+  it.each([416 / 699, 712 / 638, 1440 / 900, 320 / 740])('keeps the full solar roof and terrace in frame at aspect %s', (aspect) => {
+    const framing = pavilionCamera(aspect, 'roof');
     const camera = new PerspectiveCamera(72, aspect, 0.1, 100);
     camera.position.set(...framing.position);
     camera.lookAt(new Vector3(...framing.target));
     camera.updateMatrixWorld(true);
     const corners: PavilionPoint[] = [];
-    for (const x of [-2.97, 2.97]) {
-      for (const y of [-0.4, 2.65]) {
-        for (const z of [-1.675, 1.675]) corners.push([x, y, z]);
+    for (const x of [-2.95, 6.75]) {
+      for (const y of [-0.4, 3.09]) {
+        for (const z of [-1.65, 2.45]) corners.push([x, y, z]);
       }
-      corners.push([x, -0.4, 2.45]);
     }
     for (const corner of corners) {
       const projected = new Vector3(...pavilionWorldPoint(corner)).project(camera);
@@ -214,54 +231,152 @@ describe('baked pavilion replacement', () => {
   });
 });
 
+type Surface = Mesh<BufferGeometry, MeshStandardMaterial>;
+
+/** Build the four independent assemblies with the shutter closed in its dry-bay opening. */
+function fullPavilion(): Group {
+  const shutter = createPavilionShutter();
+  shutter.position.set(...PAVILION_EQUIPMENT['utility-shutter'].position);
+  return new Group().add(createPavilionArchitecture(), createPavilionRoof(), createPavilionDoors(), shutter);
+}
+
+/** Count actual meshes and reject hidden draw-call inflation from material arrays. */
+function surfaces(root: Group): Surface[] {
+  const meshes: Surface[] = [];
+  root.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    expect(node.material).toBeInstanceOf(MeshStandardMaterial);
+    meshes.push(node);
+  });
+  return meshes;
+}
+
 describe('procedural pavilion architecture', () => {
-  it('builds finite surfaces within the pavilion footprint and a bounded draw/triangle budget', () => {
-    const root = createPavilionArchitecture();
+  it('fits one 9.70 × 4.10 m footprint including the new standby bay, within a mobile draw and triangle budget', () => {
+    const root = fullPavilion();
     const bounds = new Box3().setFromObject(root);
-    expect(root.children.length).toBeGreaterThan(0);
-    expect(root.children.length).toBeLessThanOrEqual(12);
-    expect(bounds.min.x).toBeGreaterThan(-3.1);
-    expect(bounds.max.x).toBeLessThan(3.1);
-    expect(bounds.min.y).toBeGreaterThan(-0.5);
-    expect(bounds.max.y).toBeLessThan(2.8);
-    expect(bounds.min.z).toBeGreaterThan(-1.8);
-    expect(bounds.max.z).toBeLessThan(2.6);
-    expect(bounds.getSize(new Vector3()).x).toBeGreaterThan(5.5);
-    expect(bounds.getSize(new Vector3()).y).toBeGreaterThan(2.5);
+    // The fascia edge and step reveal extend 1 mm and 8 mm beyond the plan respectively.
+    expect(bounds.min.distanceTo(new Vector3(-2.95, -0.4, -1.65))).toBeLessThan(0.001);
+    expect(bounds.max.distanceTo(new Vector3(6.751, 3.09, 2.458))).toBeLessThan(0.001);
+    const meshes = surfaces(root);
+    expect(meshes.length).toBeLessThanOrEqual(24);
     let triangles = 0;
-    for (const child of root.children) {
-      expect(child).toBeInstanceOf(Mesh);
-      const mesh = child as Mesh<BufferGeometry, MeshStandardMaterial>;
+    for (const mesh of meshes) {
       const positions = mesh.geometry.getAttribute('position');
       expect(positions.count).toBeGreaterThan(0);
-      expect([...positions.array].every(Number.isFinite)).toBe(true);
-      expect([...mesh.geometry.getAttribute('normal').array].every(Number.isFinite)).toBe(true);
-      expect(mesh.material).toBeInstanceOf(MeshStandardMaterial);
+      expect(positions.array.every(Number.isFinite)).toBe(true);
+      expect(mesh.geometry.getAttribute('normal').array.every(Number.isFinite)).toBe(true);
       expect(mesh.material.transparent).toBe(false);
       triangles += (mesh.geometry.index?.count ?? positions.count) / 3;
     }
-    expect(triangles).toBeGreaterThan(500);
-    // Keep close-up bevels below a fixed mobile budget as the equipment gains detail.
-    expect(triangles).toBeLessThan(40000);
+    expect(triangles).toBeLessThan(40_000);
     disposePavilionArchitecture(root);
   });
 
-  it('releases its geometry and materials without invalidating a second pavilion instance', () => {
-    const first = createPavilionArchitecture();
-    const second = createPavilionArchitecture();
-    const firstMeshes = first.children as Mesh<BufferGeometry, MeshStandardMaterial>[];
-    const secondMeshes = second.children as Mesh<BufferGeometry, MeshStandardMaterial>[];
-    const firstDisposals = firstMeshes.flatMap((mesh) => [vi.spyOn(mesh.geometry, 'dispose'), vi.spyOn(mesh.material, 'dispose')]);
-    const secondDisposals = secondMeshes.flatMap((mesh) => [vi.spyOn(mesh.geometry, 'dispose'), vi.spyOn(mesh.material, 'dispose')]);
-    for (let index = 0; index < firstMeshes.length; index += 1) {
-      expect(firstMeshes[index].geometry).not.toBe(secondMeshes[index].geometry);
-      expect(firstMeshes[index].material).not.toBe(secondMeshes[index].material);
+  it('spans all three bays with two rows of nine distinct PV modules and thirteen inset lights', () => {
+    const roof = createPavilionRoof();
+    const solar = surfaces(roof).find((mesh) => mesh.name === 'pavilion-solar')!;
+    const cells = solar.geometry.getAttribute('position');
+    expect(cells.count).toBe(18 * 6);
+    expect(solar.material.map?.generateMipmaps).toBe(true);
+    // Each outlined plane occupies its own grid cell even though the surfaces share a batch.
+    const centres: Vector3[] = [];
+    for (let i = 0; i < cells.count; i += 6) {
+      const face = new Box3();
+      for (let j = i; j < i + 6; j += 1) face.expandByPoint(new Vector3().fromBufferAttribute(cells, j));
+      expect(face.getSize(new Vector3()).distanceTo(new Vector3(1.014, 0, 1.914))).toBeLessThan(0.001);
+      centres.push(face.getCenter(new Vector3()));
     }
+    for (let column = 0; column < 9; column += 1) {
+      for (const z of [-0.58, 1.38]) {
+        const expected = new Vector3(-2.33 + column * 1.0575, 3.09, z);
+        expect(centres.filter((centre) => centre.distanceTo(expected) < 0.001)).toHaveLength(1);
+      }
+    }
+    expect(PAVILION_DOWNLIGHTS).toHaveLength(13);
+    const lights = PAVILION_DOWNLIGHTS.filter(({ position }) => position[1] < 2.34);
+    expect(lights.map(({ position }) => position[0])).toEqual([-1.9, -0.19, 1.85]);
+    disposePavilionArchitecture(roof);
+  });
 
+  it('leaves each solar face clear of competing metal surfaces at the property camera distance', () => {
+    const roof = createPavilionRoof();
+    const metal = surfaces(roof).find((mesh) => mesh.name === 'pavilion-metal')!;
+    for (let column = 0; column < 9; column += 1) {
+      const x = -2.33 + column * 1.0575;
+      for (const z of [-0.58, 1.38]) {
+        const down = new Vector3(0, -1, 0);
+        const throughGlass = new Raycaster(new Vector3(x, 3.1, z), down, 0, 0.08);
+        const throughRim = new Raycaster(new Vector3(x + 0.514, 3.1, z), down, 0, 0.08);
+        expect(throughGlass.intersectObject(metal)).toHaveLength(0);
+        expect(throughRim.intersectObject(metal)).toHaveLength(1);
+      }
+    }
+    disposePavilionArchitecture(roof);
+  });
+
+  it('keeps the three floors flush and all eighteen right-hand fins individually spaced', () => {
+    const shell = createPavilionArchitecture();
+    for (const x of [-1, 1.75, 4.78]) {
+      const floor = new Raycaster(new Vector3(x, 0, 2.3), new Vector3(0, -1, 0), 0, 0.3);
+      expect(floor.intersectObject(shell)[0].point.y).toBeCloseTo(-0.2, 4);
+    }
+    // Stop at the outer screen so the enclosure and interior services cannot mask a missing fin.
+    const probe = new Raycaster(new Vector3(), new Vector3(-1, 0, 0), 0, 0.5);
+    for (let fin = 0; fin < 18; fin += 1) {
+      probe.ray.origin.set(6.9, 1.2, 1.399 - fin * 0.16);
+      expect(probe.intersectObject(shell)[0]?.object.name).toBe('pavilion-bronze');
+      if (fin === 17) continue;
+      probe.ray.origin.z -= 0.08;
+      expect(probe.intersectObject(shell)).toHaveLength(0);
+    }
+    disposePavilionArchitecture(shell);
+  });
+
+  it('limits the closed SH1 roller to the 2.54 m dry bay beside the personnel door', () => {
+    const shutter = createPavilionShutter();
+    shutter.position.set(...PAVILION_EQUIPMENT['utility-shutter'].position);
+    const closed = new Box3().setFromObject(shutter);
+    expect(closed.min.x).toBeCloseTo(-2.76);
+    expect(closed.max.x).toBeCloseTo(-0.22);
+    expect(closed.min.y).toBeCloseTo(-0.2);
+    expect(closed.max.y).toBeCloseTo(2.1);
+    disposePavilionArchitecture(shutter);
+  });
+
+  it('places all six live indicators on their actual recessed faces, including the side-mounted heater', () => {
+    const shell = createPavilionArchitecture();
+    const { battery, inverter, generator, heater } = PAVILION_INDICATORS;
+    expect(battery).toHaveLength(3);
+    for (const point of [...battery, inverter, generator, heater]) {
+      const outward = point === heater ? new Vector3(-1, 0, 0) : new Vector3(0, 0, 1);
+      const origin = new Vector3(...point).addScaledVector(outward, 0.02);
+      const [hit] = new Raycaster(origin, outward.negate(), 0, 0.025).intersectObject(shell);
+      expect(hit?.object.name).toBe(point === inverter ? 'pavilion-rubber' : 'pavilion-glass');
+      expect(hit.distance).toBeGreaterThan(0.015);
+      expect(hit.distance).toBeLessThan(0.021);
+    }
+    disposePavilionArchitecture(shell);
+  });
+
+  it('releases each assembly and solar texture exactly once without invalidating a second instance', () => {
+    const first = fullPavilion();
+    const second = fullPavilion();
+    /** Track the generated texture alongside geometry and materials, including the independent roller. */
+    function resources(root: Group) {
+      return surfaces(root).flatMap(({ geometry, material }) => [geometry, material, ...(material.map ? [material.map] : [])]);
+    }
+    const owned = resources(first);
+    const retained = resources(second);
+    expect(owned).toHaveLength(retained.length);
+    const firstDisposals = owned.map((resource) => vi.spyOn(resource, 'dispose'));
+    const secondDisposals = retained.map((resource) => vi.spyOn(resource, 'dispose'));
+    const otherInstance = new Set(retained);
+    expect(owned.some((resource) => otherInstance.has(resource))).toBe(false);
     disposePavilionArchitecture(first);
-
     firstDisposals.forEach((dispose) => expect(dispose).toHaveBeenCalledTimes(1));
     secondDisposals.forEach((dispose) => expect(dispose).not.toHaveBeenCalled());
     disposePavilionArchitecture(second);
+    secondDisposals.forEach((dispose) => expect(dispose).toHaveBeenCalledTimes(1));
   });
 });

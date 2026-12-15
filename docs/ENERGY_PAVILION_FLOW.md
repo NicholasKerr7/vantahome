@@ -1,7 +1,7 @@
 # Immersive Energy Pavilion power routing
 
-Implemented December 10, 2026. Simulation only; no physical telemetry, dispatch,
-electrical installation design or shared-home energy authority is introduced.
+Updated December 15, 2026. This display uses the local simulation. It does
+not measure or control physical equipment or specify electrical installation.
 
 ## Experience
 
@@ -11,8 +11,15 @@ running. The same canonical model drives the equipment consoles, room supply and
 new physical cable display. Inspecting a source opens its existing full controls;
 inspection itself changes no setting.
 
-- Champagne solar, violet storage, cyan JPS and amber generator routes connect to
-  a compact distribution enclosure. Storage reverses while charging. Idle,
+- **All** reveals the power wall, water equipment and open standby bay in one
+  cutaway. **Power**, **Water** and **Backup** move in for inspection. **Roof**
+  restores the continuous two-row array, doors and working shutter. Short
+  screens offer the same choices in a picker. The eye toggles markers.
+- Viewing the cutaway leaves the actual shutter alone. Selecting its marker
+  reveals the exterior. Leaving and re-entering starts at All with markers on.
+- Champagne solar and violet storage meet at the inverter. Its link to the
+  distribution board carries the net transfer. Cyan JPS and amber generator
+  paths terminate at that board. Storage reverses while charging. Idle,
   electrically isolated and unavailable sources have no active path.
 - Three violet floor exits represent supplied ground-floor, upper-floor and
   outdoor/services demand. These are illustrative routes, not surveyed wiring.
@@ -29,11 +36,29 @@ inspection itself changes no setting.
 - Tall phones place the readout in spare space above the model. Smaller phones
   retain the total and room strip, with full source details one tap away. Very
   short views keep a compact inspection entry. No ordinary vertical page scroll.
-- The property location/orientation and device identities remain unchanged. The
-  reference refit below changes pavilion presentation positions and camera fitting,
-  without adding devices, preferences, persistence keys or automatic starts.
 
-## Higgsfield design reference
+## P06 model and equipment
+
+The [P06 drawings](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p06)
+define a single 9.70 × 4.10 m roof, 18 modules, one floor level and a smaller
+screened standby bay. The roof animation represents total simulated solar
+supply. It does not claim individual panel readings. Warm downlights, the
+canopy edge and sill follow the authorized pavilion light.
+
+`pavilionLayout.ts` converts drawing millimetres into local metres at the
+existing property orientation and origin. It locates the eight authored
+devices and their control markers. Exterior, immersive and placement views
+share the same architecture. The exterior and placement previews retain the
+roof. Existing household placements remain unchanged. New grounds placements
+and moved fixtures avoid the pavilion footprint.
+
+The replacement removes the old shell and one intersecting palm, recesses the
+approach path and uses the enlarged roof for precipitation. Recheck the source
+mesh boundaries if the landscape changes. See [working context](WORKING_CONTEXT.md)
+for current browser verification. The December 10–11 references and build
+figures below describe the earlier model.
+
+## Earlier Higgsfield design reference
 
 Higgsfield completed image job `ba92682a-ec22-45ea-a42f-b3148448232e`, using its
 default `gpt_image_2_6` model after the user renewed the connection. The generated
@@ -46,8 +71,7 @@ Inspection screenshot: `work/pavilion-higgsfield-inspection.png`.
 
 ## Reference pavilion refit — December 10, 2026
 
-The approved image now guides the actual interactive structure, not just its
-cable colors. A thin graphite canopy and posts enclose a clean equipment bay and
+The first interactive refit followed the approved image. A thin graphite canopy and posts enclose a clean equipment bay and
 separate timber-screened generator bay. The five rooftop panels, three rounded
 battery cabinets, larger inverter, compact pressure tank/pump/filter station,
 generator louvers/plinth and tile terrace are procedural geometry. The existing
@@ -134,8 +158,8 @@ packaged profiles. New geometry tests check actual route separation, bus attachm
 and appliance clearance. Browser checks cover all eight targets, shutter motion,
 light-off emission, persisted state, scoped access/revocation, inspection without
 mutation, shared pause, night outage and reduced-motion/background suspension.
-No JavaScript/shader errors or vertical overflow were observed. The current
-packaged scene is 32,443,704 bytes, SHA-256
+No JavaScript/shader errors or vertical overflow were observed. The December 11
+packaged scene was 32,443,704 bytes, SHA-256
 `40dc391f0b1b0c452206d8170e2543cdebe9daf877f47af1bf6b37b126b48c9a`.
 Evidence: `work/pavilion-refinement-tests.log`, `work/pavilion-refinement-build.log`,
 `work/pavilion-refinement-verification.json`,
@@ -157,12 +181,11 @@ sharing never grants this display. Scene proposals and cinematic tours hide it.
 Shared-home and unverified-location modes stay paused with a truthful explanation;
 there is no competing client energy clock or permission fallback.
 
-Only the existing foreground simulation advances charge, fuel and energy. Seven
-bounded paths use 21 instanced directional markers; shader phase never writes
-device state. Reduced motion retains static arrows, hidden documents stop, and
-covered canvases preserve the existing demand-render lifecycle. Geometry/materials
-are disposed on removal. No new bloom pass, video, texture or dependency. The reference refit below adds
-one localized ceiling-light fill within the existing three-practical-light budget.
+Only the foreground simulation advances charge, fuel and energy. Eight cable
+routes use distance-based directional markers. Their animation never writes
+device state. Reduced motion retains static directions. Hidden documents stop
+animation, and covered canvases keep the existing render lifecycle. Materials
+and geometry are disposed on removal. The display adds no video or dependency.
 
 ## Original routing verification and evidence
 

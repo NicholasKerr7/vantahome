@@ -1,3 +1,4 @@
+import { usePavilionInspection } from '../PavilionInspection';
 import { pavilionCamera } from './pavilionLayout';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OrbitControls } from '@react-three/drei';
@@ -38,6 +39,8 @@ interface TourReturnPose extends TourReturnLayout {
 
 /** Animate camera presets, then hand complete control back to the visitor. */
 export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomOnly = false, exteriorOnly = false, tourAllowed = true, tourFrame }: CameraProps) {
+  const pavilionView = usePavilionInspection()?.view;
+  const previousPavilionView = useRef(pavilionView);
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, gl, size } = useThree();
   const destination = useRef(new Vector3(27, 23, 14));
@@ -173,6 +176,8 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   }, [exteriorOnly, presetNavigation, recenter, roomOnly]);
 
   useEffect(() => {
+    const changingLens = pavilionView && previousPavilionView.current && previousPavilionView.current !== pavilionView;
+    previousPavilionView.current = pavilionView;
     const navigationChanged = previousPresetNavigation.current !== presetNavigation;
     previousPresetNavigation.current = presetNavigation;
     const privacyChanged = previousPrivacy.current.roomOnly !== roomOnly || previousPrivacy.current.exteriorOnly !== exteriorOnly;
@@ -211,7 +216,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
           );
       }
       if (cameraRoomId === 'utility') {
-        const fitted = pavilionCamera(size.width / Math.max(1, size.height));
+        const fitted = pavilionCamera(size.width / Math.max(1, size.height), pavilionView ?? 'roof', size.height);
         destination.current.set(...fitted.position);
         target.current.set(...fitted.target);
       }
@@ -267,10 +272,11 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
     }
     recenter.setDefault(destination.current, target.current, view === 'immersive' ? 72 : 42);
     moving.current = true;
-    // Interior room changes use a clean cut, avoiding a flight through solid walls.
-    if (reducedMotion || view === 'immersive' || exteriorOnly) finishCameraMove();
+    // Only slide between lenses of this same cutaway. Ordinary room changes must never fly through walls.
+    if (reducedMotion || (view === 'immersive' && !changingLens) || exteriorOnly) finishCameraMove();
   }, [
     finishCameraMove,
+    pavilionView,
     cameraFloor,
     reducedMotion,
     cameraRoomId,
@@ -295,6 +301,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
 
     /** Begin a drag-to-look gesture without moving the camera through walls. */
     function beginLook(event: PointerEvent) {
+      if (moving.current) finishCameraMove();
       recenter.beginManual(camera, currentLook.current);
       pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
       canvas.setPointerCapture(event.pointerId);
@@ -324,6 +331,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       )
         return;
       event.preventDefault();
+      if (moving.current) finishCameraMove();
       pressedKeys.add(event.key);
       recenter.beginManual(camera, currentLook.current);
       if (event.key === 'ArrowLeft') lookAngles.current.yaw += step;
@@ -374,7 +382,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       document.removeEventListener('visibilitychange', visibilityChanged);
       releaseLookInput();
     };
-  }, [camera, gl, recenter, view]);
+  }, [camera, finishCameraMove, gl, recenter, view]);
 
   // Negative priority orders camera motion before hotspot projection without taking over rendering.
   useFrame((_, delta) => {

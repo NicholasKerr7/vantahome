@@ -1,5 +1,5 @@
 import siteLayout from '../site-layout.json';
-import { ROOMS } from '../data';
+import { PAVILION_ROOF_CORNERS } from './pavilionLayout';
 import { precipitationRatePerHour } from '../environment/precipitation';
 import type { WeatherSnapshot } from '../environment/types';
 import { windTravelDirection } from '../environment/propertyGeography';
@@ -13,12 +13,13 @@ export type WeatherPoint = [number, number];
 export const RAIN_CEILING = 13;
 export const RAIN_FLOOR = siteLayout.parcel.lawnElevation + 0.025;
 export const PARCEL_POINTS: WeatherPoint[] = siteLayout.parcel.vertices.map(([x, y]) => [x!, -y!]);
-const pavilionBounds = ROOMS.find((room) => room.id === 'utility')?.bounds;
+const roofX = PAVILION_ROOF_CORNERS.map(([x]) => x);
+const roofZ = PAVILION_ROOF_CORNERS.map(([, , z]) => z);
 type RoofEnvelope = { minX: number; maxX: number; minZ: number; maxZ: number; height: number };
 const ROOF_ENVELOPES: readonly RoofEnvelope[] = [
   { minX: -1.4, maxX: 18, minZ: -17.6, maxZ: 1.4, height: 7.95 },
-  ...(pavilionBounds ? [{ minX: pavilionBounds[0]! - 0.7, maxX: pavilionBounds[1]! + 0.7,
-    minZ: pavilionBounds[2]! - 0.7, maxZ: pavilionBounds[3]! + 0.7, height: 2.7 }] : []),
+  { minX: Math.min(...roofX), maxX: Math.max(...roofX), minZ: Math.min(...roofZ), maxZ: Math.max(...roofZ),
+    height: PAVILION_ROOF_CORNERS[0][1] + 0.04 },
 ];
 
 /** Clamp weather magnitudes defensively without allowing NaN into a shader uniform. */

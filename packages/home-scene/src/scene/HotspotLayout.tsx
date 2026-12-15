@@ -1,3 +1,5 @@
+import { arrangePavilionMarkers } from './pavilionViews';
+import { showsPavilionMarker, usePavilionInspection } from '../PavilionInspection';
 import { presentPavilionDevice } from './pavilionLayout';
 import { FULL_SCENE_ACCESS, canViewSceneDevice } from '../sceneAccess';
 import {
@@ -27,12 +29,13 @@ export function HotspotLayout({
   access = FULL_SCENE_ACCESS,
   children,
 }: Pick<HouseSceneProps, 'roomId' | 'view' | 'access'> & { children: ReactNode }) {
+  const inspection = usePavilionInspection();
   const positions = useRef<ScreenPositions>({});
   const previousProjection = useRef('');
   const { camera, size } = useThree();
   const anchors = useMemo(
     () =>
-      DEVICES.filter((device) => device.roomId === roomId && canViewSceneDevice(access, device.id)).map(presentPavilionDevice).map((device) => {
+      DEVICES.filter((device) => device.roomId === roomId && canViewSceneDevice(access, device.id) && showsPavilionMarker(inspection, device.id)).map(presentPavilionDevice).map((device) => {
         const elevation =
           (view === 'immersive' || view === 'exterior') &&
           getRoom(roomId).floor === 'upper'
@@ -47,14 +50,14 @@ export function HotspotLayout({
           ),
         };
       }),
-    [roomId, view, access],
+    [roomId, view, access, inspection],
   );
   useFrame(() => {
     if (document.hidden) return;
     const projected = projectHotspotAnchors(anchors, camera, size);
     // Skip the layout search on settled frames; quantization stays below one CSS pixel.
     const key =
-      `${size.width}:${size.height}:` +
+      `${size.width}:${size.height}:${inspection?.view ?? ''}:` +
       projected
         .map(
           (anchor) =>
@@ -63,7 +66,9 @@ export function HotspotLayout({
         .join(';');
     if (key === previousProjection.current) return;
     previousProjection.current = key;
-    positions.current = arrangeHotspots(projected, size.width, size.height);
+    positions.current = inspection
+      ? arrangePavilionMarkers(projected, inspection.view, size.width, size.height)
+      : arrangeHotspots(projected, size.width, size.height);
   }, -1);
   return (
     <LayoutContext.Provider value={positions}>

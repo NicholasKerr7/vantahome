@@ -53,14 +53,15 @@ export function arrangeHotspots(
   anchors: ScreenAnchor[],
   width: number,
   height: number,
+  insets?: { top: number; bottom: number },
 ): ScreenPositions {
   const positions: ScreenPositions = {};
   const placed: [number, number][] = [];
   const margin = 32;
   // Short dashboard canvases need the full safe area for dense room controls.
   const compact = height < 260;
-  const minY = compact ? margin : Math.min(74, height / 4);
-  const maxY = Math.max(minY, height - (compact ? margin : 82));
+  const minY = insets ? insets.top + 22 : compact ? margin : Math.min(74, height / 4);
+  const maxY = Math.max(minY, height - (insets ? insets.bottom + 22 : compact ? margin : 82));
   const clampX = (x: number) => Math.max(margin, Math.min(width - margin, x));
   const clampY = (y: number) => Math.max(minY, Math.min(maxY, y));
   for (const anchor of anchors) {

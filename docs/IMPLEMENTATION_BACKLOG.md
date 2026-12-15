@@ -5,6 +5,17 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## P06 pavilion — next signed iPhone acceptance
+
+- In local simulation, check Energy pavilion → Immersive on a phone. Switch
+  between All, Power, Water, Backup and Roof, toggle markers, then inspect the
+  shutter and light. Confirm the cutaway leaves all saved device states intact.
+- Check charging reversal, idle sources, backup warm-up, night lighting and
+  reduced motion. Return to the property and check the larger roof. Browser
+  checks passed. The physical iPad and disabled Filament lab remain deferred.
+- Retain whole-home checks and the existing pause in shared mode until a
+  single shared energy authority is available.
+
 ## Pavilion siting — P1 before physical design or procurement
 
 - Verify the [private P06 single-roof option](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p06)

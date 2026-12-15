@@ -1,20 +1,23 @@
 import { BoxGeometry, CylinderGeometry, Euler, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3, type BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { PavilionPoint } from './pavilionLayout';
+import { pavilionPlanPoint, type PavilionPoint } from './pavilionLayout';
+import { createPavilionCells } from './pavilionSolar';
 
-export type PavilionFinish = 'frame' | 'wall' | 'stone' | 'grout' | 'oak' | 'cabinet' | 'graphite' | 'rubber' | 'metal' | 'solar' | 'glass';
+export type PavilionFinish = 'frame' | 'wall' | 'stone' | 'grout' | 'oak' | 'cabinet' | 'graphite' | 'rubber' | 'metal' | 'solar' | 'glass' | 'bronze' | 'teal';
 const FINISHES: Record<PavilionFinish, { color: string; roughness: number; metalness: number }> = {
-  frame: { color: '#36343a', roughness: 0.32, metalness: 0.60 },
-  wall: { color: '#bbb1a4', roughness: 0.82, metalness: 0 },
-  stone: { color: '#aca397', roughness: 0.61, metalness: 0.02 },
-  grout: { color: '#81796e', roughness: 0.95, metalness: 0 },
-  oak: { color: '#76563e', roughness: 0.48, metalness: 0 },
+  frame: { color: '#384152', roughness: 0.32, metalness: 0.60 },
+  wall: { color: '#454b58', roughness: 0.82, metalness: 0 },
+  stone: { color: '#928c88', roughness: 0.61, metalness: 0.02 },
+  grout: { color: '#655f5e', roughness: 0.95, metalness: 0 },
+  oak: { color: '#884a2e', roughness: 0.48, metalness: 0 },
   cabinet: { color: '#e2ddd5', roughness: 0.28, metalness: 0.25 },
   graphite: { color: '#44444d', roughness: 0.30, metalness: 0.48 },
   rubber: { color: '#16171d', roughness: 0.82, metalness: 0 },
   metal: { color: '#96938d', roughness: 0.27, metalness: 0.83 },
-  solar: { color: '#182a41', roughness: 0.24, metalness: 0.5 },
+  solar: { color: '#ffffff', roughness: 0.20, metalness: 0.42 },
+  bronze: { color: '#bf895a', roughness: 0.34, metalness: 0.52 },
+  teal: { color: '#247175', roughness: 0.40, metalness: 0.25 },
   glass: { color: '#171322', roughness: 0.17, metalness: 0.4 },
 };
 
@@ -22,7 +25,7 @@ export interface PavilionGeometryBuilder {
   add: (finish: PavilionFinish, geometry: BufferGeometry, position: PavilionPoint, rotation?: PavilionPoint) => void;
   box: (finish: PavilionFinish, position: PavilionPoint, size: PavilionPoint, radius?: number, rotation?: PavilionPoint) => void;
   cylinder: (finish: PavilionFinish, position: PavilionPoint, radius: number, height: number, rotation?: PavilionPoint) => void;
-  finish: () => Group;
+  finish: (groupName?: string) => Group;
 }
 
 /** Build the static pavilion once, sharing one draw call per finish across all its appliances. */
@@ -45,9 +48,9 @@ export function createPavilionGeometryBuilder(): PavilionGeometryBuilder {
     add(finish, new CylinderGeometry(radius, radius, height, 24), position, rotation);
   }
   /** Merge and release construction primitives, leaving an independently disposable assembly. */
-  function finish(): Group {
+  function finish(groupName = 'reference-energy-pavilion'): Group {
     const root = new Group();
-    root.name = 'reference-energy-pavilion';
+    root.name = groupName;
     for (const [name, geometries] of parts) {
       const normalized = geometries.map((part) => part.index ? part.toNonIndexed() : part);
       const geometry = mergeGeometries(normalized);
@@ -55,6 +58,7 @@ export function createPavilionGeometryBuilder(): PavilionGeometryBuilder {
       geometries.forEach((part) => part.dispose());
       if (!geometry) throw new Error('Unable to combine pavilion surfaces.');
       const material = new MeshStandardMaterial({ ...FINISHES[name], envMapIntensity: 0.8 });
+      if (name === 'solar') material.map = createPavilionCells();
       material.name = `Pavilion ${name}`;
       const mesh = new Mesh(geometry, material);
       mesh.name = `pavilion-${name}`;
@@ -66,4 +70,13 @@ export function createPavilionGeometryBuilder(): PavilionGeometryBuilder {
     return root;
   }
   return { add, box, cylinder, finish };
+}
+
+/** Build trim from the same opposing plan corners as the app's authored equipment, in mm. */
+export function pavilionBlock({ box }: PavilionGeometryBuilder) {
+  return (finish: PavilionFinish, xMin: number, yMin: number, bottom: number,
+    xMax: number, yMax: number, top: number, bevel = 0): void => {
+    const centre = pavilionPlanPoint((xMin + xMax) / 2, (yMin + yMax) / 2, (bottom + top) / 2);
+    box(finish, centre, [(xMax - xMin) / 1000, (top - bottom) / 1000, (yMax - yMin) / 1000], bevel / 1000);
+  };
 }
