@@ -166,12 +166,12 @@ defects from ideas or untested risks.
 
 ## Energy Pavilion drawings — December 15 / private coordination issue
 
-The [P04 drawing record](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p04)
-locates the private package. A-103 adds an open standby terrace to the two
-service rooms. S-004 shows the house and septic tank shifted toward B, where
-the smaller tile field now sits. S-002 compares two assumed house positions.
-Confirm actual dimensions and equipment clearances before siting G1. The
-owner's source plan, physical system and app remain unchanged.
+The [P05 drawing record](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p05)
+locates the private package. A-103 shows the raised canopy, bronze side
+louvres and open front and rear. S-003 compares the model with one supplier
+example. Confirm the exact model, air paths and exhaust before selecting a
+site. The generator base, assumed house and septic positions, and field at B
+remain as in P04. The source plan, physical system and app are unchanged.
 
 ## Reference pavilion and property finishes — December 10 / scene built
 

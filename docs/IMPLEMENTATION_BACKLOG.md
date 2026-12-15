@@ -7,14 +7,14 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Pavilion siting — P1 before physical design or procurement
 
-- Compare the [private P04 concept](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p04)
-  with a survey before fixing the pavilion location. Verify the revised house,
-  septic tank, tile field at B, sanitation setbacks, water supply, soil and
-  buried services. Check access at both tight lot edges and revise as needed.
-- Keep the original screened generator bay retired. Check the open terrace on
-  A-103 against the actual standby model, openings, exhaust path, neighbours,
-  fuel and service access, drainage and site limits. Review both distance
-  scenarios on S-002. No pad or service route is approved.
+- Verify the [private P05 covered option](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p05)
+  against a survey, including roof and slab setbacks, service access, the
+  assumed house and tank positions, drainage field and buried services.
+- Require written manufacturer acceptance for the selected standby set under
+  the proposed canopy. Review the fixed screen, air restriction, cooling,
+  exhaust dispersion, adjacent openings, neighbours and maintenance access.
+  Check structural anchorage and rainwater disposal. Revisit P04 or revise
+  the bay if the selected model cannot run here. Retire the old narrow bay.
 - Obtain approved terminal drawings, source and protection studies, engineering
   and utility review before installation. Keep the simulation independent.
 
