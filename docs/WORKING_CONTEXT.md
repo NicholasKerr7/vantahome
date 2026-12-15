@@ -51,6 +51,28 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Seaview guest suites — December 15 / browser built, phone pending
+
+- All five remaining bedrooms and six bathrooms use fitted interiors. The
+  northwest, northeast, southwest, southeast and upper guest suites pair with
+  baths 1, 2, 3, 4 and 6 respectively. Bath 7 is shared and has no bedroom
+  link. Bath 5 remains the primary spa. Room names and device IDs are unchanged.
+- There are 22 new immersive viewpoints. Bedroom and bathroom navigation
+  uses the existing room grants. Only the current guest suite is built in
+  immersive mode. Floor plans include low furnishings throughout the floor.
+  Placement and restricted views stay in the assigned room. The six mirrors
+  project neutral empty-room renders from one 8,214-byte image. Reflections
+  respond to the viewing angle and do not report device or door state.
+- The full browser preview at `http://127.0.0.1:5188/` served 32,683,849 bytes
+  for the embedded scene, SHA-256 `97657066977ed66d01caa90ad93f094a9f2f90e30a71b82dc974caae90a6f83b`.
+  Host and scene type checks, 2,204 scene tests and 8 packaging tests passed.
+  Browser checks covered all 22 views on a large phone, four representative
+  views on two smaller phones and both tablet orientations, the marker toggle,
+  keyboard selection, both bedside controls, a bathroom light, plan return and
+  one-lamp isolation. See `work/guest-native-final.log` and
+  `work/guest-final-tests.log`. Simulation only.
+  No deployment or signed phone installation.
+
 ## Seaview primary suite — December 15 / browser built, phone pending
 
 - Upper-floor plan, placement and immersive views share the new bedroom and spa.

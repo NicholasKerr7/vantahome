@@ -1,6 +1,6 @@
 import { ChevronDown, CookingPot, Eye, EyeOff, Utensils } from 'lucide-react';
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { suiteViews, type SuiteView } from './scene/suiteViews';
+import { viewsForRoom, type SuiteView } from './scene/suiteViews';
 import { canExploreInteriorLayout, canNavigateSceneRoom } from './sceneAccess';
 import { useHomeStore } from './state';
 import './interior-inspection.css';
@@ -11,7 +11,7 @@ const InteriorContext = createContext(initialView);
 
 /** Start at the bed or the bath on direct entry. Never carry a previous room's lens into another room. */
 function roomView(room: string | null): InteriorView {
-  return { ...initialView, suite: suiteViews.find((lens) => lens.room === room) };
+  return { ...initialView, suite: viewsForRoom(room).find((lens) => lens.room === room) };
 }
 
 /** Read camera and marker preferences without subscribing to unrelated device changes. */
@@ -33,7 +33,7 @@ export function InteriorInspection({ room, showControls, children }: {
   }
   /** Cross the bathroom threshold without changing controls, scenes or room grants. */
   function chooseView(id: string) {
-    const lens = suiteViews.find((option) => option.id === id);
+    const lens = viewsForRoom(room).find((option) => option.id === id);
     const home = useHomeStore.getState();
     if (!lens || !canExploreInteriorLayout(home.access) || !canNavigateSceneRoom(home.access, lens.room)) return;
     if (lens.room !== room) home.setRoom(lens.room);
@@ -51,7 +51,7 @@ export function InteriorInspection({ room, showControls, children }: {
           <span aria-hidden="true">{view.suite.label}</span>
           <ChevronDown size={15} aria-hidden="true" />
           <select aria-label="Suite viewpoint" value={view.suite.id} onChange={(event) => chooseView(event.target.value)}>
-            {suiteViews.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            {viewsForRoom(room).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>}
         {room === 'kitchen' && <button type="button" aria-label={'View ' + destination.toLowerCase() + ' area'}

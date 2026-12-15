@@ -1,4 +1,9 @@
-import { Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Group } from 'three';
+import { Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, Vector3, Vector4, type Group } from 'three';
+import { getRoom } from '../data';
+import { bathLayout } from './guestBath';
+import { guestBaths, type GuestBathId } from './guestFinishes';
+import guestReflections from './guest-reflections.webp?inline';
+import { interiorBounds } from './interiorBounds';
 import reflections from './suite-reflections.webp?inline';
 import { UPPER_ELEVATION } from './types';
 
@@ -23,21 +28,56 @@ const silvering = `
   diffuseColor.rgb = mix(haze, vec3(0.052, 0.065, 0.063) + image * 0.74, coverage * 0.94);
 `;
 
-/** Share one small reflection atlas within this full-layout model. Isolated rooms retain plain silver. */
+// All six neutral captures look away from the mirror with a 68° vertical field of view.
+// Project onto a wall plane and feather the edges so adjacent tiles never enter the mirror.
+const guestSilvering = `
+  vec3 eyeRay = suitePoint + vec3(0.0, wall.w, 0.0) - cameraPosition;
+  bool sideWall = tile.z > 0.5;
+  vec2 slope = sideWall ? eyeRay.zy / max(-eyeRay.x, 0.01) : eyeRay.xy / max(eyeRay.z, 0.01);
+  vec2 origin = vec2(sideWall ? suitePoint.z - wall.y : suitePoint.x - wall.x, suitePoint.y - 1.57);
+  vec2 projected = (origin / wall.z + slope) / vec2(1.799, 1.349);
+  vec2 uv = (tile.xy + clamp(projected + 0.5, 0.03, 0.97)) / vec2(3.0, 2.0);
+  vec3 image = texture2D(map, uv, 0.95).rgb;
+  float coverage = 1.0 - smoothstep(0.36, 0.5, max(abs(projected.x), abs(projected.y)));
+  diffuseColor.rgb = mix(vec3(0.19, 0.24, 0.25), vec3(0.041, 0.058, 0.063) + image * 0.68, coverage * 0.92);
+`;
+
+/** Match the neutral capture to the bathroom's wall orientation and elevation. */
+function mirrorPlane(id: GuestBathId) {
+  const { x, z, yaw } = bathLayout[id].vanity;
+  const [left, right, back, front] = interiorBounds[id];
+  const side = yaw === Math.PI / 2;
+  const depth = (side ? right - left : front - back) - 0.149;
+  const index = guestBaths.indexOf(id);
+  return {
+    wall: new Vector4(x, z, depth, getRoom(id).floor === 'upper' ? UPPER_ELEVATION : 0),
+    tile: new Vector3(index % 3, 1 - Math.floor(index / 3), Number(side)),
+  };
+}
+
+/** Load only the active suite's atlas. The plan and isolated rooms retain plain silver. */
 export function finishSuiteMirrors(interior: Group) {
   if (typeof document === 'undefined') return;
-  const atlas = new TextureLoader().load(reflections);
+  const bath = guestBaths.find((id) => interior.getObjectByName(id));
+  if (!bath && !interior.getObjectByName('master')) return;
+  const projection = bath && mirrorPlane(bath);
+  const atlas = new TextureLoader().load(bath ? guestReflections : reflections);
   atlas.colorSpace = SRGBColorSpace;
   interior.traverse((mesh) => {
     if (!(mesh instanceof Mesh && mesh.material instanceof MeshStandardMaterial) || !mesh.name.endsWith('-mirror')) return;
     const material = mesh.material;
     material.map = atlas;
-    material.customProgramCacheKey = () => 'suite-reflection-v1';
+    material.customProgramCacheKey = () => projection ? 'guest-reflection-v1' : 'suite-reflection-v1';
     material.onBeforeCompile = (shader) => {
       const varying = 'varying vec3 suitePoint;\n';
+      if (projection) {
+        shader.uniforms.wall = { value: projection.wall };
+        shader.uniforms.tile = { value: projection.tile };
+        shader.fragmentShader = 'uniform vec4 wall;\nuniform vec3 tile;\n' + shader.fragmentShader;
+      }
       shader.vertexShader = varying + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsuitePoint = position;');
       shader.fragmentShader = varying + shader.fragmentShader.replace('#include <map_fragment>', '')
-        .replace('#include <color_fragment>', silvering);
+        .replace('#include <color_fragment>', projection ? guestSilvering : silvering);
     };
   });
 }

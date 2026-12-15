@@ -5,6 +5,16 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Seaview guest suites — next signed iPhone acceptance
+
+- Compare both floors and switch between guest bedrooms, lounges or desks,
+  vanities and showers. In the southeast and shared upper baths, choose Soak.
+  Check the northeast desk plant, the raised southeast lamp and the two tubs
+  in portrait. Confirm both bedside controls stay usable and bathroom lighting
+  stays independent. Switch from a furnished tour to an assigned room and
+  verify only the assigned controls remain. Watch memory and heat across
+  repeated transitions. Physical iPad testing stays deferred.
+
 ## Primary suite — next signed iPhone acceptance
 
 - In Upper → Primary suite → Immersive, check all six viewpoints with the
@@ -12,9 +22,6 @@ simulation-only staging scope. Recheck volatile external state before changing i
   dressing doors, then dim the spa independently. Return to the floor plan
   and compare device placement. Check memory and heat across repeated
   transitions between upper and lower floors. Physical iPad testing stays deferred.
-- Other bedrooms and bathrooms still use their original furnishings. Inspect
-  each room's door swings, windows and device anchors before adapting the
-  suite details. Keep isolated placements inside their assigned bounds.
 
 ## Seaview interiors — next signed iPhone acceptance
 

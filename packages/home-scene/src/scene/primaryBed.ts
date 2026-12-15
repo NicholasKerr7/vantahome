@@ -73,7 +73,7 @@ function bedsideCabinet(b: InteriorBuilder, x: number) {
 type Sample = (u: number, v: number) => Point;
 
 /** Stitch a smooth sheet between profile samples. Faces point up for the bedding and out for the shams. */
-function fabricGrid(columns: number, rows: number, sample: Sample) {
+export function fabricGrid(columns: number, rows: number, sample: Sample) {
   const vertices: number[] = [], triangles: number[] = [];
   for (let row = 0; row <= rows; row++) {
     for (let column = 0; column <= columns; column++) {
@@ -151,7 +151,7 @@ function throwRunner(b: InteriorBuilder) {
 }
 
 /** Pinch the perimeter of each pillow and give its front and back a down-filled, convex profile. */
-function readingPillow(b: InteriorBuilder, tint: string, position: Point, size: Point, yaw: number, tilt: number) {
+export function readingPillow(b: InteriorBuilder, tint: string, position: Point, size: Point, yaw: number, tilt: number) {
   const [width, height, thickness] = size;
   const turn = new Euler(-0.226, yaw, tilt, 'YXZ');
   for (const side of [-1, 1]) {

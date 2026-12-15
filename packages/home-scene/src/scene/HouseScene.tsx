@@ -1,3 +1,4 @@
+import { suiteKey } from './guestFinishes';
 import { usePavilionInspection } from '../PavilionInspection';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
 import { createHouseExterior, disposeHouseDetail, HOUSE_DETAIL, updateHouseExterior } from './houseExterior';
@@ -57,6 +58,8 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   const room = getRoom(roomId);
   const furnishedFloor = view === 'ground' || view === 'upper' ? view
     : view === 'immersive' && !room.outdoor ? room.floor : null;
+  // Keep the same geometry while switching lenses between a bedroom and its ensuite.
+  const furnishedSuite = view === 'immersive' ? suiteKey(room.id) : undefined;
   const preparedScene = useMemo(() => {
     const copy = privateRoomId ? isolateRoomGeometry(scene, getRoom(privateRoomId), model === 'exterior')
       : exteriorOnly ? prepareExteriorOverview(scene) : scene.clone(true);
@@ -71,9 +74,9 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
       }
     });
     if (model === 'exterior' && !privateRoomId) copy.add(createHouseExterior(copy));
-    if (furnishedFloor) fitInteriors(copy, model !== 'exterior', privateRoomId, furnishedFloor);
+    if (furnishedFloor) fitInteriors(copy, model !== 'exterior', privateRoomId, furnishedFloor, furnishedSuite);
     return copy;
-  }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor]);
+  }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor, furnishedSuite]);
   useSceneFrameReady(preparedScene, onReady);
 
   useLayoutEffect(() => {

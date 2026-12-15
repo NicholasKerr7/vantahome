@@ -30,7 +30,7 @@ function surfaceHeight(model: Object3D, name: string, x: number, z: number) {
 }
 
 describe('Seaview living, dining and kitchen', () => {
-  it('replaces the old furniture in the cutaway while retaining the bedroom and reusable source geometry', async () => {
+  it('replaces the old furniture in the cutaway while retaining reusable source geometry for the adjacent bedroom', async () => {
     const cached = await loadHouse('ground');
     const model = cached.clone(true);
     const original = surface(cached, 'ground--furniture-linen').geometry;
@@ -42,8 +42,10 @@ describe('Seaview living, dining and kitchen', () => {
     expect(cut).not.toBe(original);
     expect(surfaceHeight(cached, 'ground--furniture-linen', 7.878, -9.92)).toBeCloseTo(0.6);
     expect(surfaceHeight(model, 'ground--furniture-linen', 7.878, -9.92)).toBeUndefined();
-    expect(surfaceHeight(model, 'ground--furniture-linen', 11.4, -13.7)).toBeCloseTo(0.76);
-    expect(surfaceHeight(model, 'ground--furniture-stone', 11.9, -13.2)).toBeCloseTo(0.62);
+    expect(surfaceHeight(cached, 'ground--furniture-linen', 11.4, -13.7)).toBeCloseTo(0.76);
+    expect(surfaceHeight(model, 'ground--furniture-linen', 11.4, -13.7)).toBeUndefined();
+    expect(surfaceHeight(model, 'bedroom-2-fabric', 11.4, -13.7)).toBeGreaterThan(0.55);
+    expect(surfaceHeight(model, 'bedroom-2-stone', 11.9, -13.2)).toBeCloseTo(0.62);
     expect(surfaceHeight(model, 'living-fabric', 7.878, -9.92)).toBeCloseTo(0.476);
     expect(surfaceHeight(model, 'dining-stone', 12.72, -8.775)).toBeCloseTo(0.787, 3);
     expect(surfaceHeight(model, 'kitchen-stone', 14.54, -13.99)).toBeCloseTo(0.9475, 4);

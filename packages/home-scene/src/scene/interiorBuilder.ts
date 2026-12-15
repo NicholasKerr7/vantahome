@@ -7,7 +7,7 @@ import { addArt, addPlant } from './interiorDecor';
 import { interiorMaterial } from './interiorMaterials';
 
 export type Point = [number, number, number];
-export type Finish = 'wood' | 'stone' | 'fabric' | 'metal' | 'matte' | 'rug' | 'glass' | 'leaf' | 'lamp' | 'floor' | 'parquet' | 'pane' | 'mirror' | 'water';
+export type Finish = 'wood' | 'stone' | 'fabric' | 'metal' | 'matte' | 'rug' | 'glass' | 'leaf' | 'lamp' | 'floor' | 'parquet' | 'pane' | 'voile' | 'mirror' | 'water';
 type Rotation = number | Point;
 interface Batch { positions: number[]; normals: number[]; colors: number[]; indices: number[] }
 
@@ -21,6 +21,7 @@ export class InteriorBuilder {
   readonly cutaway: boolean;
   private readonly batches = new Map<Finish, Batch>();
   private readonly matrix = new Matrix4();
+  private frame?: Matrix4;
   private readonly normal = new Matrix3();
   private readonly point = new Vector3();
   private readonly color = new Color();
@@ -28,6 +29,18 @@ export class InteriorBuilder {
   /** Floor plans omit overhead joinery so seating, doors and appliances remain visible. */
   constructor(cutaway: boolean) {
     this.cutaway = cutaway;
+  }
+
+  /** Work in wall-local metres while baking straight into the room's existing material batches. */
+  local(x: number, z: number, yaw: number, draw: () => void) {
+    const parent = this.frame;
+    this.frame = new Matrix4().makeRotationY(yaw).setPosition(x, 0, z);
+    if (parent) this.frame.premultiply(parent);
+    try {
+      draw();
+    } finally {
+      this.frame = parent;
+    }
   }
 
   /** Transform local furniture axes around a vertical heading before applying pitch and roll. */
@@ -46,6 +59,7 @@ export class InteriorBuilder {
     if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
     const normals = geometry.getAttribute('normal');
     const { point, normal, color } = this;
+    if (this.frame) transform.premultiply(this.frame);
     normal.getNormalMatrix(transform);
     color.set(tint);
     for (let i = 0; i < positions.count; i++) {
@@ -130,7 +144,7 @@ export class InteriorBuilder {
       geometry.setIndex(batch.indices);
       const mesh = new Mesh(geometry, interiorMaterial(finish));
       mesh.name = name + '-' + finish;
-      mesh.castShadow = !['lamp', 'glass', 'mirror', 'pane', 'water', 'rug', 'floor', 'parquet'].includes(finish);
+      mesh.castShadow = !['lamp', 'glass', 'mirror', 'pane', 'voile', 'water', 'rug', 'floor', 'parquet'].includes(finish);
       mesh.receiveShadow = finish !== 'lamp';
       group.add(mesh);
     }

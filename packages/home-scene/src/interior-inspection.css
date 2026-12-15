@@ -73,3 +73,13 @@
   .interior-picker { min-width: 44px; }
   .interior-picker span { display: none; }
 }
+
+/* Reserve the picker width, including longer guest bathroom titles in phone portrait. */
+.dashboard-shell .viewport:has(.interior-picker) .viewport-identity {
+  max-width: calc(100% - 158px);
+}
+.dashboard-shell .viewport:has(.interior-picker) .viewport-identity h1 {
+  font-size: clamp(19px, 5.65cqw, 34px);
+  line-height: 1.08;
+  text-wrap: balance;
+}

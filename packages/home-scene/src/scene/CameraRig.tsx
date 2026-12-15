@@ -1,3 +1,4 @@
+import { isGuestRoom } from './guestFinishes';
 import { useInteriorView } from '../InteriorInspection';
 import { usePavilionPresentation } from '../PavilionInspection';
 import { pavilionCamera } from './pavilionLayout';
@@ -45,6 +46,10 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   const previousPavilionView = useRef(pavilionView);
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, gl, size } = useThree();
+  // Widen tall phone lenses enough to retain both bedside lamps and vanity sconces.
+  const guestLens = suite && !roomOnly && isGuestRoom(suite.room);
+  const extraAngle = guestLens ? MathUtils.clamp((0.69 - size.width / Math.max(1, size.height)) * 72, 0, 15) : 0;
+  const defaultFov = view === 'immersive' ? 72 + extraAngle : 42;
   const destination = useRef(new Vector3(27, 23, 14));
   const target = useRef(new Vector3(8, 1.2, -8));
   const currentLook = useRef(new Vector3(8, 1.2, -8));
@@ -152,9 +157,9 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
     controls.current?.target.copy(target.current);
     controls.current?.update();
     // Use the realized pose after OrbitControls applies its existing constraints.
-    recenter.setDefault(camera.position, controls.current?.target ?? target.current, view === 'immersive' ? 72 : 42);
+    recenter.setDefault(camera.position, controls.current?.target ?? target.current, defaultFov);
     moving.current = false;
-  }, [camera, recenter, view]);
+  }, [camera, recenter, defaultFov]);
 
   const navigation = `${view}:${floor}:${roomId}`;
   const previousNavigation = useRef(navigation);
@@ -217,10 +222,11 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
         }
       }
       if (suite && suite.room === cameraRoomId && !roomOnly) {
-        const eye = portrait && 'portraitEye' in suite ? suite.portraitEye : suite.eye;
-        const aim = portrait && 'portraitAim' in suite ? suite.portraitAim : suite.aim;
-        destination.current.set(eye[0], eye[1] + UPPER_ELEVATION, eye[2]);
-        target.current.set(aim[0], aim[1] + UPPER_ELEVATION, aim[2]);
+        const eye = portrait && suite.portraitEye ? suite.portraitEye : suite.eye;
+        const aim = portrait && suite.portraitAim ? suite.portraitAim : suite.aim;
+        const elevation = cameraFloor === 'upper' ? UPPER_ELEVATION : 0;
+        destination.current.set(eye[0], eye[1] + elevation, eye[2]);
+        target.current.set(aim[0], aim[1] + elevation, aim[2]);
       }
       if (cameraRoomId === 'grounds') {
         const fitted = getEntranceCamera(size.width / Math.max(1, size.height));
@@ -282,12 +288,13 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       const radius = MathUtils.clamp(offset.length(), minimumOrbitDistance, maximumOrbitDistance);
       destination.current.copy(target.current).add(offset.setLength(radius));
     }
-    recenter.setDefault(destination.current, target.current, view === 'immersive' ? 72 : 42);
+    recenter.setDefault(destination.current, target.current, defaultFov);
     moving.current = true;
     // Only slide between lenses of this same cutaway. Ordinary room changes must never fly through walls.
     if (reducedMotion || (view === 'immersive' && !changingLens) || exteriorOnly) finishCameraMove();
   }, [
     finishCameraMove,
+    defaultFov,
     dining,
     suite,
     pavilionView,
@@ -418,7 +425,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       return;
     }
     if (camera instanceof PerspectiveCamera) {
-      const desiredFov = retainedFov.current ?? (view === 'immersive' ? 72 : 42);
+      const desiredFov = retainedFov.current ?? defaultFov;
       const nextFov = reducedMotion
         ? desiredFov
         : MathUtils.damp(camera.fov, desiredFov, 6, Math.min(delta, 0.08));

@@ -1,3 +1,6 @@
+import { bathShadowFootprints } from './guestBath';
+import { bedroomShadows } from './guestLounge';
+import { guestBedrooms, guestBaths, type GuestRoomId } from './guestFinishes';
 import {
   DataTexture, Float32BufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh,
   MeshStandardMaterial, type Group,
@@ -51,7 +54,11 @@ const spa: Footprint[] = [
   [3.60, -13.873, 0.305, 0.665, 0.18, 0.62], [3.58, -15.64, 0.16, 0.215, 0.24, 0.52],
   [4.04, -14.42, 0.069, 0.069, 0.06, 0.65], [4.775, -15.455, 0.15, 0.328, 0.185, 0.4],
 ];
-const footprints = { living, dining: diningShadows(), kitchen, master, dressing, spa };
+const guestShadows = Object.fromEntries([
+  ...guestBedrooms.map((id) => [id, bedroomShadows(id)]),
+  ...guestBaths.map((id) => [id, bathShadowFootprints(id)]),
+]) as Record<GuestRoomId, Footprint[]>;
+const footprints = { ...guestShadows, living, dining: diningShadows(), kitchen, master, dressing, spa };
 type Bounds = readonly [number, number, number, number];
 const resolution = 192;
 
