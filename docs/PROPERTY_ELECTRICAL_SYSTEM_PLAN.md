@@ -24,30 +24,31 @@ reference. Keep those files outside the tracked app and shipped assets. Reuse th
 local research rather than rediscovering it; recheck volatile authority rules,
 equipment approvals and tariffs before procurement.
 
-## Energy Pavilion coordination drawings P03
+## Energy Pavilion coordination drawings P04
 
-The private package `VantaHome_Energy_Pavilion_P03.zip` sits beside the owner
-dossier. The adjacent `energy-pavilion-p03/` folder contains the extracted set.
-P03 supersedes P02 for review. Keep drawings, source models and equipment
-locations outside the repository and shipped app.
+The private package `VantaHome_Energy_Pavilion_P04.zip` sits beside the owner
+dossier. The adjacent `energy-pavilion-p04/` folder contains the extracted set.
+P04 supersedes P03 for concept review. Keep the plans, models, equipment
+locations and survey information outside the repository and shipped app.
 
-- The 15-page A3 PDF has four presentation sheets, eight CAD sheets and three
-  standby-generator review sheets (S-001 through S-003). Six renders cover the
-  simplified landscaping, exterior, cutaway, equipment and a separate G1
-  finish study. Both editable Blender scenes and the USDZ cutaway are included.
-- A-101 separates electrical and water services and omits the buried water tank.
-  Confirm the water source independently. M-901 documents the simulation at
-  `4e1a6e7`. The app and original property plan remain unchanged.
-- Keep G1 on P04 and C03. The old screened bay falls short of the Jamaica Fire
-  Brigade home-distance guidance in the model and does not fit the example
-  manufacturer's clearances. S-002 marks a survey area only. No pad, model,
-  fuel or service route is selected. Check neighbours, drainage, boundaries,
-  airflow, fire provisions and local approvals before procurement.
-- Both DXFs passed audit. Checks covered eight rendered CAD layouts, 39
-  dimensions, 11 block positions, 21 connection IDs, modeled separation
-  distances and PDF navigation. Both Blender files reopened without external
-  dependencies. The USDZ passed ARKit validation. Phone viewing, field
-  measurements, permits and installation engineering remain outstanding.
+- The 17-page A3 set contains four presentation sheets, nine CAD sheets and
+  four siting sheets. The package includes two DXFs, three editable Blender
+  scenes, a USDZ cutaway, eight Blender views, a twilight illustration, the
+  labelled site overview and two registers.
+- A-101 keeps electrical and water services separate. Confirm the water supply.
+  A-103 places G1 on an independent base on an open terrace next to the wet
+  room. Keep power path P04 and control path C03. M-901 records the previous
+  simulated layout. The old screened bay lacks the example service clearances.
+- C-101 and S-004 reflect the owner's revised direction for the house and
+  septic tank. The smaller tile field occupies B. All shifts and the field
+  size are illustrative. S-002 shows how a small change in the assumed house
+  position can put G1 inside the Jamaica Fire Brigade's recommended distance.
+  S-003 lists siting and equipment checks. No location is approved.
+- Both DXFs passed audit. Checks covered nine CAD layouts, 50 dimensions,
+  12 block positions, 21 connection IDs, the G1 envelope, model separations
+  and PDF navigation. All three Blender scenes reopened without external
+  dependencies. The USDZ passed ARKit validation. Phone viewing, survey,
+  equipment selection, engineering and local approvals remain outstanding.
 
 ## Design direction
 
