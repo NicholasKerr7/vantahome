@@ -9,7 +9,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { getEntranceCamera, getExteriorPrivacyDistance, getLandscapeCamera } from './siteGeometry';
 import { getOverviewDistanceScale } from './overviewFraming';
 import { getRoom } from '../data';
-import { ROOM_POSITIONS, type HouseSceneProps } from './types';
+import { ROOM_POSITIONS, UPPER_ELEVATION, type HouseSceneProps } from './types';
 import { useCinematicStore } from '../cinematicStore';
 import { canPlayCinematic } from './cinematicMotion';
 import { CameraRecenterTracker } from './cameraRecenter';
@@ -40,7 +40,7 @@ interface TourReturnPose extends TourReturnLayout {
 /** Animate camera presets, then hand complete control back to the visitor. */
 export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomOnly = false, exteriorOnly = false, tourAllowed = true, tourFrame }: CameraProps) {
   const { inspection, pose: pavilionPose } = usePavilionPresentation();
-  const { dining } = useInteriorView();
+  const { dining, suite } = useInteriorView();
   const pavilionView = inspection?.view;
   const previousPavilionView = useRef(pavilionView);
   const controls = useRef<OrbitControlsImpl>(null);
@@ -167,7 +167,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   // Device inspection must not reset an orbit; only immersive room navigation moves it.
   const cameraFloor = view === 'exterior' ? 'ground' : floor;
   const cameraRoomId = view === 'exterior' ? 'grounds' : roomId;
-  const presetNavigation = `${view}:${cameraFloor}:${cameraRoomId}:${dining}:${resetViewVersion}`;
+  const presetNavigation = `${view}:${cameraFloor}:${cameraRoomId}:${dining}:${suite?.id ?? ''}:${resetViewVersion}`;
   const previousPresetNavigation = useRef(presetNavigation);
   const previousPrivacy = useRef({ roomOnly, exteriorOnly });
 
@@ -215,6 +215,12 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
           destination.current.set(13.81, 1.55, -10.14);
           target.current.set(15.46, 1.14, -13.27);
         }
+      }
+      if (suite && suite.room === cameraRoomId && !roomOnly) {
+        const eye = portrait && 'portraitEye' in suite ? suite.portraitEye : suite.eye;
+        const aim = portrait && 'portraitAim' in suite ? suite.portraitAim : suite.aim;
+        destination.current.set(eye[0], eye[1] + UPPER_ELEVATION, eye[2]);
+        target.current.set(aim[0], aim[1] + UPPER_ELEVATION, aim[2]);
       }
       if (cameraRoomId === 'grounds') {
         const fitted = getEntranceCamera(size.width / Math.max(1, size.height));
@@ -283,6 +289,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   }, [
     finishCameraMove,
     dining,
+    suite,
     pavilionView,
     pavilionPose,
     cameraFloor,

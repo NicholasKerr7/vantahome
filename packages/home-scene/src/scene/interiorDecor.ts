@@ -105,3 +105,27 @@ export function addPlant(b: InteriorBuilder, [x, y, z]: Point, height: number, w
     }
   }
 }
+
+/** Scalloped reading chair with a low brass swivel base and a cushion aligned to the backrest. */
+export function addSwivelChair(b: InteriorBuilder, x: number, z: number, yaw: number,
+  [base, seat, back, trim]: [string, string, string, string]) {
+  b.drum('metal', '#493b30', [x, 0.065, z], [0.543, 0.096, 0.543]);
+  b.drum('metal', '#b98b54', [x, 0.117, z], [0.582, 0.016, 0.582]);
+  b.lathe('fabric', base, [x, 0.123, z], [
+    [0, 0], [0.295, 0], [0.359, 0.021], [0.402, 0.119], [0.403, 0.171], [0.373, 0.208], [0, 0.208],
+  ]);
+  b.lathe('fabric', seat, [x, 0.319, z], [
+    [0, 0], [0.312, 0], [0.352, 0.029], [0.359, 0.086], [0.338, 0.14], [0.278, 0.155], [0, 0.154],
+  ]);
+  const seam: Point[] = [];
+  for (let i = -7; i <= 7; i++) {
+    const a = yaw + i * 0.237;
+    const height = 0.627 - 0.223 * (i / 7) ** 2;
+    const sx = Math.sin(a), sz = Math.cos(a);
+    b.box('fabric', back, [x + 0.385 * sx, 0.235 + height / 2, z + 0.385 * sz],
+      [0.133, height, 0.145], 0.058, [0.085, a, 0]);
+    seam.push([x + 0.412 * sx, 0.23 + height, z + 0.412 * sz]);
+  }
+  b.tube('fabric', trim, seam, 0.008);
+  b.box('fabric', '#cfb898', [x + Math.sin(yaw) * 0.19, 0.603, z + Math.cos(yaw) * 0.19], [0.425, 0.284, 0.142], 0.07, [0.29, yaw, 0.053]);
+}

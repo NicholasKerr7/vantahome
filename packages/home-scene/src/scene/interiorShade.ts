@@ -34,7 +34,24 @@ function diningShadows(): Footprint[] {
   return patches;
 }
 
-const footprints = { living, dining: diningShadows(), kitchen };
+// Keep contact shadows on the same local floor as the millwork, including the two bench feet.
+const master: Footprint[] = [
+  [10, -15.19, 0.94, 1.03, 0.31, 0.78],
+  [8.655, -15.9, 0.223, 0.202, 0.17, 0.72], [11.345, -15.9, 0.223, 0.202, 0.17, 0.72],
+  [9.48, -13.635, 0.116, 0.19, 0.18, 0.64], [10.52, -13.635, 0.116, 0.19, 0.18, 0.64],
+  [10, -13.635, 0.669, 0.133, 0.226, 0.27], [11.77, -12.36, 0.214, 0.214, 0.26, 0.74],
+  [11.06, -12.43, 0.127, 0.127, 0.135, 0.62], [9.72, -11.92, 0.85, 0.136, 0.272, 0.48],
+  [7.86, -15.36, 0.135, 0.135, 0.14, 0.69],
+];
+const dressing: Footprint[] = [
+  [6.215, -15.668, 0.972, 0.25, 0.18, 0.72], [7.056, -14.784, 0.167, 0.49, 0.13, 0.67],
+  [6.215, -12.054, 0.924, 0.24, 0.275, 0.58],
+];
+const spa: Footprint[] = [
+  [3.60, -13.873, 0.305, 0.665, 0.18, 0.62], [3.58, -15.64, 0.16, 0.215, 0.24, 0.52],
+  [4.04, -14.42, 0.069, 0.069, 0.06, 0.65], [4.775, -15.455, 0.15, 0.328, 0.185, 0.4],
+];
+const footprints = { living, dining: diningShadows(), kitchen, master, dressing, spa };
 type Bounds = readonly [number, number, number, number];
 const resolution = 192;
 
@@ -65,7 +82,7 @@ function shadowField(room: keyof typeof footprints, [x0, x1, z0, z1]: Bounds) {
 export function groundFurniture(group: Group, zone: keyof typeof footprints, bounds: Bounds) {
   const [x0, x1, z0, z1] = bounds;
   const data = shadowField(zone, bounds);
-  for (const finish of ['floor', 'rug']) {
+  for (const finish of ['floor', 'parquet', 'rug']) {
     const mesh = group.getObjectByName(zone + '-' + finish);
     if (!(mesh instanceof Mesh && mesh.material instanceof MeshStandardMaterial)) continue;
     const points = mesh.geometry.getAttribute('position');

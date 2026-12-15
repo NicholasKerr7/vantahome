@@ -4,6 +4,8 @@ import type { Finish } from './interiorBuilder';
 
 const finishSettings: Record<Finish, [roughness: number, metalness: number]> = {
   wood: [0.41, 0.02], stone: [0.34, 0.03], fabric: [0.89, 0], rug: [0.95, 0], floor: [0.53, 0.02],
+  water: [0.155, 0.14], mirror: [0.27, 0.19],
+  parquet: [0.46, 0.02], pane: [0.09, 0.19],
   matte: [0.67, 0], metal: [0.31, 0.67], glass: [0.15, 0.62], leaf: [0.57, 0], lamp: [0.38, 0.1],
 };
 
@@ -19,12 +21,33 @@ const stone = `
 
 const grainFor: Partial<Record<Finish, string>> = {
   stone,
+  water: `
+    // The still bath catches a soft caustic, without an extra frame loop.
+    float bend = cinematicNoise(uv * vec2(12.0, 6.0));
+    vec2 current = uv * vec2(13.0, 10.0) + vec2(bend, -bend) * 0.67;
+    float ripple = abs(cinematicNoise(current) + 0.38 * cinematicNoise(current.yx * 1.75));
+    float ridge = 1.0 - smoothstep(0.0, 0.062 + fwidth(ripple), ripple);
+    diffuseColor.rgb *= 0.95 + 0.31 * bend + 0.18 * ridge * cinematicDetailVisibility(current);
+  `,
   floor: stone + `
     vec2 slab = (uv + vec2(0.20, 0.11)) / 1.12;
     vec2 pixel = max(vec2(0.0001), fwidth(slab));
     vec2 joint = 0.5 - abs(fract(slab) - 0.5);
     vec2 grout = (1.0 - smoothstep(vec2(0.0), pixel + 0.0018, joint)) * min(vec2(1.0), 0.003 / pixel);
     diffuseColor.rgb *= 1.0 + 0.044 * cinematicHash(floor(slab)) - 0.46 * max(grout.x, grout.y);
+  `,
+  parquet: `
+    // Stagger long smoked-oak boards and vary the grain with each cut. Fade seams at plan scale.
+    vec2 board = uv / vec2(0.196, 1.55);
+    board.y += cinematicHash(vec2(floor(board.x), 0.0));
+    float sawn = cinematicHash(floor(board));
+    vec2 local = fract(board);
+    vec2 pixel = max(fwidth(uv), vec2(0.0001));
+    vec2 joint = (0.5 - abs(local - 0.5)) * vec2(0.196, 1.55);
+    vec2 shade = (1.0 - smoothstep(vec2(0.0), pixel + 0.001, joint)) * min(vec2(1.0), 0.002 / pixel);
+    float wave = cinematicNoise(vec2(uv.x * 9.1, uv.y * 1.37));
+    float fibre = cinematicNoise(vec2(uv.x * 151.0 + wave * 2.6, uv.y * 3.73 + sawn * 8.0));
+    diffuseColor.rgb *= 0.91 + sawn * 0.19 + fibre * 0.23 + wave * 0.085 - max(shade.x, shade.y) * 0.49;
   `,
   wood: `
     uv = uv.yx;
@@ -44,11 +67,17 @@ const grainFor: Partial<Record<Finish, string>> = {
   `,
 };
 
-/** Keep one shader per tactile finish, without texture downloads or a second lighting pass. */
+/** Keep one shader per tactile finish, with no additional lighting pass. */
 export function interiorMaterial(finish: Finish) {
   const [roughness, metalness] = finishSettings[finish];
   const material = new MeshStandardMaterial({ vertexColors: true, roughness, metalness, side: DoubleSide });
   material.name = 'Seaview ' + finish;
+  if (finish === 'pane') {
+    material.transparent = true;
+    material.opacity = 0.15;
+    material.depthWrite = false;
+    material.forceSinglePass = true;
+  }
   const detail = grainFor[finish];
   if (!detail) return material;
   material.customProgramCacheKey = () => 'interior-grain-v1-' + finish;

@@ -27,7 +27,7 @@ import { SceneLighting } from './SceneLighting';
 import { SolarLightPools } from './SolarLightPools';
 import { WeatherEffects } from './WeatherEffects';
 import siteLayout from '../site-layout.json';
-import { readDevice, type HouseSceneProps } from './types';
+import { readDevice, UPPER_ELEVATION, type HouseSceneProps } from './types';
 import { usePageMotion } from './usePageMotion';
 import { useSceneFrameReady } from './useSceneFrameReady';
 import { AdaptiveQuality } from './AdaptiveQuality';
@@ -54,9 +54,11 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   const washer = readDevice(deviceStates, 'laundry-washer');
   const privateRoomId = requiresRoomIsolation(access, view) ? roomId : '';
   const exteriorOnly = view === 'exterior' && (cinematic || !canExploreInteriorLayout(access));
-  const furnished = view === 'ground' || (view === 'immersive' && !getRoom(roomId).outdoor && getRoom(roomId).floor === 'ground');
+  const room = getRoom(roomId);
+  const furnishedFloor = view === 'ground' || view === 'upper' ? view
+    : view === 'immersive' && !room.outdoor ? room.floor : null;
   const preparedScene = useMemo(() => {
-    const copy = privateRoomId ? isolateRoomGeometry(scene, getRoom(privateRoomId))
+    const copy = privateRoomId ? isolateRoomGeometry(scene, getRoom(privateRoomId), model === 'exterior')
       : exteriorOnly ? prepareExteriorOverview(scene) : scene.clone(true);
     // Replace the original presentation lawn only in the complete house view.
     const oldSite = copy.getObjectByName(siteLayout.runtime.replaceExistingGroup);
@@ -69,9 +71,9 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
       }
     });
     if (model === 'exterior' && !privateRoomId) copy.add(createHouseExterior(copy));
-    if (furnished) fitInteriors(copy, model === 'ground', privateRoomId);
+    if (furnishedFloor) fitInteriors(copy, model !== 'exterior', privateRoomId, furnishedFloor);
     return copy;
-  }, [scene, model, exteriorOnly, privateRoomId, furnished]);
+  }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor]);
   useSceneFrameReady(preparedScene, onReady);
 
   useLayoutEffect(() => {
@@ -146,7 +148,9 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
   const studio = pavilionRoom && Boolean(inspection);
   const showSite = !roomOnly && !studio && (view === 'exterior' || view === 'immersive');
   const exteriorOnly = props.view === 'exterior' && !canExploreInteriorLayout(access);
-  const bounds = roomOnly ? getRoom(props.roomId).bounds : undefined;
+  const isolated = roomOnly ? getRoom(props.roomId) : undefined;
+  const bounds = isolated?.bounds;
+  const slabHeight = view === 'immersive' && isolated?.floor === 'upper' ? UPPER_ELEVATION : 0;
   const visibleStates = useMemo(() => scopeSceneDeviceStates(props.deviceStates, access), [props.deviceStates, access]);
   const visibleProps = { ...props, access, view, cinematic, deviceStates: visibleStates };
   // Reset animation history immediately on revocation instead of easing from a formerly visible reading.
@@ -183,7 +187,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
         {showSite && <SolarLightPools deviceStates={visibleStates} reducedMotion={props.reducedMotion} />}
         {!roomOnly && !studio && weather ? <WeatherEffects weather={weather} view={view} roomId={props.roomId} reducedMotion={props.reducedMotion} /> : null}
       </Suspense>
-      {bounds && props.roomId !== 'utility' && <mesh position={[(bounds[0] + bounds[1]) / 2, -0.08, (bounds[2] + bounds[3]) / 2]} receiveShadow>
+      {bounds && props.roomId !== 'utility' && <mesh position={[(bounds[0] + bounds[1]) / 2, slabHeight - 0.08, (bounds[2] + bounds[3]) / 2]} receiveShadow>
         <boxGeometry args={[bounds[1] - bounds[0], 0.12, bounds[3] - bounds[2]]} /><meshStandardMaterial color="#b6aca0" roughness={0.7} />
       </mesh>}
       {!studio && <mesh position={[8, -1.02, -8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[200, 200]} /><shadowMaterial color="#02080c" transparent opacity={0.42} depthWrite={false} /></mesh>}

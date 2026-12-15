@@ -1,15 +1,22 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
 import type { RoomDefinition } from '../data';
+import { UPPER_ELEVATION } from './types';
 import { interiorBounds } from './interiorBounds';
 
 /** Extract complete indoor triangles, since exported meshes batch furniture from many rooms by material. */
-export function isolateRoomGeometry(scene: Object3D, room: RoomDefinition): Object3D {
+export function isolateRoomGeometry(scene: Object3D, room: RoomDefinition, completeHouse = false): Object3D {
   const copy = scene.clone(true);
   copy.updateMatrixWorld(true);
+  // Complete-house exports stack both floors at identical X/Z coordinates.
+  const elevation = completeHouse && room.floor === 'upper' ? UPPER_ELEVATION : 0;
   const bounds = room.outdoor ? undefined : room.bounds;
   copy.traverse((node) => {
     if (!(node instanceof Mesh)) return;
-    if (!bounds) { node.visible = false; node.layers.disableAll(); return; }
+    if (!bounds || (completeHouse && node.name.startsWith(room.floor === 'upper' ? 'ground--' : 'upper--'))) {
+      node.visible = false;
+      node.layers.disableAll();
+      return;
+    }
     const original = node.geometry as BufferGeometry;
     const positions = original.getAttribute('position');
     if (!positions) { node.visible = false; node.layers.disableAll(); return; }
@@ -21,7 +28,7 @@ export function isolateRoomGeometry(scene: Object3D, room: RoomDefinition): Obje
       if (room.id === 'kitchen' && (point.z < interiorBounds.dining[2]
         ? point.x < interiorBounds.kitchen[0] : point.x > interiorBounds.dining[1])) continue;
       inside[index] = Number(point.x >= bounds[0] && point.x <= bounds[1]
-        && point.z >= bounds[2] && point.z <= bounds[3] && point.y >= -0.3 && point.y <= 3);
+        && point.z >= bounds[2] && point.z <= bounds[3] && point.y >= elevation - 0.3 && point.y <= elevation + 3);
     }
     const indices = original.getIndex();
     const count = indices?.count ?? positions.count;

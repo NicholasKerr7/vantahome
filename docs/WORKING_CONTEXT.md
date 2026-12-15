@@ -51,6 +51,25 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Seaview primary suite — December 15 / browser built, phone pending
+
+- Upper-floor plan, placement and immersive views share the new bedroom and spa.
+  The dressing room requires furnished layout access. Only the active floor
+  gets new furnishings. The plan removes overhead shells but keeps their
+  controls. The bedroom circuit lights the dressing gallery. The spa and
+  bedside lamps retain independent control.
+- The immersive picker links Bedroom, Lounge, Vanity, Wardrobe, Bath and Shower.
+  Switching to and from the spa uses normal room navigation. Mirrors sample
+  neutral room renders from the bundled 32 KB atlas, so they do not duplicate
+  the live scene or show live state. No additional lights or network requests.
+- The full browser preview at `http://127.0.0.1:5188/` served 32,643,779 bytes
+  for the embedded scene, SHA-256 `b285139beb9e10479b4c783d986e8848d3d26ba605079a9aa57a22b126a6c3cc`.
+  Host and scene type checks, 2,199 scene tests and 8 packaging tests passed.
+  Browser checks covered six views across five phone/tablet layouts, five
+  quick controls, keyboard selection, plan return and revoking layout access
+  down to one bedside lamp. See `work/suite-native2.log`, `work/suite-tests.log`
+  and `work/suite-controls-final.log`. No signed device build or deployment.
+
 ## Seaview living room, kitchen and dining — December 15 / browser built, phone pending
 
 - The Three.js ground plan, immersive rooms and device placement editor share

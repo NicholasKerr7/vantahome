@@ -31,7 +31,7 @@ function createPlacementPavilion(): Group {
 export function preparePlacementModel(scenes: readonly Object3D[], room: RoomDefinition): Object3D {
   if (!room.outdoor) {
     const isolated = isolateRoomGeometry(scenes[0]!, room);
-    fitInteriors(isolated, true, room.id);
+    fitInteriors(isolated, true, room.id, room.floor);
     return isolated;
   }
   const model = new Group();

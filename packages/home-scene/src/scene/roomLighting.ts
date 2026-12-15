@@ -13,7 +13,7 @@ const ROOM_FILLS = [
 ] as const;
 
 /** Bind architectural fill to the same power, dimming and color state as its fixture. */
-export function roomFillLights({ deviceStates, view, floor, night }: Pick<HouseSceneProps, 'deviceStates' | 'view' | 'floor' | 'night'>) {
+export function roomFillLights({ deviceStates, view, floor, night }: Pick<HouseSceneProps, 'deviceStates' | 'view' | 'floor' | 'night'>, dressing = false) {
   const full = view === 'exterior' || view === 'immersive';
   return ROOM_FILLS.flatMap((fill) => {
     const device = getDevice(fill.id)!;
@@ -21,9 +21,11 @@ export function roomFillLights({ deviceStates, view, floor, night }: Pick<HouseS
     if (!full && room.floor !== floor) return [];
     const light = readLabLightState(device, readDevice(deviceStates, fill.id));
     const elevation = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
+    // Reuse the suite circuit for the vanity rather than introducing a seventh point light.
+    const position = dressing && view === 'immersive' && fill.id === 'master-light' ? [6.215, 2.25, -13.85] : fill.position;
     return [{
       id: fill.id,
-      position: [fill.position[0], fill.position[1] + elevation, fill.position[2]] as [number, number, number],
+      position: [position[0], position[1] + elevation, position[2]] as [number, number, number],
       intensity: light.on ? (night ? fill.night : fill.day) * light.brightness / 100 : 0,
       color: light.colorHex,
       distance: fill.distance,

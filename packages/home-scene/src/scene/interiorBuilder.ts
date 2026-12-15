@@ -7,7 +7,7 @@ import { addArt, addPlant } from './interiorDecor';
 import { interiorMaterial } from './interiorMaterials';
 
 export type Point = [number, number, number];
-export type Finish = 'wood' | 'stone' | 'fabric' | 'metal' | 'matte' | 'rug' | 'glass' | 'leaf' | 'lamp' | 'floor';
+export type Finish = 'wood' | 'stone' | 'fabric' | 'metal' | 'matte' | 'rug' | 'glass' | 'leaf' | 'lamp' | 'floor' | 'parquet' | 'pane' | 'mirror' | 'water';
 type Rotation = number | Point;
 interface Batch { positions: number[]; normals: number[]; colors: number[]; indices: number[] }
 
@@ -130,7 +130,7 @@ export class InteriorBuilder {
       geometry.setIndex(batch.indices);
       const mesh = new Mesh(geometry, interiorMaterial(finish));
       mesh.name = name + '-' + finish;
-      mesh.castShadow = !['lamp', 'glass', 'rug', 'floor'].includes(finish);
+      mesh.castShadow = !['lamp', 'glass', 'mirror', 'pane', 'water', 'rug', 'floor', 'parquet'].includes(finish);
       mesh.receiveShadow = finish !== 'lamp';
       group.add(mesh);
     }

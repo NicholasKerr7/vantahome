@@ -39,6 +39,18 @@ describe('device-controlled room illumination', () => {
     }
   });
 
+  it('borrows the authorized suite fill at the vanity without adding or powering a light', () => {
+    const deviceStates = { 'master-light': { on: true, level: 40 } };
+    const options = { deviceStates, view: 'immersive', floor: 'upper', night: true } as const;
+    const bedroom = roomFillLights(options);
+    const dressing = roomFillLights(options, true);
+    expect(dressing).toHaveLength(bedroom.length);
+    expect(dressing.find(({ id }) => id === 'master-light')).toMatchObject({
+      position: [6.215, UPPER_ELEVATION + 2.25, -13.85], intensity: 2,
+    });
+    expect(roomFillLights({ ...options, deviceStates: {} }, true).every(({ intensity }) => !intensity)).toBe(true);
+  });
+
   it('treats missing light state as off instead of leaving decorative illumination on', () => {
     expect(roomFillLights({ deviceStates: {}, view: 'exterior', floor: 'ground', night: true })
       .every((light) => light.intensity === 0)).toBe(true);

@@ -1,5 +1,5 @@
 import { Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
-import { getDevice, getRoom } from '../data';
+import { getDevice, getRoom, type FloorId } from '../data';
 import { readLabLightState } from '../lightAppearance';
 import { canViewSceneDevice, type SceneAccess } from '../sceneAccess';
 import type { DeviceStates } from '../simulationTypes';
@@ -11,24 +11,35 @@ import { finishCeiling } from './interiorEnvelope';
 import { groundFurniture } from './interiorShade';
 import { addKitchen } from './interiorKitchen';
 import { addLivingRoom } from './interiorLiving';
-import { readDevice } from './types';
+import { addPrimarySuite, finishSuiteCeiling } from './primarySuite';
+import { addPrimaryDressing } from './primaryDressing';
+import { addPrimarySpa } from './primarySpa';
+import { finishSuiteMirrors } from './suiteReflections';
+import { readDevice, UPPER_ELEVATION } from './types';
 
 export const INTERIOR = 'seaview-interior';
 const zones = [
-  { id: 'living', room: 'living', add: addLivingRoom, rect: interiorBounds.living },
-  { id: 'dining', room: 'kitchen', add: addDiningRoom, rect: interiorBounds.dining },
-  { id: 'kitchen', room: 'kitchen', add: addKitchen, rect: interiorBounds.kitchen },
+  { id: 'living', floor: 'ground', room: 'living', add: addLivingRoom, light: 'living-light' },
+  { id: 'dining', floor: 'ground', room: 'kitchen', add: addDiningRoom, light: 'dining-light' },
+  { id: 'kitchen', floor: 'ground', room: 'kitchen', add: addKitchen, light: 'kitchen-light' },
+  { id: 'master', floor: 'upper', room: 'master', add: addPrimarySuite, light: 'master-light' },
+  // The gallery between the two rooms has no separate grant. It belongs only to a shared floor layout.
+  { id: 'dressing', floor: 'upper', room: null, add: addPrimaryDressing, light: 'master-light' },
+  { id: 'spa', floor: 'upper', room: 'bath-5', add: addPrimarySpa, light: 'bath-5-light' },
 ] as const;
 type Zone = typeof zones[number];
 
-/** Filter only the connected furniture inside a room. The kitchen's bounding rectangle includes a bedroom. */
-function removeOldFurniture(model: Object3D, active: readonly Zone[]) {
+/** Filter complete triangles in the old furniture batches without touching adjacent rooms or the source. */
+function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: FloorId, cutaway: boolean) {
+  const footprint = active.map(({ id }) => interiorBounds[id]);
+  const furniture = floor + '--furniture-';
   model.updateMatrixWorld(true);
   const p = new Vector3();
   model.traverseVisible((node) => {
     if (!(node instanceof Mesh)) return;
     const speaker = /^ground--luxury-device-(graphite|linen|walnut)$/.test(node.name) && active.some(({ id }) => id === 'living');
-    if (!speaker && !node.name.startsWith('ground--furniture-') && node.name !== 'ground--sand') return;
+    const ceiling = cutaway && floor === 'upper' && node.name.startsWith('upper--luxury-device-');
+    if (!speaker && !ceiling && !node.name.startsWith(furniture) && !(floor === 'ground' && node.name === 'ground--sand')) return;
     const source = node.geometry;
     const positions = source.getAttribute('position');
     const index = source.getIndex();
@@ -41,7 +52,9 @@ function removeOldFurniture(model: Object3D, active: readonly Zone[]) {
         inside[i] = Number(Math.abs(p.x - 9.82) < 0.083 && Math.abs(p.z + 11.405) < 0.083 && p.y >= 1.199 && p.y <= 1.451);
         continue;
       }
-      for (const { rect: [left, right, back, front] } of active) {
+      // Only the four ceiling shells sit above 2.49 m. Keep the AC, curtain rail and bedside lamps.
+      if (ceiling && p.y < 2.49) continue;
+      for (const [left, right, back, front] of footprint) {
         if (p.x >= left && p.x <= right && p.z >= back && p.z <= front) inside[i] = 1;
       }
     }
@@ -66,30 +79,36 @@ function removeOldFurniture(model: Object3D, active: readonly Zone[]) {
   });
 }
 
-/** One continuous stone grid crosses the open living and dining rooms, ending at the terrace. */
+/** Staggered oak meets stone at the spa. Never span the gap into an unassigned room. */
 function finishFloor(b: InteriorBuilder, zone: Zone, isolated: boolean) {
-  const [left, edge, back, front] = zone.rect;
-  const right = isolated ? Math.min(edge, getRoom(zone.room).bounds![1]) : edge;
-  const end = isolated ? Math.min(front, getRoom(zone.room).bounds![3]) : front;
-  b.box('floor', '#b9ab96', [(left + right) / 2, 0.006, (back + end) / 2], [right - left, 0.012, end - back]);
+  const [left, edge, back, front] = interiorBounds[zone.id];
+  const bounds = isolated && zone.room ? getRoom(zone.room).bounds : undefined;
+  const right = Math.min(edge, bounds?.[1] ?? edge);
+  const end = Math.min(front, bounds?.[3] ?? front);
+  const wood = zone.id === 'master' || zone.id === 'dressing';
+  b.box(wood ? 'parquet' : 'floor', wood ? '#926b50' : '#b9ab96', [(left + right) / 2, 0.006, (back + end) / 2], [right - left, 0.012, end - back]);
 }
 
 /** Furnish only the authorized rooms of a clone, after any room isolation and before material preparation. */
-export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '') {
-  const active = zones.filter(({ room }) => !isolatedRoom || room === isolatedRoom);
-  if (!active.length || !model.getObjectByName('ground--furniture-linen')) return;
-  removeOldFurniture(model, active);
+export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '', floor: FloorId = 'ground') {
+  const active = zones.filter((zone) => zone.floor === floor && (!isolatedRoom || zone.room === isolatedRoom));
+  if (!active.length || !model.getObjectByName(floor + '--furniture-linen')) return;
+  cutOriginalBatches(model, active, floor, cutaway);
   const detail = new Group();
   detail.name = INTERIOR;
+  // The complete house uses world elevation. The two plan exports use floor-local coordinates.
+  if (floor === 'upper' && !cutaway) detail.position.y = UPPER_ELEVATION;
   for (const zone of active) {
     const builder = new InteriorBuilder(cutaway);
     finishFloor(builder, zone, Boolean(isolatedRoom));
     zone.add(builder);
-    finishCeiling(builder, zone.id);
+    if (zone.floor === 'upper') finishSuiteCeiling(builder, zone.id);
+    else finishCeiling(builder, zone.id);
     const room = builder.build(zone.id);
-    groundFurniture(room, zone.id, zone.rect);
+    groundFurniture(room, zone.id, interiorBounds[zone.id]);
     detail.add(room);
   }
+  if (floor === 'upper' && !cutaway && !isolatedRoom) finishSuiteMirrors(detail);
   model.add(detail);
 }
 
@@ -97,10 +116,10 @@ export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '
 export function lightInteriors(model: Object3D, access: SceneAccess, states: DeviceStates) {
   const detail = model.getObjectByName(INTERIOR);
   if (!detail) return;
-  for (const { id } of zones) {
+  for (const { id, light: lightId } of zones) {
     const lamp = detail.getObjectByName(id + '-lamp');
     if (!(lamp instanceof Mesh && lamp.material instanceof MeshStandardMaterial)) continue;
-    const device = getDevice(id + '-light');
+    const device = getDevice(lightId);
     const light = device && canViewSceneDevice(access, device.id)
       ? readLabLightState(device, readDevice(states, device.id)) : undefined;
     lamp.material.emissive.set(light?.colorHex ?? '#000000');

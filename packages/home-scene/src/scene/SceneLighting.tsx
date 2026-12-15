@@ -1,3 +1,5 @@
+import { useInteriorView } from '../InteriorInspection';
+import { inDressingRoom } from './suiteViews';
 import { usePavilionPresentation } from '../PavilionInspection';
 import { PAVILION_CENTER, pavilionWorldPoint } from './pavilionLayout';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -11,6 +13,7 @@ import { currentWeather } from '../environment/weatherPresentation';
 /** Sculpt architecture with one shadow map; the exterior tour uses a natural sun/moon treatment. */
 export function SceneLighting({ night, daylight, environment, view, floor, roomId, deviceStates, reducedMotion, shadowMapSize, cinematic = false }: Pick<HouseSceneProps, 'night' | 'daylight' | 'environment' | 'view' | 'floor' | 'roomId' | 'deviceStates' | 'reducedMotion'> & { shadowMapSize: number; cinematic?: boolean }) {
   const { scene } = useThree();
+  const { suite } = useInteriorView();
   const { pose: pavilionPose } = usePavilionPresentation();
   const weather = currentWeather(environment, environment.now);
   const shadowTarget = useMemo(() => new Object3D(), []);
@@ -84,6 +87,6 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     <directionalLight ref={key} position={[focus[0] - 12, focus[1] + (cinematic ? 18 : 26), focus[2] + 16]} target={shadowTarget} color="#fff0d4" intensity={3.8} castShadow shadow-camera-left={-shadowRadius} shadow-camera-right={shadowRadius} shadow-camera-top={shadowRadius} shadow-camera-bottom={-shadowRadius} shadow-camera-near={0.1} shadow-camera-far={110} shadow-bias={-0.0006} shadow-normalBias={0.04} />
     <directionalLight ref={fill} position={[20, 10, -18]} intensity={0.85} color="#bdccdf" />
     <directionalLight ref={rim} position={[-18, 15, -24]} intensity={1.15} color={cinematic ? '#dae5ed' : '#e4d5c4'} />
-    {!detail && roomFillLights({ deviceStates, view, floor, night }).map(({ id, ...light }) => <pointLight key={id} {...light} />)}
+    {!detail && roomFillLights({ deviceStates, view, floor, night }, inDressingRoom(suite)).map(({ id, ...light }) => <pointLight key={id} {...light} />)}
   </>;
 }

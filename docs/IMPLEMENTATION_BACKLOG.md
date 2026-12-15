@@ -5,6 +5,17 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Primary suite — next signed iPhone acceptance
+
+- In Upper → Primary suite → Immersive, check all six viewpoints with the
+  native picker. Test both bedside lamps, the moving blind, terrace and
+  dressing doors, then dim the spa independently. Return to the floor plan
+  and compare device placement. Check memory and heat across repeated
+  transitions between upper and lower floors. Physical iPad testing stays deferred.
+- Other bedrooms and bathrooms still use their original furnishings. Inspect
+  each room's door swings, windows and device anchors before adapting the
+  suite details. Keep isolated placements inside their assigned bounds.
+
 ## Seaview interiors — next signed iPhone acceptance
 
 - Open Living room, then Kitchen & dining in Immersive. Check the portrait
