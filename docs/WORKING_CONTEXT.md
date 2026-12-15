@@ -164,6 +164,13 @@ defects from ideas or untested risks.
 - This was a browser preview correction only. No iPhone build/install, account
   reset, production change or application version-number change was made.
 
+## Energy Pavilion drawings — December 15 / private coordination issue
+
+The [P01 drawing record](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p01)
+locates the private CAD, A3 PDF, 3D study and schedules. A-101 is a proposal.
+M-901 preserves the existing app layout. No scene or physical system changed.
+Survey the tank, boundaries and access before establishing the site position.
+
 ## Reference pavilion and property finishes — December 10 / scene built
 
 - Rebuilt the pavilion against the approved Higgsfield image: graphite canopy,

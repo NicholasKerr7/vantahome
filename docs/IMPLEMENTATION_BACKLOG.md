@@ -5,6 +5,16 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Pavilion siting — P1 before physical design or procurement
+
+- The [private P01 site study](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p01)
+  found a tight modeled apron-to-cistern gap and constrained boundary access.
+  Verify buried services, levels, setbacks, door swings and equipment removal
+  by survey. Reposition the pavilion as needed. Select a separate outdoor
+  generator site with the engineer and manufacturer before fixing routes.
+- After equipment selection, obtain approved terminal drawings, source and
+  protection studies, and utility review. Keep the simulation independent.
+
 ## Energy source accounting — December 13 implemented, phone acceptance pending
 
 - Local simulation records direct source delivery, battery charging origins and
