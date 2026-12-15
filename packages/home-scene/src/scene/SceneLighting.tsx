@@ -1,3 +1,4 @@
+import { usePavilionPresentation } from '../PavilionInspection';
 import { PAVILION_CENTER, pavilionWorldPoint } from './pavilionLayout';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -10,11 +11,12 @@ import { currentWeather } from '../environment/weatherPresentation';
 /** Sculpt architecture with one shadow map; the exterior tour uses a natural sun/moon treatment. */
 export function SceneLighting({ night, daylight, environment, view, floor, roomId, deviceStates, reducedMotion, shadowMapSize, cinematic = false }: Pick<HouseSceneProps, 'night' | 'daylight' | 'environment' | 'view' | 'floor' | 'roomId' | 'deviceStates' | 'reducedMotion'> & { shadowMapSize: number; cinematic?: boolean }) {
   const { scene } = useThree();
+  const { pose: pavilionPose } = usePavilionPresentation();
   const weather = currentWeather(environment, environment.now);
   const shadowTarget = useMemo(() => new Object3D(), []);
   const room = ROOM_POSITIONS[roomId] ?? ROOM_POSITIONS.living;
   const focus: [number, number, number] = view === 'exterior' ? [10, 0, -7]
-    : view === 'immersive' && roomId === 'utility' ? pavilionWorldPoint(PAVILION_CENTER)
+    : view === 'immersive' && roomId === 'utility' ? pavilionWorldPoint(PAVILION_CENTER, pavilionPose)
     : view === 'immersive' ? [roomId === 'grounds' ? room.look[0] : room.center[0], room.floor === 'upper' ? UPPER_ELEVATION : 0, roomId === 'grounds' ? room.look[2] : room.center[1]]
     : [8.2, 0, -8];
   const shadowRadius = view === 'exterior' ? 50 : view === 'immersive' ? (roomId === 'grounds' ? 12 : 8) : 18;

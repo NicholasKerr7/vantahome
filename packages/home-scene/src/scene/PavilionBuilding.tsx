@@ -2,13 +2,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CircleGeometry, MathUtils, type Group } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { usePavilionInspection } from '../PavilionInspection';
+import { usePavilionPresentation } from '../PavilionInspection';
 import { PavilionStudio } from './PavilionStudio';
 import { getDevice } from '../data';
 import { readLabLightState } from '../lightAppearance';
 import { canViewSceneDevice } from '../sceneAccess';
 import { createPavilionArchitecture, createPavilionDoors, createPavilionRoof, createPavilionShutter, disposePavilionArchitecture, PAVILION_DOWNLIGHTS } from './pavilionArchitecture';
-import { PAVILION_EQUIPMENT, PAVILION_INDICATORS, PAVILION_ORIGIN, PAVILION_ROTATION, type PavilionDeviceId, type PavilionPoint } from './pavilionLayout';
+import { PAVILION_EQUIPMENT, PAVILION_INDICATORS, PAVILION_ROTATION, type PavilionDeviceId, type PavilionPoint } from './pavilionLayout';
 import { prepareCinematicMaterials } from './cinematicMaterials';
 import { readDevice, type HouseSceneProps } from './types';
 import { openingFraction } from './deviceMotion';
@@ -45,9 +45,8 @@ function createDownlights() {
 
 /** Replace the original pavilion shell while keeping all device behavior in the existing state owner. */
 export function PavilionBuilding({ access, deviceStates, reducedMotion, illuminate = false }: BuildingProps) {
-  const inspection = usePavilionInspection();
-  const inspecting = illuminate && inspection !== null;
-  const cutaway = inspecting && inspection.view !== 'roof';
+  const { inspection, pose } = usePavilionPresentation(illuminate);
+  const cutaway = inspection !== null && inspection.view !== 'roof';
   const building = useMemo(createPavilionArchitecture, []);
   const roof = useMemo(createPavilionRoof, []);
   const doors = useMemo(createPavilionDoors, []);
@@ -91,9 +90,9 @@ export function PavilionBuilding({ access, deviceStates, reducedMotion, illumina
     opening.current = canAnimate.current ? MathUtils.damp(opening.current, fraction, 5.5, Math.min(delta, 0.05)) : fraction;
     positionShutter();
   });
-  return <group name="energy-pavilion-building" position={PAVILION_ORIGIN} rotation={[0, PAVILION_ROTATION, 0]}>
+  return <group name="energy-pavilion-building" position={pose.position} scale={pose.scale} rotation={[0, PAVILION_ROTATION, 0]}>
     <primitive object={building} />
-    {inspecting && <PavilionStudio cutaway={cutaway} color={light.colorHex} amount={lit ? light.brightness / 100 : 0} />}
+    {inspection && <PavilionStudio cutaway={cutaway} color={light.colorHex} amount={lit ? light.brightness / 100 : 0} />}
     {illuminate && lit && <pointLight position={[4.65, 2.47, 0.94]} color={light.colorHex} intensity={light.brightness * 0.095} distance={5} decay={2} />}
     <group name="pavilion-envelope" visible={!cutaway}>
       <primitive object={roof} />

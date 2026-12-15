@@ -47,10 +47,12 @@ canopy edge and sill follow the authorized pavilion light.
 
 `pavilionLayout.ts` converts drawing millimetres into local metres at the
 existing property orientation and origin. It locates the eight authored
-devices and their control markers. Exterior, immersive and placement views
-share the same architecture. The exterior and placement previews retain the
-roof. Existing household placements remain unchanged. New grounds placements
-and moved fixtures avoid the pavilion footprint.
+devices and their control markers. The immersive inspection uses the original
+P06 dimensions. The property, tour and placement views show the same building
+at 72% scale, anchored along its front terrace to meet the existing path.
+The smaller representation is for visual balance only. Use the drawings for
+measurements. Rain, markers and placement clearance follow the visible roof
+and slab. Existing household placements remain unchanged.
 
 The replacement removes the old shell and one intersecting palm, recesses the
 approach path and uses the enlarged roof for precipitation. Recheck the source

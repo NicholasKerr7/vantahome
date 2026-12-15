@@ -1,5 +1,6 @@
 import { BatteryCharging, ChevronDown, Droplets, Eye, EyeOff, Layers3, PanelsTopLeft, Zap } from 'lucide-react';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { PAVILION_DETAIL, PAVILION_SITE } from './scene/pavilionLayout';
 import { inPavilionView, type PavilionView } from './scene/pavilionViews';
 import './pavilion-inspection.css';
 
@@ -21,6 +22,13 @@ const InspectionContext = createContext<Inspection | null>(null);
 /** Share the inspection lens with the camera, architecture and projected controls only. */
 export function usePavilionInspection() {
   return useContext(InspectionContext);
+}
+
+/** Keep the camera, projected controls and light targets in the same frame as the building. */
+export function usePavilionPresentation(allowInspection = true) {
+  const context = usePavilionInspection();
+  const inspection = allowInspection ? context : null;
+  return { inspection, pose: inspection ? PAVILION_DETAIL : PAVILION_SITE };
 }
 
 /** Filter controls and their collision anchors together. Device authorization is checked separately. */

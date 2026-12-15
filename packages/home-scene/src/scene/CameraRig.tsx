@@ -1,4 +1,4 @@
-import { usePavilionInspection } from '../PavilionInspection';
+import { usePavilionPresentation } from '../PavilionInspection';
 import { pavilionCamera } from './pavilionLayout';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OrbitControls } from '@react-three/drei';
@@ -39,7 +39,8 @@ interface TourReturnPose extends TourReturnLayout {
 
 /** Animate camera presets, then hand complete control back to the visitor. */
 export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomOnly = false, exteriorOnly = false, tourAllowed = true, tourFrame }: CameraProps) {
-  const pavilionView = usePavilionInspection()?.view;
+  const { inspection, pose: pavilionPose } = usePavilionPresentation();
+  const pavilionView = inspection?.view;
   const previousPavilionView = useRef(pavilionView);
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, gl, size } = useThree();
@@ -216,7 +217,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
           );
       }
       if (cameraRoomId === 'utility') {
-        const fitted = pavilionCamera(size.width / Math.max(1, size.height), pavilionView ?? 'roof', size.height);
+        const fitted = pavilionCamera(size.width / Math.max(1, size.height), pavilionView ?? 'roof', size.height, pavilionPose);
         destination.current.set(...fitted.position);
         target.current.set(...fitted.target);
       }
@@ -277,6 +278,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   }, [
     finishCameraMove,
     pavilionView,
+    pavilionPose,
     cameraFloor,
     reducedMotion,
     cameraRoomId,

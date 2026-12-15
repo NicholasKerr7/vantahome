@@ -151,7 +151,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
           <HouseModel access={access} roomId={props.roomId} view={view} cinematic={cinematic} deviceStates={visibleStates} reducedMotion={props.reducedMotion} onReady={props.onReady} />
         </group>
         {!studio && <RoomDoors {...visibleProps} />}
-        {!cinematic && !props.interactionDisabled && pavilionRoom
+        {!cinematic && !props.interactionDisabled && studio
           && canViewEnergyFlow(access) && props.pavilionEnergy !== undefined
           ? <PavilionEnergyPaths key={presentationScope} flow={props.pavilionEnergy} reducedMotion={props.reducedMotion} suspended={suspended} /> : null}
         <HotspotLayout access={props.access} roomId={props.roomId} view={view}>

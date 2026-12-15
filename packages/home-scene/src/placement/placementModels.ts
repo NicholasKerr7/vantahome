@@ -4,7 +4,7 @@ import siteLayout from '../site-layout.json';
 import {
   createPavilionArchitecture, createPavilionDoors, createPavilionRoof, createPavilionShutter, disposePavilionArchitecture,
 } from '../scene/pavilionArchitecture';
-import { PAVILION_EQUIPMENT, PAVILION_ORIGIN, PAVILION_ROTATION } from '../scene/pavilionLayout';
+import { PAVILION_EQUIPMENT, PAVILION_SITE, PAVILION_ROTATION } from '../scene/pavilionLayout';
 import { disposePavilionReplacement, replaceBakedPavilion } from '../scene/pavilionReplacement';
 import { disposeRoomGeometry, isolateRoomGeometry } from '../scene/roomPrivacy';
 
@@ -14,7 +14,8 @@ const PREVIEW_PAVILION = 'placement-pavilion';
 function createPlacementPavilion(): Group {
   const pavilion = new Group();
   pavilion.name = PREVIEW_PAVILION;
-  pavilion.position.set(...PAVILION_ORIGIN);
+  pavilion.position.set(...PAVILION_SITE.position);
+  pavilion.scale.setScalar(PAVILION_SITE.scale);
   pavilion.rotation.y = PAVILION_ROTATION;
   pavilion.userData.placementKeepOut = true;
   const shutter = createPavilionShutter();

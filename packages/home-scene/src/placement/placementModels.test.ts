@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three';
 import { getRoom } from '../data';
-import { PAVILION_EQUIPMENT, PAVILION_ORIGIN, PAVILION_ROTATION, pavilionWorldPoint } from '../scene/pavilionLayout';
+import { PAVILION_EQUIPMENT, PAVILION_ORIGIN, PAVILION_ROTATION, PAVILION_SITE, pavilionWorldPoint } from '../scene/pavilionLayout';
 import { disposePlacementModel, isPlacementKeepOut, preparePlacementModel } from './placementModels';
 
 describe('outdoor placement context', () => {
@@ -49,14 +49,14 @@ describe('outdoor placement context', () => {
     expect(retired.layers.mask).toBe(1);
     const solar = preview.getObjectByName('pavilion-solar') as Mesh<BufferGeometry, MeshStandardMaterial>;
     const shutter = preview.getObjectByName('pavilion-shutter-surface')!;
-    const closed = new Vector3(...pavilionWorldPoint(PAVILION_EQUIPMENT['utility-shutter'].position));
+    const closed = new Vector3(...pavilionWorldPoint(PAVILION_EQUIPMENT['utility-shutter'].position, PAVILION_SITE));
     expect(shutter.getWorldPosition(new Vector3()).distanceTo(closed)).toBeLessThan(1e-8);
     expect(preview.getObjectByName('pavilion-service-doors')?.visible).toBe(true);
     expect(isPlacementKeepOut(shutter)).toBe(true);
-    const origin = new Vector3(...pavilionWorldPoint([4.78, 7, -0.07]));
+    const origin = new Vector3(...pavilionWorldPoint([4.78, 7, -0.07], PAVILION_SITE));
     const hit = new Raycaster(origin, new Vector3(0, -1, 0)).intersectObject(preview)[0];
     expect(hit.object).toBe(solar);
-    expect(hit.point.y).toBeCloseTo(3.09, 2);
+    expect(hit.point.y).toBeCloseTo(2.1618, 4);
     expect(isPlacementKeepOut(hit.object)).toBe(true);
     const modified = (preview.getObjectByName(path.name) as Mesh).geometry;
     expect(modified).not.toBe(mixed);

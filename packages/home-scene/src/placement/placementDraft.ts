@@ -1,10 +1,11 @@
 import { Matrix4, Vector3 } from 'three';
 import { AUTHORED_DEVICES } from '../data';
 import { clampDevicePlacement, getSimulationDeviceTemplate, type SimulationDevicePlacement } from '../devicePlacement';
-import { PAVILION_ORIGIN, PAVILION_ROTATION, pavilionPlanPoint, pavilionWorldPoint, type PavilionPoint } from '../scene/pavilionLayout';
+import { PAVILION_SITE, PAVILION_ROTATION, pavilionPlanPoint, pavilionWorldPoint, type PavilionPoint } from '../scene/pavilionLayout';
 import site from '../site-layout.json';
 
-const toLocal = new Matrix4().makeRotationY(PAVILION_ROTATION).setPosition(...PAVILION_ORIGIN).invert();
+const toLocal = new Matrix4().makeRotationY(PAVILION_ROTATION).setPosition(...PAVILION_SITE.position)
+  .scale(new Vector3().setScalar(PAVILION_SITE.scale)).invert();
 const [left, , front] = pavilionPlanPoint(0, 0, 0);
 const [right, , back] = pavilionPlanPoint(9700, 4100, 0);
 
@@ -30,7 +31,8 @@ export function clampPlacementDraft(input: SimulationDevicePlacement): Simulatio
   if (!fixture) return null;
   // A circular envelope also clears the slab after any 15° adjustment without nudging the centre.
   const radius = Math.hypot(fixture.dimensions[0], fixture.dimensions[2]) / 2;
-  const margin = radius + 0.04;
+  // The fixture stays in real site metres when the preview building is scaled.
+  const margin = (radius + 0.04) / PAVILION_SITE.scale;
   const point = new Vector3(...draft.position).applyMatrix4(toLocal);
   const { x, y, z } = point;
   if (x <= left - margin || x >= right + margin || z <= back - margin || z >= front + margin) return draft;
@@ -40,7 +42,7 @@ export function clampPlacementDraft(input: SimulationDevicePlacement): Simulatio
   ];
   edges.sort((a, b) => point.distanceToSquared(a) - point.distanceToSquared(b));
   for (const edge of edges) {
-    const position = pavilionWorldPoint(edge.toArray());
+    const position = pavilionWorldPoint(edge.toArray(), PAVILION_SITE);
     if (clearsWall(position, radius)) return clampDevicePlacement({ ...draft, position });
   }
   return null;

@@ -11,8 +11,9 @@ simulation-only staging scope. Recheck volatile external state before changing i
   between All, Power, Water, Backup and Roof, toggle markers, then inspect the
   shutter and light. Confirm the cutaway leaves all saved device states intact.
 - Check charging reversal, idle sources, backup warm-up, night lighting and
-  reduced motion. Return to the property and check the larger roof. Browser
-  checks passed. The physical iPad and disabled Filament lab remain deferred.
+  reduced motion. Return to the property and confirm the compact roof and
+  walkway alignment. Browser checks passed. The physical iPad and disabled
+  Filament lab remain deferred.
 - Retain whole-home checks and the existing pause in shared mode until a
   single shared energy authority is available.
 

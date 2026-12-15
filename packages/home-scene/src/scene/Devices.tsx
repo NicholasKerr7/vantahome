@@ -1,4 +1,4 @@
-import { showsPavilionMarker, usePavilionInspection } from '../PavilionInspection';
+import { showsPavilionMarker, usePavilionPresentation } from '../PavilionInspection';
 import { isPavilionDevice, presentPavilionDevice } from './pavilionLayout';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
 import { memo, useMemo, useRef, type RefObject } from 'react';
@@ -385,7 +385,7 @@ export function Devices({
   onSelectDevice,
 }: DeviceProps) {
   const canAnimate = usePageMotion(reducedMotion);
-  const inspection = usePavilionInspection();
+  const { inspection, pose } = usePavilionPresentation();
   /** Keep a real shutter visible behind its controls while preserving its current position. */
   function inspectDevice(id: string) {
     if (id === 'utility-shutter') inspection?.showExterior();
@@ -416,7 +416,8 @@ export function Devices({
     .slice(0, pavilionFillActive ? 2 : 3);
   return (
     <>
-      {visible.map(presentPavilionDevice).map((device) => {
+      {visible.map((definition) => {
+        const device = presentPavilionDevice(definition, pose);
         const room = getRoom(device.roomId);
         const elevation = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
         const state = readDevice(deviceStates, device.id);
@@ -452,7 +453,8 @@ export function Devices({
           </group>
         );
       })}
-      {practical.map(presentPavilionDevice).map((device) => {
+      {practical.map((definition) => {
+        const device = presentPavilionDevice(definition, pose);
         const room = getRoom(device.roomId);
         const y = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
         const light = readLabLightState(device, readDevice(deviceStates, device.id));

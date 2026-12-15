@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultDevicePlacement, parseSimulationDevicePlacement, type SimulationDevicePlacement } from '../devicePlacement';
-import { PAVILION_EQUIPMENT, pavilionWorldPoint } from '../scene/pavilionLayout';
+import { PAVILION_EQUIPMENT, PAVILION_SITE, pavilionWorldPoint } from '../scene/pavilionLayout';
 import { clampPlacementDraft } from './placementDraft';
 import { parsePlacementMessage, PLACEMENT_CHANNEL } from './placementProtocol';
 
 const pathLight = createDefaultDevicePlacement('grounds-light', 'grounds')!;
-const clear = Math.hypot(0.07, 0.07) + 0.04;
+const clear = (Math.hypot(0.07, 0.07) + 0.04) / PAVILION_SITE.scale;
 
 /** Supply a candidate in slab coordinates, then let the editor handle the rotated world pose. */
 function at(x: number, z: number, rotationY = 0): SimulationDevicePlacement {
-  return { ...pathLight, position: pavilionWorldPoint([x, -0.35, z]), rotationY };
+  const [worldX, , worldZ] = pavilionWorldPoint([x, 0, z], PAVILION_SITE);
+  return { ...pathLight, position: [worldX, -0.35, worldZ], rotationY };
 }
 
 describe('pavilion clearance for deliberate grounds edits', () => {
@@ -18,13 +19,13 @@ describe('pavilion clearance for deliberate grounds edits', () => {
     [6.71, 0, 6.75 + clear, 0],
     [4, -1.64, 4, -1.65 - clear],
     [-1, 2.42, -1, 2.45 + clear],
-    // At this corner the shortest move would place a light inside the site boundary wall.
-    [-2.94, 2.34, -2.94, 2.45 + clear],
+    [-2.94, 2.34, -2.95 - clear, 2.34],
   ])('keeps the entire rotating fixture clear of the slab at (%s, %s)', (x, z, expectedX, expectedZ) => {
     const next = clampPlacementDraft(at(x, z, Math.PI / 4))!;
     const expected = at(expectedX, expectedZ);
     expect(next.position[0]).toBeCloseTo(expected.position[0], 8);
     expect(next.position[2]).toBeCloseTo(expected.position[2], 8);
+    expect(next.position[1]).toBeCloseTo(-0.35, 8);
     expect(next.rotationY).toBeCloseTo(Math.PI / 4, 8);
     expect(parseSimulationDevicePlacement(next)).toEqual(next);
   });
@@ -42,6 +43,11 @@ describe('pavilion clearance for deliberate grounds edits', () => {
     expect(adjusted.position).not.toEqual(placement.position);
     expect(parseSimulationDevicePlacement(adjusted)).toEqual(adjusted);
     expect(JSON.stringify(message)).toBe(saved);
+  });
+
+  it('leaves the newly exposed lawn beside the standby bay available for fixtures', () => {
+    const placement = { ...pathLight, position: pavilionWorldPoint([5, -0.35, 0]) };
+    expect(clampPlacementDraft(placement)).toEqual(placement);
   });
 
   it('keeps valid positions, house snapping and bad-input handling independent of the pavilion', () => {

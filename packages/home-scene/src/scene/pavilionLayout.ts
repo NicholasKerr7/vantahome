@@ -33,11 +33,30 @@ export const PAVILION_INDICATORS = {
   heater: [2.422, 1.15, 0.275],
 } satisfies Record<string, PavilionPoint | PavilionPoint[]>;
 
-/** Convert the reference layout into the property's unchanged authored coordinate system. */
-export function pavilionWorldPoint([x, y, z]: PavilionPoint): PavilionPoint {
-  return [PAVILION_ORIGIN[0] + x * Math.cos(PAVILION_ROTATION) + z * Math.sin(PAVILION_ROTATION), y,
-    PAVILION_ORIGIN[2] - x * Math.sin(PAVILION_ROTATION) + z * Math.cos(PAVILION_ROTATION)];
+interface PavilionPose {
+  position: PavilionPoint;
+  scale: number;
 }
+
+export const PAVILION_DETAIL: PavilionPose = { position: PAVILION_ORIGIN, scale: 1 };
+
+/** Convert local metres into the same rotated frame used by the building and its attached controls. */
+export function pavilionWorldPoint([x, y, z]: PavilionPoint, pose = PAVILION_DETAIL): PavilionPoint {
+  const { position, scale } = pose;
+  const cos = Math.cos(PAVILION_ROTATION), sin = Math.sin(PAVILION_ROTATION);
+  return [position[0] + scale * (x * cos + z * sin), position[1] + scale * y,
+    position[2] + scale * (z * cos - x * sin)];
+}
+
+// The overview uses a compact representation. Anchor near the front edge so the paving still
+// reaches the terrace and the base meets the lawn. Keep the original P06 frame for inspection.
+const SITE_SCALE = 0.72;
+const [anchorX, anchorY, anchorZ] = pavilionPlanPoint(1300, 0, -25);
+const inset = 1 - SITE_SCALE;
+export const PAVILION_SITE: PavilionPose = {
+  position: pavilionWorldPoint([anchorX * inset, anchorY * inset, anchorZ * inset]),
+  scale: SITE_SCALE,
+};
 
 /** Only the eight authored pavilion devices use this appearance; saved and added devices keep their identities. */
 export function isPavilionDevice(id: string): id is PavilionDeviceId {
@@ -45,18 +64,18 @@ export function isPavilionDevice(id: string): id is PavilionDeviceId {
 }
 
 /** Keep projected controls and practical lights attached to the upgraded device shells. */
-export function presentPavilionDevice(device: DeviceDefinition): DeviceDefinition {
+export function presentPavilionDevice(device: DeviceDefinition, pose = PAVILION_DETAIL): DeviceDefinition {
   if (!isPavilionDevice(device.id)) return device;
   const placement = PAVILION_EQUIPMENT[device.id];
-  return { ...device, position: pavilionWorldPoint(placement.position), hotspot: pavilionWorldPoint(placement.hotspot) };
+  return { ...device, position: pavilionWorldPoint(placement.position, pose), hotspot: pavilionWorldPoint(placement.hotspot, pose) };
 }
 
-// The physical roof is rotated on the parcel. Use its actual corners for precipitation and framing.
+// Rain falls in the property scene, where it must stop at the smaller roof.
 export const PAVILION_ROOF_CORNERS = [0, 9700].flatMap((x) =>
-  [0, 4100].map((y) => pavilionWorldPoint(pavilionPlanPoint(x, y, 3290))));
+  [0, 4100].map((y) => pavilionWorldPoint(pavilionPlanPoint(x, y, 3290), PAVILION_SITE)));
 
 /** Author the camera locally so the existing property orientation never changes. */
-export function pavilionCamera(aspect: number, view: PavilionView = 'all', height?: number) {
+export function pavilionCamera(aspect: number, view: PavilionView = 'all', height?: number, pose = PAVILION_DETAIL) {
   const fitted = fitPavilionView(view, Number.isFinite(aspect) && aspect > 0 ? aspect : 1, height);
-  return { position: pavilionWorldPoint(fitted.position), target: pavilionWorldPoint(fitted.target) };
+  return { position: pavilionWorldPoint(fitted.position, pose), target: pavilionWorldPoint(fitted.target, pose) };
 }

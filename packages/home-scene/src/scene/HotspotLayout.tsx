@@ -1,5 +1,5 @@
 import { arrangePavilionMarkers } from './pavilionViews';
-import { showsPavilionMarker, usePavilionInspection } from '../PavilionInspection';
+import { showsPavilionMarker, usePavilionPresentation } from '../PavilionInspection';
 import { presentPavilionDevice } from './pavilionLayout';
 import { FULL_SCENE_ACCESS, canViewSceneDevice } from '../sceneAccess';
 import {
@@ -29,29 +29,20 @@ export function HotspotLayout({
   access = FULL_SCENE_ACCESS,
   children,
 }: Pick<HouseSceneProps, 'roomId' | 'view' | 'access'> & { children: ReactNode }) {
-  const inspection = usePavilionInspection();
+  const { inspection, pose } = usePavilionPresentation();
   const positions = useRef<ScreenPositions>({});
   const previousProjection = useRef('');
   const { camera, size } = useThree();
-  const anchors = useMemo(
-    () =>
-      DEVICES.filter((device) => device.roomId === roomId && canViewSceneDevice(access, device.id) && showsPavilionMarker(inspection, device.id)).map(presentPavilionDevice).map((device) => {
-        const elevation =
-          (view === 'immersive' || view === 'exterior') &&
-          getRoom(roomId).floor === 'upper'
-            ? UPPER_ELEVATION
-            : 0;
-        return {
-          id: device.id,
-          world: new Vector3(
-            device.hotspot[0],
-            device.hotspot[1] + elevation,
-            device.hotspot[2],
-          ),
-        };
-      }),
-    [roomId, view, access, inspection],
-  );
+  const anchors = useMemo(() => {
+    const full = view === 'immersive' || view === 'exterior';
+    const elevation = full && getRoom(roomId).floor === 'upper' ? UPPER_ELEVATION : 0;
+    return DEVICES.filter((device) =>
+      device.roomId === roomId && canViewSceneDevice(access, device.id) && showsPavilionMarker(inspection, device.id),
+    ).map((definition) => {
+      const { id, hotspot: [x, y, z] } = presentPavilionDevice(definition, pose);
+      return { id, world: new Vector3(x, y + elevation, z) };
+    });
+  }, [roomId, view, access, inspection, pose]);
   useFrame(() => {
     if (document.hidden) return;
     const projected = projectHotspotAnchors(anchors, camera, size);

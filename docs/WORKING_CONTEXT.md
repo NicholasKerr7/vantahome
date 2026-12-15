@@ -57,13 +57,16 @@ defects from ideas or untested risks.
   concept in Three.js, including the property and placement previews. Use All,
   Power, Water, Backup or Roof. The eye hides markers. Inspecting the cutaway
   never changes the shutter, device settings or energy simulation.
+- The property view, tour and placement preview show a compact pavilion at
+  72% scale. Keep the interactive inspection, paths and P06 drawings at full
+  scale. The overview cannot be used to measure physical clearances.
 - `npm run build:home-scene` and the full browser app at `http://127.0.0.1:5188/`
-  serve matching offline scenes, **32,487,727 bytes**, SHA-256
-  `c563e5311fca45761bc75a8fdc1cf750b0c5820a2ac19ee97ad1ef66e9ed88de`.
-- 2,159 scene tests in 173 files, host and scene TypeScript and eight packaging
+  serve matching offline scenes, **32,488,195 bytes**, SHA-256
+  `75162dba47d4d94e60b82f76c5e24bb18edf96aaf9bdc08c40f258395369d6ad`.
+- 2,163 scene tests in 173 files, host and scene TypeScript and eight packaging
   tests passed. Five views at nine sizes, three packaged browser profiles,
   energy changes, restricted access, interrupted navigation and reduced motion
-  passed. Local evidence lives in `work/p06-*.log`. No physical install.
+  passed. See `work/scale-*.log` and `work/p06-*.log`. No physical install.
 
 ## Pavilion room energy strip — December 15
 
