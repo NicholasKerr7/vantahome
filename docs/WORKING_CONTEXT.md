@@ -166,10 +166,11 @@ defects from ideas or untested risks.
 
 ## Energy Pavilion drawings — December 15 / private coordination issue
 
-The [P02 drawing record](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p02)
-locates the private CAD, PDF, Blender scene, renders and schedules. A-101 is
-the revised proposal without the buried water tank. M-901 records the app
-layout. Verify boundaries, access, buried services and the water source on site.
+The [P03 drawing record](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p03)
+locates the private CAD, PDF, Blender scenes, renders and schedules. A-101
+omits the buried water tank. M-901 records the original simulated layout.
+S-001 to S-003 assess permanent standby power. G1 remains unlocated pending
+survey and equipment selection. The alternate area is for investigation only.
 The original plan, app and physical system remain unchanged.
 
 ## Reference pavilion and property finishes — December 10 / scene built

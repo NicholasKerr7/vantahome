@@ -24,28 +24,30 @@ reference. Keep those files outside the tracked app and shipped assets. Reuse th
 local research rather than rediscovering it; recheck volatile authority rules,
 equipment approvals and tariffs before procurement.
 
-## Energy Pavilion coordination drawings P02
+## Energy Pavilion coordination drawings P03
 
-The revised private package `VantaHome_Energy_Pavilion_P02.zip` is beside the
-owner dossier. Its files are in the adjacent `energy-pavilion-p02/` folder.
-P02 supersedes P01 for design review. Keep both issues, source models and
-owner drawings outside the repository and shipped app.
+The private package `VantaHome_Energy_Pavilion_P03.zip` sits beside the owner
+dossier. The adjacent `energy-pavilion-p03/` folder contains the extracted set.
+P03 supersedes P02 for review. Keep drawings, source models and equipment
+locations outside the repository and shipped app.
 
-- The 12-page A3 PDF opens with four visual sheets. Five Blender renders show
-  the open and closed frontage, roof, cutaway and the two equipment rooms.
-  The package includes the editable Blender scene and an Apple USDZ cutaway.
-- Eight technical sheets cover the proposal, elevations, section, roof, site,
-  power single-line, controls and connection register. M-901 documents the
-  simulation at `4e1a6e7` separately from the proposed layout on A-101.
-- The proposal omits the buried water tank. The pressure set and heater stay
-  in the separate wet bay. Confirm the water supply independently. C-101 still
-  flags both tight boundary gaps. The standby generator needs a separate
-  approved outdoor location. The original property plan and app are unchanged.
-- Both DXFs passed audit. All eight CAD layouts were rendered separately.
-  Checks covered 39 dimensions, 11 block positions, 21 connection IDs and the
-  PDF navigation. The Blender scene reopened without external dependencies.
-  The USDZ passed ARKit file validation. Phone viewing, field survey, approvals
-  and installation engineering remain outstanding.
+- The 15-page A3 PDF has four presentation sheets, eight CAD sheets and three
+  standby-generator review sheets (S-001 through S-003). Six renders cover the
+  simplified landscaping, exterior, cutaway, equipment and a separate G1
+  finish study. Both editable Blender scenes and the USDZ cutaway are included.
+- A-101 separates electrical and water services and omits the buried water tank.
+  Confirm the water source independently. M-901 documents the simulation at
+  `4e1a6e7`. The app and original property plan remain unchanged.
+- Keep G1 on P04 and C03. The old screened bay falls short of the Jamaica Fire
+  Brigade home-distance guidance in the model and does not fit the example
+  manufacturer's clearances. S-002 marks a survey area only. No pad, model,
+  fuel or service route is selected. Check neighbours, drainage, boundaries,
+  airflow, fire provisions and local approvals before procurement.
+- Both DXFs passed audit. Checks covered eight rendered CAD layouts, 39
+  dimensions, 11 block positions, 21 connection IDs, modeled separation
+  distances and PDF navigation. Both Blender files reopened without external
+  dependencies. The USDZ passed ARKit validation. Phone viewing, field
+  measurements, permits and installation engineering remain outstanding.
 
 ## Design direction
 

@@ -7,12 +7,15 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Pavilion siting — P1 before physical design or procurement
 
-- The [private P02 site study](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p02)
+- The [private P03 site study](PROPERTY_ELECTRICAL_SYSTEM_PLAN.md#energy-pavilion-coordination-drawings-p03)
   omits the buried water tank from the proposal. Confirm the water source.
   Both modeled boundary gaps still constrain access. Verify buried services,
   levels, setbacks, door swings and equipment removal by survey. Reposition
-  the pavilion as needed. Select a separate outdoor generator site with the
-  engineer and manufacturer before fixing routes.
+  the pavilion as needed.
+- Do not reuse the original screened generator bay. Check S-002 against a
+  survey, nearby homes, drainage field, fuel access and cable routes. Have
+  the engineer and manufacturer assess a permanent outdoor standby unit and
+  its clearance requirements. No generator pad is approved.
 - After equipment selection, obtain approved terminal drawings, source and
   protection studies, and utility review. Keep the simulation independent.
 
