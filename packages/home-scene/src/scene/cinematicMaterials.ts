@@ -1,10 +1,20 @@
 import { Mesh, MeshStandardMaterial, type Material, type Object3D } from 'three';
+import site from '../site-layout.json';
+
+// Only the cut face below grass level receives a graphite plinth and a fine bronze reveal.
+const parcelEdge = `
+  float depthBelowGrass = ${site.parcel.lawnElevation.toFixed(4)} - cinematicSurfacePosition.y;
+  float antialias = max(fwidth(depthBelowGrass), 0.001);
+  float reveal = 1.0 - smoothstep(0.006, 0.01 + antialias, abs(depthBelowGrass - 0.093));
+  vec3 edgeColor = mix(vec3(0.028, 0.024, 0.033), vec3(0.29, 0.19, 0.104), reveal * min(1.0, 0.02 / antialias));
+  diffuseColor.rgb = mix(diffuseColor.rgb, edgeColor, smoothstep(0.001, 0.021, depthBelowGrass));
+`;
 
 interface SurfaceFinish {
   roughness: number;
   reflection: number;
   grain: number;
-  profile: 'plaster' | 'stone' | 'wood' | 'metal' | 'ground' | 'fabric';
+  profile: 'plaster' | 'stone' | 'wood' | 'metal' | 'ground' | 'fabric' | 'lawn';
 }
 
 const finishes: Readonly<Record<string, SurfaceFinish>> = {
@@ -36,7 +46,7 @@ const finishes: Readonly<Record<string, SurfaceFinish>> = {
   ClayLight: { roughness: 0.69, reflection: 0.58, grain: 0.045, profile: 'plaster' },
   Bronze: { roughness: 0.25, reflection: 1.05, grain: 0.012, profile: 'metal' },
   'Site Gate metal': { roughness: 0.27, reflection: 1.05, grain: 0.012, profile: 'metal' },
-  'Site Lawn': { roughness: 1, reflection: 0.5, grain: 0.055, profile: 'ground' },
+  'Site Lawn': { roughness: 0.94, reflection: 0.4, grain: 0.17, profile: 'lawn' },
   'Site Verge': { roughness: 1, reflection: 0.5, grain: 0.055, profile: 'ground' },
 };
 
@@ -127,6 +137,17 @@ const profileDetails: Record<SurfaceFinish['profile'], { shader: string; relief:
     relief: 0.00018,
     roughness: 0.025,
   },
+  lawn: {
+    shader: `
+      float pass = dot(point, vec2(0.385, 0.923));
+      float mow = smoothstep(-0.42, 0.42, sin(pass * 1.78)) - 0.5;
+      float blades = cinematicNoise(point * vec2(75.0, 39.0));
+      float tufts = cinematicNoise(point * 9.3);
+      return vec2(0.49 * mow + 0.55 * tufts + blades * 0.76, blades);
+    `,
+    relief: 0.0015,
+    roughness: 0.036,
+  },
   ground: {
     shader: `
       float ground = cinematicNoise(point * 2.5);
@@ -165,6 +186,7 @@ function applySurfaceGrain(material: MeshStandardMaterial, source: MeshStandardM
       #include <color_fragment>
       vec2 surfaceDetail = cinematicFinishDetail(cinematicSurfacePoint(cinematicSurfacePosition));
       diffuseColor.rgb *= 1.0 + surfaceDetail.x * ${finish.grain.toFixed(4)};
+      ${finish.profile === 'lawn' ? parcelEdge : ''}
     `);
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
@@ -193,6 +215,8 @@ export function prepareCinematicMaterials(root: Object3D): { dispose: () => void
     const existing = owned.get(source);
     if (existing) return existing;
     const material = source.clone();
+    // The baked grass map is very pale in midday light. Retain its mottling under a deeper tropical tint.
+    if (finish.profile === 'lawn') material.color.set('#a5d2b1');
     material.roughness = finish.roughness;
     material.envMapIntensity = finish.reflection;
     applySurfaceGrain(material, source, finish);

@@ -6,7 +6,7 @@ import {
 } from '../scene/pavilionArchitecture';
 import { PAVILION_EQUIPMENT, PAVILION_SITE, PAVILION_ROTATION } from '../scene/pavilionLayout';
 import { createHouseExterior, HOUSE_DETAIL, disposeHouseDetail } from '../scene/houseExterior';
-import { removeOldHouseShrubs, disposeOldHouseShrubs } from '../scene/housePlanting';
+import { fitEstateGrounds, GROUNDS_DETAIL } from '../scene/estateGrounds';
 import { disposePavilionReplacement, replaceBakedPavilion } from '../scene/pavilionReplacement';
 import { disposeRoomGeometry, isolateRoomGeometry } from '../scene/roomPrivacy';
 
@@ -32,7 +32,7 @@ export function preparePlacementModel(scenes: readonly Object3D[], room: RoomDef
   const model = new Group();
   const landscape = scenes[0]!.clone(true);
   replaceBakedPavilion(landscape);
-  removeOldHouseShrubs(landscape);
+  fitEstateGrounds(landscape, true);
   const house = scenes[1]!.clone(true);
   house.userData = { ...house.userData, placementKeepOut: true };
   const oldSite = house.getObjectByName(siteLayout.runtime.replaceExistingGroup);
@@ -52,7 +52,7 @@ export function disposePlacementModel(model: Object3D): void {
   const pavilion = model.children.find((child) => child.name === PREVIEW_PAVILION);
   if (!pavilion) return disposeRoomGeometry(model);
   disposeHouseDetail(model.getObjectByName(HOUSE_DETAIL));
-  disposeOldHouseShrubs(model);
+  disposeHouseDetail(model.getObjectByName(GROUNDS_DETAIL));
   disposePavilionArchitecture(pavilion);
   disposePavilionReplacement(model);
 }

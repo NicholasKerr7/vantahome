@@ -1,49 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { Box3, Group, Mesh, Texture, Vector3, type Object3D } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Box3, Group, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { addHousePlanting, disposeOldHouseShrubs, removeOldHouseShrubs } from './housePlanting';
-import { disposePavilionReplacement, replaceBakedPavilion } from './pavilionReplacement';
-
-/** Count rendered faces, including any fragments left over from the old rows under the porch. */
-function survey(scene: Object3D) {
-  const foundation = new Box3(new Vector3(-1, -0.5, -16), new Vector3(3.8, 0.3, 0));
-  const point = new Vector3();
-  let foundationIndices = 0, otherIndices = 0;
-  scene.updateMatrixWorld(true);
-  scene.traverseVisible((node) => {
-    if (!(node instanceof Mesh) || !/^Site (Leaf|Soil)/.test(node.material.name)) return;
-    const positions = node.geometry.getAttribute('position');
-    const index = node.geometry.getIndex();
-    for (let i = 0; i < index.count; i++) {
-      point.fromBufferAttribute(positions, index.getX(i)).applyMatrix4(node.matrixWorld);
-      if (foundation.containsPoint(point)) foundationIndices++;
-      else otherIndices++;
-    }
-  });
-  return { foundationIndices, otherIndices };
-}
+import { addHousePlanting } from './housePlanting';
 
 describe('foundation planting', () => {
-  it('removes only 18 ball shrubs and their four beds, preserving cached and pavilion geometry', async () => {
-    const bytes = readFileSync(new URL('../../public/models/landscape.glb', import.meta.url));
-    const loader = new GLTFLoader().register(() => ({ name: 'GeometryOnly', loadTexture: async () => new Texture() }));
-    const { scene } = await loader.parseAsync(Uint8Array.from(bytes).buffer, '');
-    const original = survey(scene);
-    expect(original.foundationIndices).toBe(3 * (18 * 80 + 4 * 12));
-    for (const withPavilion of [false, true]) {
-      const site = scene.clone(true);
-      if (withPavilion) replaceBakedPavilion(site);
-      const before = survey(site);
-      removeOldHouseShrubs(site);
-      removeOldHouseShrubs(site);
-      expect(survey(site)).toEqual({ foundationIndices: 0, otherIndices: before.otherIndices });
-      disposeOldHouseShrubs(site);
-      disposePavilionReplacement(site);
-      expect(survey(scene)).toEqual(original);
-    }
-  });
-
   it('keeps the driveway, porch and sills clear within three draws and 7k triangles', () => {
     const detail = new Group();
     addHousePlanting(detail);

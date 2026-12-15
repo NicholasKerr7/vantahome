@@ -1,6 +1,6 @@
 import {
-  Box3, BoxGeometry, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Vector3, type Group, type Object3D,
+  BoxGeometry, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, type Group,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import site from '../site-layout.json';
@@ -26,54 +26,6 @@ const beds: readonly Bed[] = [
 ];
 const grade = site.parcel.lawnElevation;
 const mulch = grade + 0.315;
-const shrubMaterials = new Set(['Site Leaf light', 'Site Leaf middle', 'Site Soil']);
-// The first four authored beds are the house rows. Their soil projects 90 mm past the foliage radius.
-const oldBeds = site.planting.shrubs.slice(0, 4).map(({ a, b, width }) => {
-  const allowance = width / 2 + 0.10;
-  return new Box3(
-    new Vector3(a[0] - allowance, grade - 0.05, -b[1] - allowance),
-    new Vector3(a[0] + allowance, grade + 0.55, -a[1] + allowance),
-  );
-});
-
-/** Filter the four obsolete house rows from the cloned GLB, keeping the perimeter beds and palms. */
-export function removeOldHouseShrubs(siteModel: Object3D): void {
-  siteModel.updateMatrixWorld(true);
-  siteModel.traverse((node) => {
-    if (!(node instanceof Mesh) || !shrubMaterials.has(node.material.name)) return;
-    const geometry: BufferGeometry = node.geometry;
-    const index = geometry.getIndex();
-    if (!index) return;
-    const positions = geometry.getAttribute('position');
-    const point = new Vector3();
-    const inside = new Uint8Array(positions.count);
-    for (let i = 0; i < positions.count; i++) {
-      point.fromBufferAttribute(positions, i).applyMatrix4(node.matrixWorld);
-      inside[i] = Number(oldBeds.some((box) => box.containsPoint(point)));
-    }
-    const keep: number[] = [];
-    for (let i = 0; i < index.count; i += 3) {
-      const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
-      if (!inside[a] || !inside[b] || !inside[c]) keep.push(a, b, c);
-    }
-    if (keep.length === index.count) return;
-    // The pavilion may already own a local copy of this batch. Reuse its geometry and disposal.
-    if (!node.userData.pavilionReplacementGeometry) {
-      node.geometry = geometry.clone();
-      node.userData.houseShrubGeometry = true;
-    }
-    node.geometry.setIndex(keep);
-    // The pavilion filter can add a full-length draw group to these single-material batches.
-    node.geometry.clearGroups();
-  });
-}
-
-/** Release only batches copied here, leaving the cached model and the pavilion's own copies alone. */
-export function disposeOldHouseShrubs(siteModel: Object3D): void {
-  siteModel.traverse((node) => {
-    if (node instanceof Mesh && node.userData.houseShrubGeometry) node.geometry.dispose();
-  });
-}
 
 interface Surface {
   positions: number[];

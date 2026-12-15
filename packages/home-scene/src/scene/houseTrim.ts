@@ -1,13 +1,15 @@
 import {
   AdditiveBlending, BoxGeometry, Color, DoubleSide, Float32BufferAttribute, Group, InstancedMesh,
-  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, type BufferGeometry,
+  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+import type { LabLightState } from '../renderer-lab/lightStates';
 
 type Centre = [number, number, number];
 export type Face = 'west' | 'east' | 'road' | 'rear';
 type Finish = 'stone' | 'wood' | 'metal' | 'lamp';
-interface Block { centre: Centre; dimensions: Centre; tint: string }
+interface Block { centre: Centre; dimensions: Centre; tint: string; yaw: number; roll: number }
 
 const finishes = {
   stone: { name: 'House limestone', roughness: 0.74, metalness: 0 },
@@ -32,9 +34,9 @@ export function createHouseTrim() {
   const washes: BufferGeometry[] = [];
   const shade: BufferGeometry[] = [];
 
-  /** Keep all unit boxes axis-aligned so even the smallest joints have predictable bounds. */
-  function block(finish: Finish, tint: string, centre: Centre, dimensions: Centre) {
-    parts[finish].push({ centre, dimensions, tint });
+  /** Rotate in local metres before placement so an angled boundary can share the same batches. */
+  function block(finish: Finish, tint: string, centre: Centre, dimensions: Centre, yaw = 0, roll = 0) {
+    parts[finish].push({ centre, dimensions, tint, yaw, roll });
   }
 
   /** The plane is the masonry face, with optional stand-off for mouldings over cladding. */
@@ -51,7 +53,7 @@ export function createHouseTrim() {
 
   /** Bake soft wall washes and contact shadows into a single lightweight surface per blend mode. */
   function gradient(face: Face | 'floor', centre: Centre, width: number, height: number,
-    kind: 'wash' | 'pool' | 'shade' | 'contact', gain: number, upward = false) {
+    kind: 'wash' | 'pool' | 'shade' | 'contact', gain: number, upward = false, yaw = 0) {
     const light = kind === 'pool' || kind === 'wash';
     const radial = light || kind === 'contact';
     const geometry = new PlaneGeometry(width, height, radial ? 10 : 1, radial ? 10 : 4);
@@ -67,6 +69,7 @@ export function createHouseTrim() {
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 4));
     if (face === 'floor') geometry.rotateX(-Math.PI / 2);
     else geometry.rotateY({ west: -Math.PI / 2, east: Math.PI / 2, rear: 0, road: Math.PI }[face]);
+    if (yaw) geometry.rotateY(yaw);
     geometry.translate(...centre);
     (light ? washes : shade).push(geometry);
   }
@@ -92,6 +95,8 @@ export function createHouseTrim() {
   function build(group: Group) {
     const matrix = new Matrix4();
     const tint = new Color();
+    const rotation = new Matrix4();
+    const scale = new Vector3();
     for (const finish of Object.keys(parts) as Finish[]) {
       const items = parts[finish];
       if (!items.length) continue;
@@ -99,7 +104,9 @@ export function createHouseTrim() {
       const mesh = new InstancedMesh(new BoxGeometry(), material, items.length);
       mesh.name = 'house-trim-' + finish;
       for (const [index, item] of items.entries()) {
-        matrix.makeScale(...item.dimensions).setPosition(...item.centre);
+        matrix.makeRotationY(item.yaw);
+        if (item.roll) matrix.multiply(rotation.makeRotationZ(item.roll));
+        matrix.scale(scale.set(...item.dimensions)).setPosition(...item.centre);
         mesh.setMatrixAt(index, matrix);
         mesh.setColorAt(index, tint.set(item.tint));
       }
@@ -115,3 +122,20 @@ export function createHouseTrim() {
 }
 
 export type HouseTrim = ReturnType<typeof createHouseTrim>;
+
+/** The gate, grounds and house share the same authorized, dimmable arrival circuit. */
+export function illuminateTrim(detail: Object3D, arrival?: LabLightState) {
+  const level = arrival?.on ? arrival.brightness / 100 : 0;
+  const tint = arrival?.colorHex ?? '#ffffff';
+  const lamps = detail.getObjectByName('house-trim-lamp');
+  const wash = detail.getObjectByName('house-arrival-wash');
+  if (lamps instanceof Mesh && lamps.material instanceof MeshStandardMaterial) {
+    lamps.material.emissive.set(tint);
+    lamps.material.emissiveIntensity = level * 4.5;
+  }
+  if (wash instanceof Mesh && wash.material instanceof MeshBasicMaterial) {
+    wash.visible = level > 0;
+    wash.material.color.set(tint);
+    wash.material.opacity = level;
+  }
+}

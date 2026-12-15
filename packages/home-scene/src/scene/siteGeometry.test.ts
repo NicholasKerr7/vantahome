@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import siteLayout from '../site-layout.json';
-import { getGatePosition, getLandscapeCamera, getLandscapeFramingPoints } from './siteGeometry';
+import { getEntranceCamera, getGatePosition, getLandscapeCamera, getLandscapeFramingPoints } from './siteGeometry';
 
 const VIEWPORTS = [
   { label: 'narrow phone portrait', width: 320, height: 700 },
@@ -27,6 +27,23 @@ function projectSite(aspect: number, fov: number): Vector3[] {
 }
 
 describe('landscape camera fit', () => {
+  it.each(VIEWPORTS)('frames the Seaview sign, sliding leaf and piers on $label', ({ width, height }) => {
+    const pose = getEntranceCamera(width / height);
+    const camera = new PerspectiveCamera(72, width / height, 0.08, 1000);
+    camera.position.set(...pose.position);
+    camera.lookAt(...pose.target);
+    camera.updateMatrixWorld(true);
+    for (const x of [-14.12, -13.1, -6.48, -2.12]) {
+      for (const y of [-0.35, 2]) {
+        const projected = new Vector3(x, y, -23.04).project(camera);
+        expect(Math.abs(projected.x)).toBeLessThan(0.9);
+        expect(Math.abs(projected.y)).toBeLessThan(0.9);
+        expect(projected.z).toBeGreaterThan(-1);
+        expect(projected.z).toBeLessThan(1);
+      }
+    }
+  });
+
   it.each(VIEWPORTS)('fits the full site on $label with its intended margin', ({ width, height }) => {
     const projected = projectSite(width / height, 42);
     const paddedEdge = 1 / 1.12;

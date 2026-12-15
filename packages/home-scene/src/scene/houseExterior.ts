@@ -1,4 +1,4 @@
-import { Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D } from 'three';
+import { Group, InstancedMesh, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { getDevice } from '../data';
 import type { LabLightState } from '../renderer-lab/lightStates';
 import { addHouseMasonry } from './houseMasonry';
@@ -6,7 +6,7 @@ import { addHousePlanting } from './housePlanting';
 import { addRoofDeck } from './houseRoofDeck';
 import type { FixturePart } from './deviceGeometry';
 import { addHouseRoof } from './houseRoof';
-import { BRASS, createHouseTrim, GRAPHITE } from './houseTrim';
+import { BRASS, createHouseTrim, GRAPHITE, illuminateTrim } from './houseTrim';
 import { addEntryVeranda, addGardenVeranda } from './houseVerandas';
 import { addHouseWindows } from './houseWindows';
 
@@ -90,20 +90,7 @@ export function updateHouseExterior(detail: Object3D, presentation: ExteriorPres
   const window = detail.getObjectByName(CLOSED_WINDOW);
   if (entry) entry.visible = !presentation.showEntryDevice;
   if (window) window.visible = !presentation.showWindowDevice;
-  const { arrival } = presentation;
-  const level = arrival?.on ? arrival.brightness / 100 : 0;
-  const tint = arrival?.colorHex ?? '#ffffff';
-  const lamps = detail.getObjectByName('house-trim-lamp');
-  const wash = detail.getObjectByName('house-arrival-wash');
-  if (lamps instanceof Mesh && lamps.material instanceof MeshStandardMaterial) {
-    lamps.material.emissive.set(tint);
-    lamps.material.emissiveIntensity = level * 4.5;
-  }
-  if (wash instanceof Mesh && wash.material instanceof MeshBasicMaterial) {
-    wash.visible = level > 0;
-    wash.material.color.set(tint);
-    wash.material.opacity = level;
-  }
+  illuminateTrim(detail, presentation.arrival);
 }
 
 /** Release just the generated batches, including the two roof maps. Never dispose the GLB cache. */

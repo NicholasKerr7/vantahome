@@ -56,7 +56,7 @@ export function prepareVegetationWind(root: Object3D): VegetationWind {
   };
   const ownedMaterials: Material[] = [];
   const restoreMeshes: (() => void)[] = [];
-  root.traverse((node) => {
+  root.traverseVisible((node) => {
     if (!(node instanceof Mesh) || Array.isArray(node.material) || !plantMaterialNames.has(node.material.name)) return;
     const originalMaterial = node.material;
     const originalDepth = node.customDepthMaterial;

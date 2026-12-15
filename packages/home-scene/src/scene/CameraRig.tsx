@@ -5,9 +5,8 @@ import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { getExteriorPrivacyDistance, getLandscapeCamera } from './siteGeometry';
+import { getEntranceCamera, getExteriorPrivacyDistance, getLandscapeCamera } from './siteGeometry';
 import { getOverviewDistanceScale } from './overviewFraming';
-import siteLayout from '../site-layout.json';
 import { getRoom } from '../data';
 import { ROOM_POSITIONS, type HouseSceneProps } from './types';
 import { useCinematicStore } from '../cinematicStore';
@@ -201,20 +200,9 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       destination.current.set(...room.eye);
       target.current.set(...room.look);
       if (cameraRoomId === 'grounds') {
-        // Back up along the entrance sightline so the gate and posts fit a phone.
-        const aspect = size.width / Math.max(1, size.height);
-        const halfWidth = (siteLayout.runtime.gate.width + 1) / 2;
-        const requiredDistance =
-          (halfWidth * 1.1) / (Math.tan(Math.PI / 5) * aspect) + 1;
-        const sightline = direction.current.subVectors(
-          destination.current,
-          target.current,
-        );
-        destination.current
-          .copy(target.current)
-          .add(
-            sightline.setLength(Math.max(sightline.length(), requiredDistance)),
-          );
+        const fitted = getEntranceCamera(size.width / Math.max(1, size.height));
+        destination.current.set(...fitted.position);
+        target.current.set(...fitted.target);
       }
       if (cameraRoomId === 'utility') {
         const fitted = pavilionCamera(size.width / Math.max(1, size.height), pavilionView ?? 'roof', size.height, pavilionPose);

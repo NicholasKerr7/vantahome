@@ -16,7 +16,11 @@ import { prepareCinematicMaterials } from './cinematicMaterials';
 import { presentationGateLevel } from './cinematicPresentation';
 import type { CinematicTourFrame } from './cinematicTour';
 import { RoadMarkings } from './RoadMarkings';
-import { removeOldHouseShrubs, disposeOldHouseShrubs } from './housePlanting';
+import { fitEstateGrounds } from './estateGrounds';
+import { fitMovingGate } from './estateGate';
+import { disposeHouseDetail } from './houseExterior';
+import { illuminateTrim } from './houseTrim';
+import { readLabLightState } from '../lightAppearance';
 import { replaceBakedPavilion, disposePavilionReplacement } from './pavilionReplacement';
 import { advanceGateMotion } from './gateMotion';
 
@@ -41,25 +45,36 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
     getModelUrl('landscape'),
     getModelUrl('gate'),
   ], false, false);
-  const preparedSite = useMemo(() => {
+  const { preparedSite, grounds } = useMemo(() => {
     const copy = prepareLandscapeModel(site);
     replaceBakedPavilion(copy);
-    removeOldHouseShrubs(copy);
-    return copy;
+    return { preparedSite: copy, grounds: fitEstateGrounds(copy) };
   }, [site]);
+  const { preparedLeaf, gateFinish } = useMemo(() => {
+    const copy = prepareLandscapeModel(leaf);
+    return { preparedLeaf: copy, gateFinish: fitMovingGate(copy) };
+  }, [leaf]);
   useEffect(() => () => {
-    disposeOldHouseShrubs(preparedSite);
+    disposeHouseDetail(grounds);
     disposePavilionReplacement(preparedSite);
-  }, [preparedSite]);
-  const preparedLeaf = useMemo(() => prepareLandscapeModel(leaf), [leaf]);
+  }, [grounds, preparedSite]);
+  useEffect(() => () => disposeHouseDetail(gateFinish), [gateFinish]);
   useLayoutEffect(() => {
     const siteFinish = prepareCinematicMaterials(preparedSite);
-    const gateFinish = prepareCinematicMaterials(preparedLeaf);
-    return () => { siteFinish.dispose(); gateFinish.dispose(); };
+    const leafFinish = prepareCinematicMaterials(preparedLeaf);
+    return () => { siteFinish.dispose(); leafFinish.dispose(); };
   }, [preparedSite, preparedLeaf]);
+  useLayoutEffect(() => {
+    const path = getDevice('grounds-light');
+    const light = path && canViewSceneDevice(access, path.id)
+      ? readLabLightState(path, readDevice(deviceStates, path.id)) : undefined;
+    illuminateTrim(grounds, light);
+    illuminateTrim(gateFinish, light);
+  }, [access, deviceStates, grounds, gateFinish]);
   const wind = useRef<VegetationWind | null>(null);
   const canAnimate = usePageMotion(reducedMotion);
-  useEffect(() => {
+  // Restore wind material clones before releasing the owned plant batches.
+  useLayoutEffect(() => {
     const controller = prepareVegetationWind(preparedSite);
     wind.current = controller;
     return () => { controller.dispose(); wind.current = null; };

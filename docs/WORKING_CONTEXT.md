@@ -51,6 +51,26 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Seaview grounds — December 15 / browser built, phone pending
+
+- The main scene and outdoor placement share the same inlaid drive, limestone
+  boundary, bronze-trimmed cedar gate, eight planting beds and six palms. Keep
+  the original gate carriage, track, wheels and P06 clearance pass. The neutral
+  placement view has a stationary, unlit gate. Gate view frames the name wall
+  and both piers. The default property camera and floor plans are unchanged.
+- Gate, sign, wall and drive accents use the authorized Arrival path lighting
+  state. The four solar poles keep their own behavior. The new vegetation uses
+  the existing wind and reduced-motion controls. This is a visual simulation.
+- `http://127.0.0.1:5188/` served the verified **32,534,481-byte** offline scene
+  with SHA-256 `c4766c159eabd623fef478695a50843cbca8df0ad929169c6c46f2fae19e4a9d`.
+  Both TypeScript checks, 2,189 scene tests in 181 files and eight packaging
+  tests passed. The browser covered gate motion, dimming, restricted access,
+  three packaged phone/tablet layouts and P06 energy updates. See the
+  `work/estate-*.log` checks and `work/estate-gate-view-*.png` captures.
+- The daytime overview went from 634 draws and 694,100 triangles to 644
+  and 748,074 including shadows on the same browser. Phone performance and
+  installation remain pending.
+
 ## House exterior — December 15 / browser built, phone pending
 
 - Three.js adds the new cladding, window frames, hip tiles, terrace finishes and
@@ -60,7 +80,7 @@ defects from ideas or untested risks.
 - Arrival path lighting controls the facade in simulation. Dim, power off or
   lose permission and the light washes follow. The front door and kitchen sash
   use opaque infills in the tour and when their interactive fixtures are absent.
-- The browser at `http://127.0.0.1:5188/` serves the rebuilt offline scene
+- The earlier house-only build served the offline scene
   (**32,512,687 bytes**, SHA-256
   `433f79b7e6d2d3cb3904649d708264e4efb21584a67f8a835d1b8990626e45ca`).
   2,172 scene tests in 177 files, both TypeScript checks, eight packaging
