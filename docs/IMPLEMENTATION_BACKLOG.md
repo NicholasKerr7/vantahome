@@ -8,9 +8,10 @@ simulation-only staging scope. Recheck volatile external state before changing i
 ## Preview 130 — device routines installed on iPhone December 16
 
 - The signed staging build is installed over Wi-Fi. The user confirmed the
-  device clock and New action with Owner/Admin access. Confirm the timed
-  pendant change and pause after reopening. Remove the temporary test
-  routine and restore the original light settings after verification.
+  Owner/Admin clock, New action and scheduled Living room pendant change.
+  The automated restart check passed. Confirm the switch stays off on iPhone
+  after closing and reopening Preview with the same account. Remove the
+  temporary test routine and restore the original light settings after verification.
 - Test a signed-in Member's eligible light via the Full controls clock. Adjust
   the suggested brightness, set the time a few minutes ahead in property time
   and save. Verify no immediate command, one change while the app stays open,

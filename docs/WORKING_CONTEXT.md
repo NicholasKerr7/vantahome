@@ -59,8 +59,9 @@ defects from ideas or untested risks.
   metadata. The profile expires December 23 at 05:58 UTC. Updated the iPhone
   from Preview 125 over Wi-Fi on December 16. Apple confirmed build 130 and the same
   process after 16 seconds. See `work/preview130-installed-receipt.json`.
-  The user confirmed the clock and New action on their signed-in Owner/Admin
-  iPhone. No database changes or production deployment were needed.
+  The user confirmed the Owner/Admin clock and New action on iPhone and saw
+  the Living room pendant change at the scheduled time. The iPhone pause
+  check is pending. No database changes or production deployment were needed.
 - Home → a modeled device → Full controls → clock and Devices → the same
   device → clock open one scoped workspace. Back returns to the same device.
   The main Routines collection uses the same editor and local save checks.
@@ -90,6 +91,10 @@ defects from ideas or untested risks.
   Exiting a device routine permits wake listening to be enabled again. It does
   not automatically restart the prior microphone session.
   Physical delivery of OS notifications remains unverified.
+- A separate simulation test restored a paused pendant routine from account
+  storage and skipped the next scheduled minute in Jamaica. After an explicit
+  resume, the next day's run set brightness to 30% exactly once. All 75 focused
+  tests and TypeScript passed.
 - Vite 7.3.8 (f89de21) resolved the build-tool audit failure. Lockfile
   dry run, dependency checks and tracked-file/history secret scan passed.
 

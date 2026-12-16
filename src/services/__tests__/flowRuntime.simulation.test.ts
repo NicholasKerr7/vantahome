@@ -7,10 +7,12 @@ import { projectModelSnapshot, upgradeModelHomeCatalog } from '../../features/th
 import { modelSimulationScope } from '../../features/three-d-home/modelSceneAccess';
 import { SimulationPersistence } from '../../features/three-d-home/simulationPersistence';
 import { persistRoutineChange } from '../../store/routinePersistence';
+import { selectVisibleRoutines } from '../../store/routines';
 import { hydrateHomeAccount, useHomeStore, type AutomationFlow, type HomeState } from '../../store/useHomeStore';
 import { AppFeedback } from '../appFeedback';
 import { deviceClient } from '../deviceClient';
 import { startFlowRuntime } from '../flowRuntime';
+import { applyMembershipSnapshot } from '../membership';
 import { sendLocalNotification } from '../notifications';
 
 jest.mock('../deviceClient', () => ({ deviceClient: { sendCommand: jest.fn() } }));
@@ -42,17 +44,20 @@ function start(flows: AutomationFlow[], overrides: Partial<HomeState> = {}) {
   return { home, scope, persistence, storage };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.clear();
   jest.useFakeTimers();
   jest.setSystemTime(new Date('2025-01-01T06:30:00Z'));
   jest.clearAllMocks();
   jest.spyOn(AppFeedback, 'alert').mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+afterEach(async () => {
   stop?.();
   stop = undefined;
   replaceRuntimeDevices([]);
+  // Detach the account cache before resetting the store to the signed-out fixture.
+  await hydrateHomeAccount(null);
   useHomeStore.setState(useHomeStore.getInitialState());
   jest.restoreAllMocks();
   jest.useRealTimers();
@@ -195,6 +200,44 @@ it('blocks a nested scene that would cross into a physical device before any ste
   await jest.advanceTimersByTimeAsync(1);
   expect(runScene).not.toHaveBeenCalled();
   expect(storage.setItem).not.toHaveBeenCalled();
+});
+
+it('restores a paused pendant routine and skips the next scheduled minute until explicitly resumed', async () => {
+  await hydrateHomeAccount('scene-owner');
+  const { home, scope, persistence, storage } = start([]);
+  const before = await persistence.load(scope);
+  const editor = homeEditorScope(home);
+  const id = await persistRoutineChange({ type: 'create', draft: {
+    ...due, name: 'Pendant test', actions: [{ type: 'set-brightness', deviceId: lightId, brightness: 30 }],
+  } }, editor);
+  await persistRoutineChange({ type: 'toggle', id }, editor);
+  stop?.();
+
+  // Reopen the same account with a fresh scheduler and simulation. Only storage carries the pause.
+  await hydrateHomeAccount('scene-owner');
+  expect(applyMembershipSnapshot({
+    homeId: 'scene-home', activeMemberId: 'scene-owner', household: home.household,
+    rooms: home.rooms, devices: home.devices, roomMembers: [], permissionOverrides: [],
+  })).toBe(true);
+  const restored = useHomeStore.getState();
+  expect(selectVisibleRoutines(restored)).toMatchObject([{ id, name: 'Pendant test', enabled: false }]);
+  expect(modelSimulationScope(restored, false)).toBe(scope);
+
+  // Start at 06:29:45 in Jamaica on a new day so deduplication cannot hide an unintended run.
+  jest.setSystemTime(new Date('2025-01-02T11:29:45Z'));
+  const reopened = new SimulationPersistence(storage);
+  stop = startFlowRuntime({ simulationPersistence: reopened, getTimeZone: () => 'America/Jamaica' });
+  await reopened.load(scope);
+  await jest.advanceTimersByTimeAsync(90_000);
+  expect(storage.setItem).not.toHaveBeenCalled();
+  expect(reopened.getSnapshot(scope)?.deviceStates['living-light']).toEqual(before.deviceStates['living-light']);
+
+  // A positive control proves the saved binding and scheduler still work after the restart.
+  await persistRoutineChange({ type: 'toggle', id }, homeEditorScope(restored));
+  jest.setSystemTime(new Date('2025-01-03T11:29:45Z'));
+  await jest.advanceTimersByTimeAsync(90_000);
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+  expect(reopened.getSnapshot(scope)?.deviceStates['living-light']).toMatchObject({ on: true, level: 30 });
 });
 
 it('does not claim a due minute or dispatch until the local routine definition is durable', async () => {
