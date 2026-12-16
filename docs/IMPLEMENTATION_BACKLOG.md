@@ -5,7 +5,16 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Seaview stair, galleries and terraces — next signed iPhone acceptance
+## Preview 121 — iOS 27 startup verified on December 15
+
+- Installed over Wi-Fi. The user confirmed that the upgraded property loads.
+  Keep the signed scene-manifest check and verify the process survives startup
+  after Xcode updates. A successful launch request alone missed the 120 crash.
+- On the next account and lifecycle pass, check cold and warm invitation
+  links, background and resume, and returning to Home without a second root.
+  The room checks below remain pending. Physical iPad testing stays deferred.
+
+## Seaview stair, galleries and terraces — Preview 121 phone checks
 
 - In Living room, try Arrival with the entry controls, Stairs → Turn, then
   Family room → Landing. Check the glass edge, pendant lights and both plans.
@@ -17,7 +26,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
   rendering on the phone. The model and browser checks do not certify device
   thermals, construction clearances or real wiring.
 
-## Seaview family room, exercise room and laundry — next signed iPhone acceptance
+## Seaview family room, exercise room and laundry — Preview 121 phone checks
 
 - Check Cinema → Lounge → Library and Studio → Strength → Cardio on the
   physical phone. Confirm the TV remains usable, the bike clears the bench
@@ -26,7 +35,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
   then both, then pause one. Verify the loads independently and with Reduce
   Motion enabled. Check frame pacing and heat while switching both floors.
 
-## Seaview guest suites — next signed iPhone acceptance
+## Seaview guest suites — Preview 121 phone checks
 
 - Compare both floors and switch between guest bedrooms, lounges or desks,
   vanities and showers. In the southeast and shared upper baths, choose Soak.
@@ -36,7 +45,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
   verify only the assigned controls remain. Watch memory and heat across
   repeated transitions. Physical iPad testing stays deferred.
 
-## Primary suite — next signed iPhone acceptance
+## Primary suite — Preview 121 phone checks
 
 - In Upper → Primary suite → Immersive, check all six viewpoints with the
   native picker. Test both bedside lamps, the moving blind, terrace and
@@ -44,7 +53,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
   and compare device placement. Check memory and heat across repeated
   transitions between upper and lower floors. Physical iPad testing stays deferred.
 
-## Seaview interiors — next signed iPhone acceptance
+## Seaview interiors — Preview 121 phone checks
 
 - Open Living room, then Kitchen & dining in Immersive. Check the portrait
   camera, hide and restore markers, switch to Dining and return to Kitchen.
@@ -53,7 +62,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
   and bedroom doors. Check returning from the idle tour and repeated room
   switches for heat or memory pressure. Keep physical iPad testing deferred.
 
-## House exterior and grounds — next signed iPhone acceptance
+## House exterior and grounds — Preview 121 phone checks
 
 - Compare the updated roof and verandas from Landscape, Gate view and the
   idle tour. Open and close the front door and kitchen awning. Verify the
@@ -68,7 +77,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
   Recheck the closed, unlit gate in the placement editor and restricted
   overview. Confirm the solar poles retain independent night operation.
 
-## P06 pavilion — next signed iPhone acceptance
+## P06 pavilion — Preview 121 phone checks
 
 - In local simulation, check Energy pavilion → Immersive on a phone. Switch
   between All, Power, Water, Backup and Roof, toggle markers, then inspect the
@@ -185,7 +194,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
   device's independent samples or run a second local clock. Real adapters and
   physical electrical design remain separate hub/hardware work.
 
-## Device-change review — Preview 119 built, phone acceptance pending
+## Device-change review — installed in Preview 121, phone acceptance pending
 
 - Move/removal dependency cards, permission-safe scene/routine recovery, explicit
   repair and paused-state persistence are implemented. Invalid definitions cannot
@@ -195,8 +204,8 @@ simulation-only staging scope. Recheck volatile external state before changing i
   moves. No live registry mutations or hardware changes were performed by browser
   tests. See [implementation and phone acceptance](DEVICE_CHANGE_REVIEW.md).
 - **461 tests / 33 suites**, types, secret scan and 15 responsive browser profiles
-  pass. Preview **119** built and package/signature verified. Installation and
-  physical acceptance remain pending; automated checks are not iPhone acceptance.
+  pass. Preview **119** was built and verified. Preview **121** includes this
+  work. The move and repair flows still need physical acceptance.
 
 ## Flow review — December 2, source findings and next choices
 

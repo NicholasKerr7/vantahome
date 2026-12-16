@@ -51,6 +51,24 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 15 — Preview 121 installed over Wi-Fi
+
+- The paired iPhone 16 Pro Max on iOS 27.2.1 had Preview 118. Preview 120
+  installed but UIKit stopped it before React started. Xcode 27.3 requires
+  [scene-based startup on iOS 27](https://developer.apple.com/documentation/uikit/transitioning-to-the-uikit-scene-based-life-cycle).
+  Preview 121 moves the single React window into VantaHomeSceneDelegate,
+  preserves the Expo subscriber callbacks and forwards initial and warm links.
+  Keep the delegate and matching scene manifest together in native upgrades.
+- Strict signature, staging identity, scene delegate and the exact Seaview
+  scene from the entry below passed verification. All ten iOS packaging tests
+  passed. The phone reported 1.0.0 (121) after the in-place wireless update.
+  The same process survived repeated checks and the user confirmed Home loads
+  the upgraded property. The profile expires December 23 at 05:58:52 UTC.
+- Receipts in `work/preview121-{verification,install,installed-app,launch}.json`
+  and `work/preview121-processcheck.log`. The packaging receipt predates install.
+  The older build entries below are historical. Detailed room and controller
+  checks remain separate from startup acceptance. Staging simulation only.
+
 ## Seaview stair, galleries and terraces — December 15 / browser built, phone pending
 
 - In Immersive, Living room adds Arrival, Stairs, Turn, Hall and Gallery.

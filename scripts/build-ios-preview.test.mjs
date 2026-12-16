@@ -96,6 +96,22 @@ assert project.count('CURRENT_PROJECT_VERSION = 42;') == 2
 `);
 });
 
+test('app and preview metadata retain the same iOS 27 single-window scene configuration', () => {
+  runPython(String.raw`
+# Use the real native manifest so removing scene adoption cannot pass behind a fixture.
+path = 'ios/vantahome/Info.plist'
+original = original_metadata()
+original[path] = (preview.ROOT / path).read_bytes()
+scene = plistlib.loads(original[path])['UIApplicationSceneManifest']
+assert scene['UIApplicationSupportsMultipleScenes'] is False
+configuration, = scene['UISceneConfigurations']['UIWindowSceneSessionRoleApplication']
+delegate = configuration['UISceneDelegateClassName']
+assert delegate and f'@objc({delegate})' in (preview.ROOT / 'ios/vantahome/AppDelegate.swift').read_text()
+packaged = preview.preview_metadata(original, identity, 42)
+assert plistlib.loads(packaged[path])['UIApplicationSceneManifest'] == scene
+`);
+});
+
 test('preview metadata refuses unexpected source identity and extra native targets', () => {
   runPython(String.raw`
 original = original_metadata()
