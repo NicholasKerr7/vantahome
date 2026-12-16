@@ -38,6 +38,7 @@ import { isGasDevice } from "../features/gas/gasDemoDevices";
 type Props = {
   device?: Device;
   onClose: () => void;
+  onDismiss?: () => void;
   onOpenDetails: () => void;
   onGoToAutomations: () => void;
   onToggle: () => void;
@@ -53,6 +54,7 @@ const DeviceBottomSheet = forwardRef<BottomSheetModal, Props>(
     {
       device,
       onClose,
+      onDismiss,
       onOpenDetails,
       onGoToAutomations,
       onToggle,
@@ -217,6 +219,7 @@ const DeviceBottomSheet = forwardRef<BottomSheetModal, Props>(
     return (
       <BottomSheetModal
         ref={ref}
+        onDismiss={onDismiss}
         index={0}
         snapPoints={snapPoints}
         backdropComponent={(p) => (
@@ -343,7 +346,7 @@ const DeviceBottomSheet = forwardRef<BottomSheetModal, Props>(
                       </Pressable>
                     </View>
 
-                    <Pressable
+                    {canCreateRoutines && <Pressable
                       style={linkButtonStyle}
                       onPress={onGoToAutomations}
                     >
@@ -355,7 +358,7 @@ const DeviceBottomSheet = forwardRef<BottomSheetModal, Props>(
                       <Text style={linkButtonTextStyle}>
                         Manage device routines
                       </Text>
-                    </Pressable>
+                    </Pressable>}
                   </SheetSection>}
 
                   <View style={footerRowStyle}>

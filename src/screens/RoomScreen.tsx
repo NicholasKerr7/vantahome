@@ -25,6 +25,7 @@ import {
   selectVisibleRooms,
   useHomeStore,
   type Device,
+  type HomeState,
   type Room,
 } from "../store/useHomeStore";
 import { useResponsive } from "../theme/layout";
@@ -40,6 +41,7 @@ import { useSimulationControls } from "../features/three-d-home/useSimulationCon
 import { selectSimulationDeviceBindings } from "../features/three-d-home/simulationDeviceBindings";
 import { sceneIsVisible } from "../features/scenes/sceneScope";
 import { selectHomeNavigationAccess } from "../features/home-shell/homeNavigationAccess";
+import { homeEditorScope } from "../features/home-shell/homeEditorScope";
 import { canRegisterSimulationDevice } from "../services/simulationDeviceRegistration";
 import { deviceArtwork } from "../features/cinematic-artwork/artwork";
 
@@ -47,6 +49,13 @@ import { deviceArtwork } from "../features/cinematic-artwork/artwork";
 const SimulationDeviceWizard = React.lazy(() => import("../features/devices/SimulationDeviceWizard"));
 
 type Props = NativeStackScreenProps<RootStackParamList, "Room">;
+type SheetSelection = { id: string; scope: string };
+
+/** Model and registered devices must use their own inspector and removal flow. */
+function usesModelInspector(device: Device, modelHome: boolean): boolean {
+  return Boolean(device.simulationOnly || device.modelPlacement || device.modelDeviceId?.startsWith("placed-")
+    || (modelHome && getDevice(device.id)?.kind === device.kind));
+}
 
 /** Resolve the room before mounting controls so stale links and revoked access cannot expose devices. */
 export default function RoomScreen({ route, navigation }: Props) {
@@ -120,7 +129,7 @@ function RoomContents({ room, visibleRooms, navigation }: {
   const quickScheduleDevice = useHomeStore((s) => s.quickScheduleDevice);
   const canCreateRoutines = useHomeStore(canManageRoutines);
   const canAddDevices = useHomeStore(canRegisterSimulationDevice);
-  const removeDevice = useHomeStore((s) => s.removeDevice);
+  const canDeleteDevice = useHomeStore((state) => selectHomeNavigationAccess(state).admin);
 
   /** Resolve native access at press time; model mutations retain their existing live scope guard. */
   async function handleDeviceQuickAction(device: Device) {
@@ -152,14 +161,31 @@ function RoomContents({ room, visibleRooms, navigation }: {
   const pageCount = Math.max(1, Math.ceil(devices.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
 
-  // Bottom sheet state: we keep only the selected ID and derive the device
-  // object from the store so the sheet stays in sync with slider changes.
+  // Keep readings live, but never carry an open sheet across a move or account change.
   const sheetRef = useRef<BottomSheetModal>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = useMemo(
-    () => devices.find((d) => d.id === selectedId),
-    [devices, selectedId],
-  );
+  const sheetScope = useHomeStore(homeEditorScope);
+  const [selection, setSelection] = useState<SheetSelection | null>(null);
+  const activeSheet = useRef<SheetSelection | null>(null);
+  const selected = selection?.scope === sheetScope
+    ? devices.find((device) => device.id === selection.id && !usesModelInspector(device, modelHome))
+    : undefined;
+  const selectedId = selected?.id;
+
+  // Present only after the scoped sheet mounts. Cancel queued presentation if it disappears.
+  React.useEffect(() => {
+    if (!selection) return;
+    if (!selectedId) { setSelection(null); return; }
+    activeSheet.current = selection;
+    const frame = requestAnimationFrame(() => sheetRef.current?.present());
+    return () => { cancelAnimationFrame(frame); activeSheet.current = null; };
+  }, [selection, selectedId]);
+
+  /** Recheck a retained native action while the sheet is animating out. */
+  function isSheetCurrent(state: HomeState): boolean {
+    return Boolean(selection && activeSheet.current === selection && homeEditorScope(state) === selection.scope
+      && selectVisibleDevices(state).some((device) => device.id === selection.id && device.roomId === roomId
+        && !usesModelInspector(device, isModelHome(state))));
+  }
 
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sceneRequestPending = useRef(false);
@@ -230,13 +256,11 @@ function RoomContents({ room, visibleRooms, navigation }: {
         onOpen={() => navigation.navigate("DeviceDetail", { deviceId: item.id })}
         onQuickAction={() => { void handleDeviceQuickAction(item); }}
         onLongPress={() => {
-          if (modelId || item.simulationOnly || (modelHome && definition?.kind === item.kind)) {
+          if (modelId || usesModelInspector(item, modelHome)) {
             navigation.navigate("DeviceDetail", { deviceId: item.id });
             return;
           }
-          setSelectedId(item.id);
-          // Wait for the selected device to reach the native sheet before presenting it.
-          requestAnimationFrame(() => sheetRef.current?.present());
+          setSelection({ id: item.id, scope: sheetScope });
         }} />
     </View>;
   }
@@ -301,43 +325,44 @@ function RoomContents({ room, visibleRooms, navigation }: {
         </View>
       ) : null}
 
-      <DeviceBottomSheet
+      {selected && <DeviceBottomSheet
         canCreateRoutines={canCreateRoutines}
         ref={sheetRef}
         device={selected}
-        quickActionLabel={selected ? devicePresentation(selected).quickActionLabel : undefined}
-        quickActionActive={selected ? devicePresentation(selected).active : undefined}
+        quickActionLabel={devicePresentation(selected).quickActionLabel}
+        quickActionActive={devicePresentation(selected).active}
         onClose={() => sheetRef.current?.dismiss()}
+        onDismiss={() => setSelection((current) => current === selection ? null : current)}
         onOpenDetails={() => {
-          if (!selectedId) return;
+          if (!isSheetCurrent(useHomeStore.getState())) return;
           sheetRef.current?.dismiss();
-          navigation.navigate("DeviceDetail", { deviceId: selectedId });
+          navigation.navigate("DeviceDetail", { deviceId: selected.id });
         }}
         onGoToAutomations={() => {
+          const current = useHomeStore.getState();
+          if (!isSheetCurrent(current) || !canManageRoutines(current)) return;
           sheetRef.current?.dismiss();
-          openHomeFeature(navigation.dispatch, "Automations");
+          openHomeFeature(navigation.dispatch, "Automations", { deviceId: selected.id });
         }}
         onToggle={() => {
-          if (selected) void handleDeviceQuickAction(selected);
+          if (isSheetCurrent(useHomeStore.getState())) void handleDeviceQuickAction(selected);
         }}
         onQuickSchedule={(time) => {
-          if (!selectedId) return;
           try {
             const current = useHomeStore.getState();
-            if (!canManageRoutines(current) || !selectVisibleDevices(current).some((device) => device.id === selectedId)) throw new Error('Device routine unavailable');
-            quickScheduleDevice(selectedId, time);
+            if (!isSheetCurrent(current) || !canManageRoutines(current)) throw new Error('Device routine unavailable');
+            quickScheduleDevice(selected.id, time);
             const clock = `${String(time.hour).padStart(2, '0')}:${String(time.minute).padStart(2, '0')}`;
             Alert.alert('Daily routine saved', `Runs every day at ${clock} while VantaHome is open. Review or change it in Routines.`);
           } catch {
             Alert.alert('Routine not saved', 'Your home access or this device changed. Reopen the device and try again.');
           }
         }}
-        onDelete={() => {
-          if (!selectedId) return;
-          removeDevice(selectedId);
-          setSelectedId(null);
-        }}
-      />
+        onDelete={canDeleteDevice ? () => {
+          const current = useHomeStore.getState();
+          if (isSheetCurrent(current) && selectHomeNavigationAccess(current).admin) current.removeDevice(selected.id);
+        } : undefined}
+      />}
 
       {showAddDevice && <Suspense fallback={null}><SimulationDeviceWizard initialRoomId={roomId} onClose={() => setShowAddDevice(false)}
         onSaved={(deviceId) => { setShowAddDevice(false); navigation.navigate("DeviceDetail", { deviceId }); }} /></Suspense>}

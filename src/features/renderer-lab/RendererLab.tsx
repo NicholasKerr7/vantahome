@@ -1,6 +1,8 @@
 import React, { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useDecorativeMotion } from "../../components/useDecorativeMotion";
+import { AppFeedbackHost } from "../../components/AppFeedback";
+import { EnergySupplyReviewHost } from "../../components/EnergySupplyReviewHost";
 import { LabControls } from "./LabControls";
 import NativeLabSurface from "./NativeLabSurface";
 import WebLabSurface from "./WebLabSurface";
@@ -9,6 +11,9 @@ import { useLabWeather } from "./useLabWeather";
 import { labColors, labStyles as styles } from "./styles";
 import { getDevice } from '../../../packages/home-scene/src/data';
 import { readLightAppearance } from '../../../packages/home-scene/src/lightAppearance';
+import { getFireIncident } from '../../../packages/home-scene/src/fireSafetySimulation';
+import { FireEmergencySimulation } from '../three-d-home/FireEmergencySimulation';
+import { useForegroundSafetyClock } from '../three-d-home/useForegroundSafetyClock';
 import { useSimulationControls } from '../three-d-home/useSimulationControls';
 import { DeviceControlsPanel } from '../three-d-home/DeviceControlsPanel';
 
@@ -44,6 +49,8 @@ export default function RendererLab({ active }: RendererLabProps) {
   const [load, setLoad] = useState<LoadState>({ phase: "loading", milliseconds: null });
   const [metrics, setMetrics] = useState<LabMetrics | null>(null);
   const controls = useSimulationControls();
+  // The standalone Lab owns its demo clock. Swapping renderers must never start another one.
+  useForegroundSafetyClock(controls.client, active && controls.ready);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [controlDeviceId, setControlDeviceId] = useState<string | null>(null);
   const surfaceActive = active && foreground;
@@ -185,5 +192,10 @@ export default function RendererLab({ active }: RendererLabProps) {
     </Pressable>}
     {controlsOpen && <DeviceControlsPanel deviceId={controlDeviceId} client={controls.client} snapshot={controls}
       motionAllowed={motionAllowed} onRetry={controls.reconnect} onClose={() => setControlsOpen(false)} onSelect={setControlDeviceId} />}
+    {/* Keep recovery and confirmations available even when the device sheet yields to an incident. */}
+    {active && controls.ready && <FireEmergencySimulation incident={getFireIncident(controls.state.deviceStates)}
+      actions={controls.client} supportSummary="This exercise affects only the simulated devices in VantaHome Lab." />}
+    <AppFeedbackHost />
+    <EnergySupplyReviewHost />
   </View>;
 }

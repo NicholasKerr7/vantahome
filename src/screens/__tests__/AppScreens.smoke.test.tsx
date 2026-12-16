@@ -91,12 +91,12 @@ jest.mock("@expo/vector-icons/MaterialCommunityIcons", () => {
 jest.mock("@gorhom/bottom-sheet", () => {
   const React = require("react");
   const { View } = require("react-native");
+  // Expose the native sheet methods used by the room’s delayed opening and navigation.
   const BottomSheetModal = React.forwardRef(
-    ({ children, ...props }: any, ref: any) => (
-      <View ref={ref} {...props}>
-        {children}
-      </View>
-    ),
+    ({ children, ...props }: React.PropsWithChildren, ref: React.ForwardedRef<unknown>) => {
+      React.useImperativeHandle(ref, () => ({ present: jest.fn(), dismiss: jest.fn() }), []);
+      return <View {...props}>{children}</View>;
+    },
   );
   return {
     BottomSheetModal,
@@ -228,6 +228,25 @@ const renderScreen = (element: React.ReactElement) => {
     tree!.unmount();
   });
 };
+
+/** Open an unmodeled device in an authenticated room with fresh administrative access. */
+function openRoomSheet() {
+  const [room] = seed.rooms;
+  const device: Device = { id: "room-light", name: "Room light", kind: "light", roomId: room.id, isOn: false };
+  const owner: HouseholdMember = { id: "room-owner", name: "Owner", role: "Owner", status: "home" };
+  useHomeStore.setState({
+    accountUserId: owner.id, authenticatedUserId: owner.id, activeHomeId: "home", accountHomeId: "home",
+    membershipReady: true, authTaskBlockingHome: false, activeMemberId: owner.id, household: [owner],
+    roomMembers: [{ memberId: owner.id, roomIds: [room.id] }], memberPermissionOverrides: [], devices: [device],
+  });
+  const navigation = { navigate: mockNavigate, dispatch: mockDispatch, goBack: mockGoBack } as never;
+  const route = { key: "Room", name: "Room", params: { roomId: room.id } } as const;
+  let tree!: ReactTestRenderer;
+  act(() => { tree = renderer.create(<RoomScreen navigation={navigation} route={route} />); });
+  act(() => { tree.root.findByType(DeviceCollectionCard).props.onLongPress(); });
+  const actions: React.ComponentProps<typeof DeviceBottomSheet> = tree.root.findByType(DeviceBottomSheet).props;
+  return { tree, owner, device, actions };
+}
 
 describe("App screens smoke coverage", () => {
   beforeEach(() => {
@@ -407,6 +426,84 @@ describe("App screens smoke coverage", () => {
       act(() => { useHomeStore.setState({ roomMembers: [] }); });
       expect(tree.root.findByType(DeepScreen).props.title).toBe("Room unavailable");
       expect(tree.root.findAllByType(DeviceBottomSheet)).toHaveLength(0);
+    } finally {
+      act(() => { tree.unmount(); useHomeStore.setState(initial); });
+    }
+  });
+
+  it.each(["move", "lost visibility", "model registration", "new session"])(
+    "releases the room sheet and rejects old actions after %s", (change) => {
+      const initial = useHomeStore.getState();
+      const { tree, owner, device, actions } = openRoomSheet();
+      const before = useHomeStore.getState();
+      try {
+        expect(actions.onDelete).toBeDefined();
+        act(() => {
+          if (change === "move") useHomeStore.setState({ devices: [{ ...device, roomId: seed.rooms[1].id }] });
+          if (change === "lost visibility") useHomeStore.setState({
+            household: [{ ...owner, role: "Admin" }],
+            memberPermissionOverrides: [{ memberId: owner.id, permission: "device.view", allowed: false }],
+          });
+          if (change === "model registration") useHomeStore.setState({ devices: [{ ...device, simulationOnly: true }] });
+          if (change === "new session") useHomeStore.setState({ sessionEpoch: before.sessionEpoch + 1 });
+        });
+        expect(tree.root.findAllByType(DeviceBottomSheet)).toHaveLength(0);
+        act(() => { useHomeStore.setState(before); });
+        expect(tree.root.findAllByType(DeviceBottomSheet)).toHaveLength(0);
+        act(() => { actions.onDelete?.(); actions.onOpenDetails(); actions.onGoToAutomations(); });
+        expect(useHomeStore.getState().devices).toEqual([device]);
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(mockDispatch).not.toHaveBeenCalled();
+      } finally {
+        act(() => { tree.unmount(); useHomeStore.setState(initial); });
+      }
+    },
+  );
+
+  it("keeps a visible device usable after a downgrade without retaining administrative actions", () => {
+    const initial = useHomeStore.getState();
+    const { tree, owner, device, actions } = openRoomSheet();
+    try {
+      expect(actions.onDelete).toBeDefined();
+      act(() => { useHomeStore.setState({ household: [{ ...owner, role: "Guest" }] }); });
+      const sheet = tree.root.findByType(DeviceBottomSheet);
+      expect(sheet.props.device).toEqual(device);
+      expect(sheet.props.onDelete).toBeUndefined();
+      expect(sheet.props.canCreateRoutines).toBe(false);
+      expect(tree.root.findAllByProps({ children: "Manage device routines" })).toHaveLength(0);
+      act(() => { actions.onDelete?.(); actions.onGoToAutomations(); });
+      expect(useHomeStore.getState().devices).toEqual([device]);
+      expect(mockDispatch).not.toHaveBeenCalled();
+      act(() => { actions.onDismiss?.(); });
+      expect(tree.root.findAllByType(DeviceBottomSheet)).toHaveLength(0);
+    } finally {
+      act(() => { tree.unmount(); useHomeStore.setState(initial); });
+    }
+  });
+
+  it("retains local deletion for an authorized owner and releases the deleted device", () => {
+    const initial = useHomeStore.getState();
+    const { tree, actions } = openRoomSheet();
+    try {
+      act(() => { actions.onDelete?.(); });
+      expect(useHomeStore.getState().devices).toHaveLength(0);
+      expect(tree.root.findAllByType(DeviceBottomSheet)).toHaveLength(0);
+    } finally {
+      act(() => { tree.unmount(); useHomeStore.setState(initial); });
+    }
+  });
+
+  it("opens routines filtered to the current room device for a permitted member", () => {
+    const initial = useHomeStore.getState();
+    const { tree, owner, device } = openRoomSheet();
+    try {
+      act(() => { useHomeStore.setState({ household: [{ ...owner, role: "Member" }] }); });
+      const sheet = tree.root.findByType(DeviceBottomSheet);
+      expect(sheet.props.onDelete).toBeUndefined();
+      act(() => { sheet.props.onGoToAutomations(); });
+      expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+        payload: { name: "Main", params: { screen: "Automations", params: { deviceId: device.id }, pop: true }, pop: true },
+      }));
     } finally {
       act(() => { tree.unmount(); useHomeStore.setState(initial); });
     }

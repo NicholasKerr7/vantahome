@@ -94,6 +94,46 @@ describe("DeviceDetailScreen", () => {
     });
   });
 
+  it.each(["Guest", "Tenant", "Member", "new session"] as const)(
+    "invalidates an open administrator editor and retained actions on changing to %s",
+    (next) => {
+      const original = useHomeStore.getState();
+      const navigation = { goBack: jest.fn(), navigate: jest.fn() };
+      const route = { key: "DeviceDetail", name: "DeviceDetail", params: { deviceId: "d1" } } as never;
+      const send = jest.spyOn(deviceClient, "sendCommand");
+      useHomeStore.setState({
+        accountUserId: "person", authenticatedUserId: "person", accountHomeId: "home", activeHomeId: "home",
+        membershipReady: true, activeMemberId: "person",
+        household: [{ id: "person", userId: "person", name: "Person", role: "Admin", status: "home" }],
+        roomMembers: [{ memberId: "person", roomIds: ["r1"] }], memberPermissionOverrides: [],
+      });
+      let tree!: ReactTestRenderer;
+      act(() => { tree = renderer.create(<DeviceDetailScreen navigation={navigation as never} route={route} />); });
+      try {
+        act(() => tree.root.findByProps({ testID: "device-options-button" }).props.onPress());
+        const { onSave, onDelete, visible } = tree.root.findByType(DeviceEditModal).props;
+        expect(visible).toBe(true);
+        act(() => {
+          if (next === "new session") useHomeStore.setState({ sessionEpoch: original.sessionEpoch + 1 });
+          else useHomeStore.setState((state) => ({ household: state.household.map((member) => ({ ...member, role: next })) }));
+        });
+        expect(tree.root.findByType(DeviceEditModal).props.visible).toBe(false);
+        if (next !== "new session") {
+          expect(tree.root.findAllByProps({ testID: "device-options-button" })).toHaveLength(0);
+          expect(tree.root.findByType(DeviceEditModal).props.canSave).toBe(false);
+        }
+        act(() => { onSave(); onDelete(); });
+        expect(send).not.toHaveBeenCalled();
+        expect(navigation.goBack).not.toHaveBeenCalled();
+        expect(useHomeStore.getState().devices).toEqual(original.devices);
+      } finally {
+        act(() => tree.unmount());
+        useHomeStore.setState(original);
+        send.mockRestore();
+      }
+    },
+  );
+
   it("opens the edit panel when the options button is pressed", () => {
     const navigation = { goBack: jest.fn(), navigate: jest.fn() } as any;
     const route = {

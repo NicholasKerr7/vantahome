@@ -1,8 +1,19 @@
+const { createHash } = require("node:crypto");
 const { getDefaultConfig } = require("expo/metro-config");
 
-/* Keep Expo's workspace discovery relative to the actual application entry. */
+/** Expo inlines public settings into transformed modules. Keep each app and runtime configuration isolated. */
+function appCacheKey(projectRoot) {
+  const settings = Object.keys(process.env)
+    .filter((key) => key.startsWith("EXPO_PUBLIC_") || key === "EXPO_NO_CLIENT_ENV_VARS")
+    .sort()
+    .map((key) => [key, process.env[key]]);
+  return createHash("sha256").update(JSON.stringify([projectRoot, settings])).digest("hex");
+}
+
+/** Keep Expo's workspace discovery relative to the actual application entry. */
 function createMetroConfig(projectRoot) {
   const config = getDefaultConfig(projectRoot);
+  config.cacheVersion = `${config.cacheVersion}:${appCacheKey(projectRoot)}`;
   // Generated offline 3D scene is bundled as an opaque asset, never Metro source.
   config.resolver.assetExts.push("vhscene");
   const defaultResolveRequest = config.resolver.resolveRequest;

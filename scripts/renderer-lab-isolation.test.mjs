@@ -10,7 +10,28 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const lab = join(root, 'packages/renderer-lab');
 const require = createRequire(import.meta.url);
 const { resolveAppVariant } = require('../src/config/appVariant');
+const { createMetroConfig } = require('./create-metro-config');
 const cli = join(dirname(require.resolve('expo-modules-autolinking/package.json')), 'bin/expo-modules-autolinking.js');
+
+test('switching app or public settings invalidates cached Expo transforms', () => {
+  const original = process.env;
+  try {
+    process.env = { ...original, EXPO_PUBLIC_VANTA_MODE: 'demo', EXPO_PUBLIC_SUPABASE_URL: '' };
+    const demo = createMetroConfig(root).cacheVersion;
+    assert.notEqual(createMetroConfig(lab).cacheVersion, demo);
+    process.env.EXPO_PUBLIC_VANTA_MODE = 'development';
+    const development = createMetroConfig(root).cacheVersion;
+    assert.notEqual(development, demo);
+    process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://example.invalid';
+    const configured = createMetroConfig(root).cacheVersion;
+    assert.notEqual(configured, development);
+    assert.ok(!configured.includes('example.invalid'));
+    process.env.UNRELATED_TEST_SETTING = 'changed';
+    assert.equal(createMetroConfig(root).cacheVersion, configured);
+  } finally {
+    process.env = original;
+  }
+});
 
 /** Check actual native module discovery, including transitive dependencies hoisted by npm. */
 function linkedModules(cwd, platform) {

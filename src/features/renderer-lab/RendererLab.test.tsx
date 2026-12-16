@@ -1,6 +1,7 @@
 import { FULL_SCENE_ACCESS } from '../../../packages/home-scene/src/sceneAccess';
 import React from "react";
-import { AppState, type AppStateStatus } from "react-native";
+import { Alert, AppState, type AppStateStatus } from "react-native";
+import { requestEnergyReviewPrompt } from '../../../packages/home-scene/src/energyReviewPrompt';
 import { act, cleanup, fireEvent, render } from "@testing-library/react-native";
 import RendererLab from "./RendererLab";
 import type { LabSurfaceProps } from "./protocol";
@@ -13,6 +14,8 @@ let mockMotionAllowed = true;
 let mockNativeThrows = false;
 let mockControls: SimulationControlClient;
 let mockDimensions = { width: 402, height: 874, scale: 1, fontScale: 1 };
+// Device sheets render asynchronously loaded fonts on a phone. These tests exercise their actions.
+jest.mock('@expo/vector-icons', () => ({ Ionicons: require('react-native').View }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockDimensions }));
 
 jest.mock('../three-d-home/useSimulationControls', () => ({ useSimulationControls: () => {
@@ -34,7 +37,14 @@ jest.mock("./NativeLabSurface", () => ({ __esModule: true, default: (props: LabS
   return <Text testID="native-lab">Native scene</Text>;
 } }));
 
-let onAppState: (state: AppStateStatus) => void;
+const appStateListeners = new Set<(state: AppStateStatus) => void>();
+
+/** Notify the surface, simulation clock and open review together, like a native lifecycle change. */
+function onAppState(state: AppStateStatus) {
+  AppState.currentState = state;
+  appStateListeners.forEach((listener) => listener(state));
+}
+
 beforeEach(() => {
   jest.useFakeTimers();
   AppState.currentState = "active";
@@ -57,16 +67,64 @@ beforeEach(() => {
   });
   mockControls.connect();
   jest.spyOn(AppState, "addEventListener").mockImplementation((_event, listener) => {
-    onAppState = listener;
-    return { remove: jest.fn() };
+    appStateListeners.add(listener);
+    return { remove: () => { appStateListeners.delete(listener); } };
   });
 });
 afterEach(() => {
   cleanup();
+  appStateListeners.clear();
   mockControls.dispose();
   jest.clearAllTimers();
   jest.useRealTimers();
   jest.restoreAllMocks();
+});
+
+test('the standalone Lab can clear a simulated incident and reopen full controls', () => {
+  const screen = render(<RendererLab active />);
+  fireEvent.press(screen.getByLabelText('Blinds full controls'));
+  act(() => mockControls.runAction('family-smoke', 'smoke-test-alarm'));
+  expect(screen.queryByLabelText('Close device controls')).toBeNull();
+  fireEvent.press(screen.getByText('Acknowledge simulation'));
+  fireEvent.press(screen.getByLabelText('Review emergency simulation'));
+  fireEvent.press(screen.getByText('Clear simulated sources'));
+  fireEvent.press(screen.getByText('Reset simulation incident'));
+  expect(mockControls.getSnapshot().state.deviceStates['family-smoke'].settings?.fireIncidentActive).toBe(false);
+  fireEvent.press(screen.getByLabelText('Blinds full controls'));
+  expect(screen.getByLabelText('Close device controls')).toBeTruthy();
+});
+
+test('one foreground clock advances gate and energy across renderer switches without replaying time away', () => {
+  const energy = jest.spyOn(mockControls, 'advanceEnergy');
+  const screen = render(<RendererLab active />);
+  act(() => {
+    mockControls.setSetting('entry-gate', 'autoCloseDelaySec', 5);
+    mockControls.setSetting('entry-gate', 'autoCloseEnabled', true);
+    mockControls.runAction('entry-gate', 'gate-command-open');
+  });
+  fireEvent.press(screen.getByLabelText('Use Filament renderer'));
+  act(() => jest.advanceTimersByTime(6000));
+  expect(mockNativeProps.settings.gate).toBe(75);
+  expect(energy).toHaveBeenCalledTimes(1);
+  act(() => onAppState('background'));
+  act(() => jest.advanceTimersByTime(30000));
+  act(() => onAppState('active'));
+  expect(mockNativeProps.settings.gate).toBe(75);
+  expect(energy).toHaveBeenCalledTimes(1);
+  act(() => jest.advanceTimersByTime(5000));
+  expect(energy).toHaveBeenCalledTimes(2);
+});
+
+test('Lab presents power interruption reviews and cancels pending changes on background', () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const cancel = jest.fn(), confirm = jest.fn();
+  render(<RendererLab active />);
+  act(() => requestEnergyReviewPrompt({ affectedDeviceIds: ['kitchen-fridge'], lostWatts: 180, key: 'lab' },
+    { isCurrent: () => true, cancel, confirm }));
+  expect(alert.mock.calls[0]?.[0]).toBe('Keep your home powered');
+  act(() => onAppState('background'));
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(confirm).not.toHaveBeenCalled();
 });
 
 test("starts with Three.js and keeps shared device settings across renderer switches", () => {

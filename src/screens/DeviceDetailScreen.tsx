@@ -25,6 +25,7 @@ import {
   selectVisibleRooms,
   useHomeStore,
   type Device,
+  type HomeState,
   type SprinklerSchedule,
 } from "../store/useHomeStore";
 import RadialDial from "../components/RadialDial";
@@ -46,6 +47,8 @@ import LaundryDetailSection from "./device-detail/devices/LaundryDetailSection";
 import VacuumDetailSection from "./device-detail/devices/VacuumDetailSection";
 import CameraDetailSection from "./device-detail/devices/CameraDetailSection";
 import { isModelHome } from "../features/three-d-home/modelHomeScope";
+import { homeEditorScope } from "../features/home-shell/homeEditorScope";
+import { selectHomeNavigationAccess } from "../features/home-shell/homeNavigationAccess";
 import { getDevice as getModelDevice } from "../../packages/home-scene/src/data";
 import AirDetailSection from "./device-detail/devices/AirDetailSection";
 import { reportedMeasurement, airReadingRecommendations } from "./device-detail/airTelemetry";
@@ -89,9 +92,13 @@ const WINDOW_LOTTIE_SOURCE = require("../../assets/animations/window-screen.json
 
 type Props = NativeStackScreenProps<RootStackParamList, "DeviceDetail">;
 
-/** Server-owned placements cannot use legacy metadata commands or local-only deletion. */
-function hasPersistedDevicePlacement(device: Device | undefined): boolean {
-  return Boolean(device?.modelPlacement || device?.modelDeviceId?.startsWith('placed-'));
+/** Restrict local metadata changes to the current administrator and the same visible, unplaced device. */
+function deviceEditorScope(state: HomeState, deviceId: string): string | null {
+  if (!selectHomeNavigationAccess(state).admin) return null;
+  const device = selectVisibleDevices(state).find((candidate) => candidate.id === deviceId);
+  if (!device || device.modelPlacement || device.modelDeviceId?.startsWith("placed-")) return null;
+  if (device.kind === "camera" && isModelHome(state) && getModelDevice(deviceId)?.kind === "camera") return null;
+  return JSON.stringify([homeEditorScope(state), deviceId, device.kind, device.roomId]);
 }
 
 function hexToRgb(hex: string) {
@@ -928,10 +935,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     (s) =>
       selectVisibleRooms(s).find((r) => r.id === device?.roomId)?.name ?? "",
   );
-  const hasModelCatalog = useHomeStore(isModelHome);
-  const isModelCamera = hasModelCatalog && device?.kind === "camera" && getModelDevice(device.id)?.kind === "camera";
-  const isPlacedDevice = hasPersistedDevicePlacement(device);
-  const removeDevice = useHomeStore((s) => s.removeDevice);
+  const editorScope = useHomeStore((state) => deviceEditorScope(state, deviceId));
   const household = useHomeStore((s) => s.household);
   const activeHouseholdMember =
     household.find((member) => member.status === "home") ?? household[0];
@@ -1815,7 +1819,12 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     useState(waterPressureHigh);
   const [speakerBassDraft, setSpeakerBassDraft] = useState(speakerBass);
   const [speakerTrebleDraft, setSpeakerTrebleDraft] = useState(speakerTreble);
-  const [showEdit, setShowEdit] = useState(false);
+  const [openEditorScope, setOpenEditorScope] = useState<string | null>(null);
+  const showEdit = editorScope !== null && editorScope === openEditorScope;
+  // Discard a revoked draft, even if that same administrator later regains access.
+  useEffect(() => {
+    if (openEditorScope && !showEdit) setOpenEditorScope(null);
+  }, [openEditorScope, showEdit]);
   const [draftName, setDraftName] = useState(device.name);
   const [showSchedule, setShowSchedule] = useState(false);
   const [cameraEvents, setCameraEvents] = useState<
@@ -1826,10 +1835,11 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
   const [schedDays, setSchedDays] = useState<
     Array<SprinklerSchedule["days"][number]>
   >(["Mon", "Wed", "Fri"]);
+  /** Recheck the session and destination room at submission, including retained modal callbacks. */
   const handleEditSave = () => {
-    // An editor opened earlier must not bypass a later authoritative registration.
-    const current = useHomeStore.getState().devices.find((candidate) => candidate.id === device.id);
-    if (!current || hasPersistedDevicePlacement(current)) return;
+    const current = useHomeStore.getState();
+    if (!showEdit || deviceEditorScope(current, deviceId) !== openEditorScope) return;
+    if (!selectVisibleRooms(current).some((room) => room.id === draftRoomId)) return;
     if (!draftName.trim() || !canStackSave) return;
     const basePatch: Partial<Device> = {
       name: draftName.trim(),
@@ -1837,7 +1847,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     };
     if (!isLaundryStackable) {
       sendPatch(basePatch);
-      setShowEdit(false);
+      setOpenEditorScope(null);
       return;
     }
     if (stackEnabled && stackTargetId) {
@@ -1908,7 +1918,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           stackPosition: undefined,
         });
       }
-      setShowEdit(false);
+      setOpenEditorScope(null);
       return;
     }
     const idsToClear = new Set<string>();
@@ -1938,13 +1948,14 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
         })
         .catch(() => {});
     });
-    setShowEdit(false);
+    setOpenEditorScope(null);
   };
+  /** Local removal bypasses command dispatch, so authorize immediately before mutating the store. */
   const handleEditDelete = () => {
-    const current = useHomeStore.getState().devices.find((candidate) => candidate.id === device.id);
-    if (!current || hasPersistedDevicePlacement(current)) return;
-    removeDevice(device.id);
-    setShowEdit(false);
+    const current = useHomeStore.getState();
+    if (!showEdit || deviceEditorScope(current, deviceId) !== openEditorScope) return;
+    current.removeDevice(device.id);
+    setOpenEditorScope(null);
     navigation.goBack();
   };
   const handleScheduleSave = () => {
@@ -8276,11 +8287,11 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
                 <Text accessibilityRole="header" style={headerTitleStyle} numberOfLines={1}>{device.name}</Text>
               </View>
 
-              {!isModelCamera && !isPlacedDevice && <Pressable
+              {editorScope && <Pressable
                 accessibilityLabel={`Edit ${device.name}`}
                 style={headerBtnStyle}
                 hitSlop={10}
-                onPress={() => setShowEdit(true)}
+                onPress={() => setOpenEditorScope(editorScope)}
                 testID="device-options-button"
               >
                 <Ionicons
@@ -8962,8 +8973,8 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
       </SafeAreaView>
 
       <DeviceEditModal
-        visible={showEdit && !isModelCamera && !isPlacedDevice}
-        onClose={() => setShowEdit(false)}
+        visible={showEdit}
+        onClose={() => setOpenEditorScope(null)}
         cardStyle={editCardStyle}
         titleStyle={editTitleTextStyle}
         subtitleStyle={editSubTextStyle}
@@ -8998,7 +9009,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
         primaryTextStyle={editPrimaryTextStyle}
         deleteButtonStyle={editDeleteButtonStyle}
         deleteTextStyle={editDeleteTextStyle}
-        canSave={!isPlacedDevice && draftName.trim().length > 0 && canStackSave}
+        canSave={showEdit && draftName.trim().length > 0 && canStackSave}
         onSave={handleEditSave}
         onDelete={handleEditDelete}
       />
