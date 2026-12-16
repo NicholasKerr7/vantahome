@@ -1,3 +1,4 @@
+import { isFittedRoom, roomViews } from './roomViews';
 import { getDevice } from '../data';
 import { bathViews } from './guestBath';
 import { guestBaths, isGuestRoom, suiteForBath, suiteKey, type GuestBedroomId } from './guestFinishes';
@@ -76,8 +77,9 @@ for (const bath of guestBaths) {
   guestViews.set(key, options);
 }
 
-/** Offer only viewpoints reached from the active room, never an unrelated suite. */
+/** Limit the picker to viewpoints within the current room or its connected suite. */
 export function viewsForRoom(room: string | null): readonly SuiteView[] {
+  if (room && isFittedRoom(room)) return roomViews[room];
   if (room === 'master' || room === 'bath-5') return suiteViews;
   const key = room && suiteKey(room);
   return key ? guestViews.get(key) ?? [] : [];
@@ -92,7 +94,7 @@ export function inDressingRoom(view?: SuiteView) {
 export function onSuiteCeiling(id: string) {
   const device = getDevice(id);
   return Boolean(device && !device.templateDeviceId && device.mount === 'ceiling'
-    && (device.roomId === 'master' || device.roomId === 'bath-5' || isGuestRoom(device.roomId)));
+    && (device.roomId === 'master' || device.roomId === 'bath-5' || isGuestRoom(device.roomId) || isFittedRoom(device.roomId)));
 }
 
 /** Match projected marker positions to the devices on the visible side of the dressing wall. */

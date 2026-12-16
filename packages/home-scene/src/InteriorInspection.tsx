@@ -1,3 +1,4 @@
+import { isFittedRoom } from './scene/roomViews';
 import { ChevronDown, CookingPot, Eye, EyeOff, Utensils } from 'lucide-react';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { viewsForRoom, type SuiteView } from './scene/suiteViews';
@@ -9,7 +10,7 @@ interface InteriorView { dining: boolean; markers: boolean; suite?: SuiteView }
 const initialView: InteriorView = { dining: false, markers: true };
 const InteriorContext = createContext(initialView);
 
-/** Start at the bed or the bath on direct entry. Never carry a previous room's lens into another room. */
+/** Start at the first viewpoint of the active room. Never carry a previous room's lens into another room. */
 function roomView(room: string | null): InteriorView {
   return { ...initialView, suite: viewsForRoom(room).find((lens) => lens.room === room) };
 }
@@ -50,7 +51,7 @@ export function InteriorInspection({ room, showControls, children }: {
         {view.suite && <label className="interior-picker">
           <span aria-hidden="true">{view.suite.label}</span>
           <ChevronDown size={15} aria-hidden="true" />
-          <select aria-label="Suite viewpoint" value={view.suite.id} onChange={(event) => chooseView(event.target.value)}>
+          <select aria-label={isFittedRoom(room) ? 'Room viewpoint' : 'Suite viewpoint'} value={view.suite.id} onChange={(event) => chooseView(event.target.value)}>
             {viewsForRoom(room).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>}

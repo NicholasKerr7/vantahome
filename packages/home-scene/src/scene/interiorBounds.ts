@@ -1,18 +1,19 @@
+import { fittedRooms, type FittedRoom } from './roomViews';
 import { getRoom } from '../data';
 import { guestBaths, guestBedrooms, type GuestRoomId } from './guestFinishes';
 
 type Rect = [number, number, number, number];
 
-// Each remaining suite is rectangular and matches its grant exactly. Never pad into the stairwell.
-const guestBounds = Object.fromEntries([...guestBedrooms, ...guestBaths].map((id) => {
+// These rooms match their rectangular grants exactly. Never pad into the stairwell.
+const measuredBounds = Object.fromEntries([...guestBedrooms, ...guestBaths, ...fittedRooms].map((id) => {
   const room = getRoom(id);
-  if (room.id !== id || !room.bounds) throw new Error('Missing guest room bounds for ' + id);
+  if (room.id !== id || !room.bounds) throw new Error('Missing room bounds for ' + id);
   return [id, room.bounds];
-})) as Record<GuestRoomId, Rect>;
+})) as Record<GuestRoomId | FittedRoom, Rect>;
 
 // Interior wall faces [left, right, back, front] in metres. The two kitchen rectangles meet at the opening.
 export const interiorBounds = {
-  ...guestBounds,
+  ...measuredBounds,
   living: [4.876, 10.52, -11.492, -7.072],
   dining: [10.52, 14.477, -10.434, -7.072],
   kitchen: [12.726, 16.53, -14.38, -10.434],

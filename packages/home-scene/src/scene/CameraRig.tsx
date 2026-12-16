@@ -1,3 +1,4 @@
+import { isFittedRoom } from './roomViews';
 import { isGuestRoom } from './guestFinishes';
 import { useInteriorView } from '../InteriorInspection';
 import { usePavilionPresentation } from '../PavilionInspection';
@@ -46,9 +47,9 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   const previousPavilionView = useRef(pavilionView);
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, gl, size } = useThree();
-  // Widen tall phone lenses enough to retain both bedside lamps and vanity sconces.
-  const guestLens = suite && !roomOnly && isGuestRoom(suite.room);
-  const extraAngle = guestLens ? MathUtils.clamp((0.69 - size.width / Math.max(1, size.height)) * 72, 0, 15) : 0;
+  // Keep flanking lamps, equipment and cabinetry in frame on tall phones.
+  const wideLens = suite && !roomOnly && (isGuestRoom(suite.room) || isFittedRoom(suite.room));
+  const extraAngle = wideLens ? MathUtils.clamp((0.69 - size.width / Math.max(1, size.height)) * 72, 0, 15) : 0;
   const defaultFov = view === 'immersive' ? 72 + extraAngle : 42;
   const destination = useRef(new Vector3(27, 23, 14));
   const target = useRef(new Vector3(8, 1.2, -8));

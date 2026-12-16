@@ -5,6 +5,15 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Seaview family room, exercise room and laundry — next signed iPhone acceptance
+
+- Check Cinema → Lounge → Library and Studio → Strength → Cardio on the
+  physical phone. Confirm the TV remains usable, the bike clears the bench
+  view and the two room lights operate independently across the passage.
+  In Laundry, switch between Stack and Linen. Start one simulated machine,
+  then both, then pause one. Verify the loads independently and with Reduce
+  Motion enabled. Check frame pacing and heat while switching both floors.
+
 ## Seaview guest suites — next signed iPhone acceptance
 
 - Compare both floors and switch between guest bedrooms, lounges or desks,

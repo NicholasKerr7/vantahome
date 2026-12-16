@@ -1,4 +1,4 @@
-import { isGuestRoom } from './scene/guestFinishes';
+import { viewsForRoom } from './scene/suiteViews';
 import { canExploreInteriorLayout, canViewPropertyOverview, canViewSceneRoom, canViewSceneDevice } from './sceneAccess';
 import { getFireIncident } from './fireSafetySimulation';
 import { SafetyPreview, useSafetyPreviewClock } from './SafetyPreview';
@@ -213,8 +213,8 @@ function HomeViewport({ environment, reducedMotion, onFullControls, onRooms, she
   const overviewLabel = !access.fullHome ? 'EXTERIOR OVERVIEW' : 'PROPERTY VIEW';
   const interiorLabel = layoutOnly ? 'SHARED INTERIOR TOUR' : view === 'immersive' ? 'ROOM VIEW' : canExploreInteriorLayout(access) ? `${floor.toUpperCase()} FLOOR` : 'YOUR ROOM';
   const toolsVisible = ready && !sceneFailed && !orientationPaused && !covered && !showcase && !quickDeviceId && !sheetDeviceId;
-  const inSuite = (roomId === 'master' || roomId === 'bath-5' || isGuestRoom(roomId)) && canExploreInteriorLayout(access);
-  const interiorRoom = view === 'immersive' && !preview && (roomId === 'living' || roomId === 'kitchen' || inSuite) ? roomId : null;
+  const hasRoomViews = viewsForRoom(roomId).length > 0 && canExploreInteriorLayout(access);
+  const interiorRoom = view === 'immersive' && !preview && (roomId === 'living' || roomId === 'kitchen' || hasRoomViews) ? roomId : null;
   return <section ref={viewportRef} id="house-preview" data-scene-ready={ready && !sceneFailed} data-pavilion-immersive={roomId === 'utility' && displayView === 'immersive'} tabIndex={-1} className={`viewport ${night ? 'is-night' : ''} ${showcase ? 'is-cinematic' : ''}`} aria-label="Interactive furnished house preview">
     <div className="viewport-top"><div className="viewport-identity"><span className="eyebrow"><span className="viewport-live-mark" />{displayView === 'exterior' ? overviewLabel : interiorLabel}</span><h1>{displayView === 'exterior' ? 'Seaview grounds' : room.name}</h1><p>{displayView === 'exterior' ? 'The property, from arrival to home.' : layoutOnly ? 'Layout only · Controls stay in your assigned rooms.' : room.area}</p></div></div>
     <PavilionInspection active={roomId === 'utility' && view === 'immersive' && !layoutOnly && !preview}

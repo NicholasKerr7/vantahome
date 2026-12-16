@@ -240,6 +240,8 @@ export function DeviceEffects(props: EffectProps) {
       />
     );
   if (
+    // The built-in dryer has a fitted load behind its glass. Keep generic added dryers animated.
+    props.device.id === 'laundry-dryer' ||
     !props.state.on ||
     !['coffee', 'speaker', 'ac', 'dryer', 'sprinkler'].includes(
       props.device.kind,

@@ -51,6 +51,27 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Seaview family room, exercise room and laundry — December 15 / browser built, phone pending
+
+- The family room has Cinema, Lounge and Library views. The exercise room has
+  Studio, Strength and Cardio. Upstairs the shared opening keeps both rooms
+  furnished while switching views. The laundry has Stack and Linen. Its first
+  view uses the kitchen passage for a full-height view of the two machines.
+  These viewpoints require layout access. Room-only views and placement use
+  the assigned room only. The original device IDs, grants and controls remain.
+- The studio mirror projects a neutral 12,990-byte view of the model. Its
+  reflection shifts with the camera and does not indicate live device state.
+  The two laundry loads turn independently with their authorized simulations.
+  Pause, hidden-page and reduced-motion handling keep the drums still.
+- The browser preview at `http://127.0.0.1:5188/` served the new 32,728,265-byte
+  embedded scene, SHA-256 `f8a2a50cf743a24f0d1c85ee7d5703dd16b584af5c7e1002dc7ff4e8b1dc1484`.
+  Both type checks, the web and offline builds, 2,209 scene tests and eight
+  packaging checks passed. The embedded simulation covered eight lenses at
+  five sizes, keyboard navigation, marker visibility, TV and lighting controls,
+  both appliance controls, plan returns and a washer-only grant. Motion and
+  gallery checks passed. See `work/retreat-native-final.log` and
+  `work/retreat-activity.log`. No signed phone install in this pass.
+
 ## Seaview guest suites — December 15 / browser built, phone pending
 
 - All five remaining bedrooms and six bathrooms use fitted interiors. The

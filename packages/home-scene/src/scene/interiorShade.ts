@@ -1,3 +1,6 @@
+import { familyShadows } from './familyLounge';
+import { fitnessShadows } from './fitnessStudio';
+import { laundryShadows } from './laundryAtelier';
 import { bathShadowFootprints } from './guestBath';
 import { bedroomShadows } from './guestLounge';
 import { guestBedrooms, guestBaths, type GuestRoomId } from './guestFinishes';
@@ -58,7 +61,10 @@ const guestShadows = Object.fromEntries([
   ...guestBedrooms.map((id) => [id, bedroomShadows(id)]),
   ...guestBaths.map((id) => [id, bathShadowFootprints(id)]),
 ]) as Record<GuestRoomId, Footprint[]>;
-const footprints = { ...guestShadows, living, dining: diningShadows(), kitchen, master, dressing, spa };
+const footprints = {
+  ...guestShadows, living, dining: diningShadows(), kitchen, master, dressing, spa,
+  family: familyShadows, gym: fitnessShadows, laundry: laundryShadows,
+};
 type Bounds = readonly [number, number, number, number];
 const resolution = 192;
 

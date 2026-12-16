@@ -1,4 +1,5 @@
-import { suiteKey } from './guestFinishes';
+import { interiorGroup } from './roomViews';
+import { laundryLoads, turnLaundryLoads } from './laundryDrums';
 import { usePavilionInspection } from '../PavilionInspection';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
 import { createHouseExterior, disposeHouseDetail, HOUSE_DETAIL, updateHouseExterior } from './houseExterior';
@@ -11,7 +12,7 @@ import { getModelUrl } from '../embeddedHost';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { ACESFilmicToneMapping, Group, MathUtils, Mesh, PCFSoftShadowMap, type Object3D } from 'three';
+import { ACESFilmicToneMapping, Mesh, PCFSoftShadowMap } from 'three';
 import { CameraRig } from './CameraRig';
 import { CinematicStage } from './CinematicStage';
 import { PropertyCompass, PropertyCompassProjection, type CompassMarkers } from './PropertyCompass';
@@ -48,18 +49,14 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   const model = view === 'ground' || view === 'upper' ? view : 'exterior';
   // Exports are uncompressed; avoid unused remote/WASM decoder initialization.
   const { scene } = useGLTF(getModelUrl(model), false, false);
-  const drum = useRef<Object3D | null>(null);
-  const markers = useRef<Group>(null);
   const canAnimate = usePageMotion(reducedMotion);
-  const speed = useRef(0);
-  const washer = readDevice(deviceStates, 'laundry-washer');
   const privateRoomId = requiresRoomIsolation(access, view) ? roomId : '';
   const exteriorOnly = view === 'exterior' && (cinematic || !canExploreInteriorLayout(access));
   const room = getRoom(roomId);
   const furnishedFloor = view === 'ground' || view === 'upper' ? view
     : view === 'immersive' && !room.outdoor ? room.floor : null;
-  // Keep the same geometry while switching lenses between a bedroom and its ensuite.
-  const furnishedSuite = view === 'immersive' ? suiteKey(room.id) : undefined;
+  // Connected rooms reuse their geometry while lenses and device scopes change.
+  const furnishedGroup = view === 'immersive' ? interiorGroup(room.id) : undefined;
   const preparedScene = useMemo(() => {
     const copy = privateRoomId ? isolateRoomGeometry(scene, getRoom(privateRoomId), model === 'exterior')
       : exteriorOnly ? prepareExteriorOverview(scene) : scene.clone(true);
@@ -74,9 +71,9 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
       }
     });
     if (model === 'exterior' && !privateRoomId) copy.add(createHouseExterior(copy));
-    if (furnishedFloor) fitInteriors(copy, model !== 'exterior', privateRoomId, furnishedFloor, furnishedSuite);
+    if (furnishedFloor) fitInteriors(copy, model !== 'exterior', privateRoomId, furnishedFloor, furnishedGroup);
     return copy;
-  }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor, furnishedSuite]);
+  }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor, furnishedGroup]);
   useSceneFrameReady(preparedScene, onReady);
 
   useLayoutEffect(() => {
@@ -104,25 +101,12 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
     if (exteriorOnly) disposeExteriorOverview(preparedScene);
   }, [preparedScene, privateRoomId, exteriorOnly]);
 
-  useEffect(() => {
-    drum.current = preparedScene.getObjectByName('washer-drum') ?? null;
-    return () => { drum.current = null; };
-  }, [preparedScene]);
-
+  const loads = useMemo(() => laundryLoads(preparedScene, access), [preparedScene, access]);
   useFrame((_, delta) => {
-    if (!canAnimate.current || cinematic) return;
-    const dt = Math.min(delta, 0.065);
-    speed.current = MathUtils.damp(speed.current, washer.on ? washer.level * 0.09 : 0, 2.2, dt);
-    drum.current?.rotateY(speed.current * dt);
-    if (markers.current) markers.current.rotation.z += speed.current * dt;
+    if (loads.length && canAnimate.current && !cinematic) turnLaundryLoads(loads, deviceStates, delta);
   });
 
-  return <>
-    <primitive object={preparedScene} />
-    {!cinematic && canExploreInteriorLayout(access) && model !== 'upper' && <group ref={markers} position={[13.16, 0.42, -15.103]}>
-      {[0, 1, 2].map((index) => <group key={index} rotation={[0, 0, index * Math.PI * 2 / 3]}><mesh position={[0.068, 0, 0]} rotation={[0, 0, 0.3]}><boxGeometry args={[0.054, 0.035, 0.009]} /><meshStandardMaterial color={index === 0 ? '#ded5bb' : '#70958b'} roughness={0.85} /></mesh></group>)}
-    </group>}
-  </>;
+  return <primitive object={preparedScene} />;
 }
 
 /** Keep covered scenes fresh on demand and stop rendering only when the document is hidden. */

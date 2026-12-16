@@ -1,10 +1,16 @@
+import { addFamilyLounge } from './familyLounge';
+import { addFitnessStudio } from './fitnessStudio';
+import { addLaundryAtelier } from './laundryAtelier';
+import { addLaundryLoads } from './laundryDrums';
+import { interiorGroup, isFittedRoom, type FittedRoom } from './roomViews';
+import { finishRoomEnvelope } from './roomEnvelope';
 import { Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
 import { getDevice, getRoom, type FloorId } from '../data';
 import { readLabLightState } from '../lightAppearance';
 import { canViewSceneDevice, type SceneAccess } from '../sceneAccess';
 import type { DeviceStates } from '../simulationTypes';
 import { disposeHouseDetail } from './houseExterior';
-import { guestBaths, guestBedrooms, guestFinish, isGuestRoom, suiteKey, type GuestRoomId } from './guestFinishes';
+import { guestBaths, guestBedrooms, guestFinish, isGuestRoom, type GuestRoomId } from './guestFinishes';
 import { addGuestBed } from './guestBed';
 import { addGuestLounge } from './guestLounge';
 import { addGuestBath } from './guestBath';
@@ -24,17 +30,20 @@ import { readDevice, UPPER_ELEVATION } from './types';
 
 export const INTERIOR = 'seaview-interior';
 /** Associate each fitted room with exactly its own ceiling circuit. */
-function guestZone(id: GuestRoomId, add: (builder: InteriorBuilder) => void) {
+function fittedZone(id: GuestRoomId | FittedRoom, add: (builder: InteriorBuilder) => void) {
   return { id, floor: getRoom(id).floor, room: id, add, light: id + '-light' };
 }
 
 const zones = [
-  ...guestBedrooms.map((id) => guestZone(id, (b) => {
+  fittedZone('family', addFamilyLounge),
+  fittedZone('gym', addFitnessStudio),
+  fittedZone('laundry', addLaundryAtelier),
+  ...guestBedrooms.map((id) => fittedZone(id, (b) => {
     addGuestBed(b, id);
     addGuestLounge(b, id);
     addGuestCurtains(b, id);
   })),
-  ...guestBaths.map((id) => guestZone(id, (b) => addGuestBath(b, id))),
+  ...guestBaths.map((id) => fittedZone(id, (b) => addGuestBath(b, id))),
   { id: 'living', floor: 'ground', room: 'living', add: addLivingRoom, light: 'living-light' },
   { id: 'dining', floor: 'ground', room: 'kitchen', add: addDiningRoom, light: 'dining-light' },
   { id: 'kitchen', floor: 'ground', room: 'kitchen', add: addKitchen, light: 'kitchen-light' },
@@ -48,16 +57,27 @@ type Zone = typeof zones[number];
 /** Filter complete triangles in the old furniture batches without touching adjacent rooms or the source. */
 function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: FloorId, cutaway: boolean) {
   const footprint = active.map(({ id }) => interiorBounds[id]);
-  const ceilingFootprint = active.filter(({ id }) => isGuestRoom(id) || id === 'master' || id === 'spa')
+  const ceilingFootprint = active.filter(({ id }) => isGuestRoom(id) || isFittedRoom(id) || id === 'master' || id === 'spa')
     .map(({ id }) => interiorBounds[id]);
+  const replaceStack = active.some(({ id }) => id === 'laundry');
+  const replaceMat = active.some(({ id }) => id === 'gym');
+  const matHeight = (cutaway ? 0 : UPPER_ELEVATION) + 0.03;
+  const replaceSpeaker = active.some(({ id }) => id === 'living');
   const furniture = floor + '--furniture-';
   model.updateMatrixWorld(true);
   const p = new Vector3();
   model.traverseVisible((node) => {
     if (!(node instanceof Mesh)) return;
-    const speaker = /^ground--luxury-device-(graphite|linen|walnut)$/.test(node.name) && active.some(({ id }) => id === 'living');
+    // These six components are separate from the original appliance cabinet batches.
+    if (replaceStack && /^(washer|dryer)-(door-ring|door-window|drum)$/.test(node.name)) {
+      node.visible = false;
+      node.layers.disableAll();
+      return;
+    }
+    const mat = replaceMat && node.name === 'upper--sage';
+    const speaker = replaceSpeaker && /^ground--luxury-device-(graphite|linen|walnut)$/.test(node.name);
     const ceiling = cutaway && node.name.startsWith(floor + '--luxury-device-');
-    if (!speaker && !ceiling && !node.name.startsWith(furniture) && !(floor === 'ground' && node.name === 'ground--sand')) return;
+    if (!mat && !speaker && !ceiling && !node.name.startsWith(furniture) && !(floor === 'ground' && node.name === 'ground--sand')) return;
     const source = node.geometry;
     const positions = source.getAttribute('position');
     const index = source.getIndex();
@@ -71,8 +91,15 @@ function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: Flo
         continue;
       }
       if (speaker && !ceiling) continue;
-      // Only the ceiling shells sit above 2.49 m. Keep the AC, curtain rail and bedside lamps.
-      if (ceiling && p.y < 2.49) continue;
+      if (mat) {
+        if (p.x > 10.79 && p.x < 11.81 && p.z > -4.045 && p.z < -2.475 && p.y < matHeight) inside[i] = 1;
+        continue;
+      }
+      // The fan downrods reach below the ceiling shells. Preserve lower AC units and rails.
+      if (ceiling && p.y < 2.49) {
+        if (floor !== 'upper' || p.y < 2.28) continue;
+        if (Math.hypot(p.x - 10.85, p.z + 9.15) > 0.16 && Math.hypot(p.x - 12.5, p.z + 5.5) > 0.16) continue;
+      }
       for (const [left, right, back, front] of ceiling ? ceilingFootprint : footprint) {
         if (p.x >= left && p.x <= right && p.z >= back && p.z <= front) inside[i] = 1;
       }
@@ -98,26 +125,30 @@ function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: Flo
   });
 }
 
-/** Staggered oak meets stone at the spa. Never span the gap into an unassigned room. */
+const fittedTints: Record<FittedRoom, string> = { family: '#9d7659', gym: '#be996b', laundry: '#c8bcab' };
+
+/** Staggered oak meets stone at wet areas. Never span the gap into an unassigned room. */
 function finishFloor(b: InteriorBuilder, zone: Zone, isolated: boolean) {
   const [left, edge, back, front] = interiorBounds[zone.id];
   const bounds = isolated && zone.room ? getRoom(zone.room).bounds : undefined;
   const right = Math.min(edge, bounds?.[1] ?? edge);
   const end = Math.min(front, bounds?.[3] ?? front);
-  const wood = zone.id === 'master' || zone.id === 'dressing' || zone.id.startsWith('bedroom-');
+  const wood = zone.id === 'family' || zone.id === 'gym' || zone.id === 'master' || zone.id === 'dressing' || zone.id.startsWith('bedroom-');
   const tone = isGuestRoom(zone.id) ? guestFinish[zone.id] : undefined;
-  const tint = wood ? tone?.floor ?? '#926b50' : tone?.ivory ?? '#b9ab96';
+  const base = wood ? tone?.floor ?? '#926b50' : tone?.ivory ?? '#b9ab96';
+  const tint = isFittedRoom(zone.id) ? fittedTints[zone.id] : base;
   b.box(wood ? 'parquet' : 'floor', tint, [(left + right) / 2, 0.006, (back + end) / 2], [right - left, 0.012, end - back]);
 }
 
 /** Furnish only the authorized rooms of a clone, after any room isolation and before material preparation. */
 export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '', floor: FloorId = 'ground', immersiveRoom = '') {
-  const suite = suiteKey(immersiveRoom);
+  const group = interiorGroup(immersiveRoom);
   // A floor plan needs all low furniture. A close-up only needs its own connected suite.
   const active = zones.filter((zone) => {
     if (zone.floor !== floor) return false;
     if (isolatedRoom) return zone.room === isolatedRoom;
-    return cutaway || suiteKey(zone.id) === suite;
+    // The stack is framed from the open kitchen passage in a full-home tour.
+    return cutaway || interiorGroup(zone.id) === group || (group === 'laundry' && zone.id === 'kitchen');
   });
   if (!active.length || !model.getObjectByName(floor + '--furniture-linen')) return;
   cutOriginalBatches(model, active, floor, cutaway);
@@ -131,9 +162,11 @@ export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '
     zone.add(builder);
     const { id } = zone;
     if (isGuestRoom(id)) guestCeiling(builder, id);
+    else if (isFittedRoom(id)) finishRoomEnvelope(builder, id);
     else if (id === 'master' || id === 'spa' || id === 'dressing') finishSuiteCeiling(builder, id);
     else finishCeiling(builder, id);
     const room = builder.build(zone.id);
+    if (id === 'laundry') addLaundryLoads(room);
     groundFurniture(room, zone.id, interiorBounds[zone.id]);
     detail.add(room);
   }
