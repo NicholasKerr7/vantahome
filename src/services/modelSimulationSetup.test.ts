@@ -19,7 +19,7 @@ import { canPrepareModelSimulation, prepareModelSimulation } from './modelSimula
 
 const initial = useHomeStore.getInitialState();
 const owner = { id: 'owner', role: 'Owner' as const, name: 'Owner', status: 'home' as const };
-const receipt = { homeId: 'home', status: 'created', catalogVersion: 3, roomCount: 20, deviceCount: 135 };
+const receipt = { homeId: 'home', status: 'created', catalogVersion: 4, roomCount: 20, deviceCount: 136 };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -87,7 +87,7 @@ test('RPC rejection leaves local rooms untouched', async () => {
   expect(useHomeStore.getState().rooms).toEqual([]);
 });
 
-test.each([null, {}, { ...receipt, homeId: 'different' }, { ...receipt, status: 'pending' }, { ...receipt, deviceCount: 0 }])('rejects an unconfirmed server receipt: %j', async (data) => {
+test.each([null, {}, { ...receipt, homeId: 'different' }, { ...receipt, status: 'pending' }, { ...receipt, deviceCount: 0 }, { ...receipt, catalogVersion: 3, deviceCount: 135 }])('rejects an unconfirmed server receipt: %j', async (data) => {
   mockRpc.mockResolvedValue({ data, error: null });
   await expect(prepareModelSimulation()).rejects.toThrow('not confirmed');
   expect(mockSync).not.toHaveBeenCalled();
@@ -131,6 +131,8 @@ test('the server catalog contains the exact reviewed authored identities, names,
   const doors = JSON.parse(addition.match(/\$room_doors\$([\s\S]*?)\$room_doors\$/)![1]) as { id: string; name: string; roomId: string }[];
   const upgrade = readFileSync(resolve(__dirname, '../../supabase/migrations/031_model_bedroom_treatments.sql'), 'utf8');
   const treatments = JSON.parse(upgrade.match(/\$treatments\$([\s\S]*?)\$treatments\$/)![1]);
-  expect(treatments).toEqual(DEVICES.slice(119).map(({ id, roomId, name, kind, defaultLevel }) => ({ id, roomId, name, kind, defaultLevel })));
+  const entrance = readFileSync(resolve(__dirname, '../../supabase/migrations/032_model_pedestrian_gate.sql'), 'utf8');
+  const pedestrianGate = JSON.parse(entrance.match(/\$pedestrian_gate\$([\s\S]*?)\$pedestrian_gate\$/)![1]);
+  expect([...treatments, pedestrianGate]).toEqual(DEVICES.slice(119).map(({ id, roomId, name, kind, defaultLevel }) => ({ id, roomId, name, kind, defaultLevel })));
   expect([...JSON.parse(devices!), ...doors.map(({ id, name, roomId }) => ({ id, name, roomId, kind: 'door' }))]).toEqual(DEVICES.slice(0, 119).map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })));
 });

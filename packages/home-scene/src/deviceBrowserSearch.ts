@@ -1,3 +1,4 @@
+import { PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import { isSmartCurtain } from './bedroomTreatments';
 import { getRoom, type DeviceDefinition } from './data';
 
@@ -5,7 +6,7 @@ import { getRoom, type DeviceDefinition } from './data';
 export function deviceMatchesQuery(device: DeviceDefinition, query: string): boolean {
   const terms = query.trim().toLocaleLowerCase().split(/[\s-]+/).filter(Boolean);
   if (!terms.length) return true;
-  const kind = isSmartCurtain(device) ? 'curtains' : device.kind;
+  const kind = device.id === PEDESTRIAN_GATE_ID ? 'side gate walk gate' : isSmartCurtain(device) ? 'curtains' : device.kind;
   const text = `${device.name} ${kind} ${getRoom(device.roomId).name}`.toLocaleLowerCase();
   return terms.every((term) => text.includes(term));
 }

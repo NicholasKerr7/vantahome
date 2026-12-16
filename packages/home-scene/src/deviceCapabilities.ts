@@ -1,3 +1,4 @@
+import { PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import { isSmartCurtain } from './bedroomTreatments';
 import { gateSafetySummary, readGateSetting } from './gateSafetySimulation';
 import type { FireCommand } from './fireSafetySimulation';
@@ -239,6 +240,7 @@ export function formatCapabilityValue(capability: DeviceCapability, value: Setti
 export function quickActionLabel(device: DeviceDefinition, state: DeviceState): string {
   if (isMonitor(device.kind)) return device.kind === 'smoke' || device.kind === 'gas-leak' ? 'Run self-test' : 'Refresh sample';
   if (device.kind === 'camera') return readDeviceSetting(device, state, 'armed') ? 'Disarm' : 'Arm';
+  if (device.id === PEDESTRIAN_GATE_ID) return state.level > 0 ? 'Close gate' : 'Open gate';
   if (isSmartCurtain(device)) return state.level > 0 ? 'Close curtains' : 'Open curtains';
   if (['gate', 'garage', 'blinds', 'window', 'door'].includes(device.kind)) return `${state.level > 0 ? 'Close' : 'Open'} ${device.kind === 'garage' ? 'shutter' : device.kind}`;
   if (isLaundryKind(device.kind)) return state.on ? 'Pause' : readLaundryActivity(device.kind, state) === 'paused' ? 'Resume' : 'Start';

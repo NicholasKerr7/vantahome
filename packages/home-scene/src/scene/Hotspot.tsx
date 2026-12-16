@@ -8,7 +8,7 @@ import './hotspot.css';
 interface HotspotProps {
   id: string;
   label: string;
-  icon: string;
+  icon: React.ReactNode;
   position: [number, number, number];
   on: boolean;
   monitoring?: boolean;

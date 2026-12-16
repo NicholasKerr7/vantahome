@@ -1,3 +1,4 @@
+import { PEDESTRIAN_GATE_ID } from '../../../packages/home-scene/src/pedestrianGate';
 import { energyAdvancedDisplayState } from '../../../packages/home-scene/src/energyFlowPresentation';
 import { canManageEnergyFlow, canViewEnergyFlow } from '../../../packages/home-scene/src/energyAccess';
 import type { SimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
@@ -200,6 +201,7 @@ function DeviceInspector({ device, state, simulation, canManageEnergy, canViewEn
   const { tone } = hotspotPresentation(device, state);
   const controllerReturn = isSmartCurtain(device)
     ? { accessible: 'Back to curtains controller', visible: 'Back to curtains' }
+    : device.id === PEDESTRIAN_GATE_ID ? CONTROLLER_RETURN_LABELS.gate
     : device.kind === 'gate' && device.id !== GATE_DEVICE_ID ? undefined : CONTROLLER_RETURN_LABELS[device.kind];
 
   /** Measure the space left by real header, feedback, footer and Dynamic Type sizes. */

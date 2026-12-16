@@ -50,6 +50,16 @@ function readTransform(value: Animated.AnimatedInterpolation<string | number> | 
   return (value as unknown as { __getValue: () => string | number }).__getValue();
 }
 
+test('pedestrian entrance controls issue only their own hinge commands', () => {
+  const { screen, client } = setup('side-gate');
+  expect(screen.getByText('SIDE GATE')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Open pedestrian gate fully'));
+  fireEvent.press(screen.getByLabelText('Close pedestrian gate fully'));
+  expect(client.runAction.mock.calls).toEqual([
+    ['side-gate', 'door-command-open'], ['side-gate', 'door-command-close'],
+  ]);
+});
+
 test.each(fixtures)('%s keeps regular, compact and large-text targets at least 44 points', (id) => {
   const { screen, props } = setup(id);
   for (const [compact, fontScale] of [[false, 1], [true, 1], [true, 1.8]] as const) {

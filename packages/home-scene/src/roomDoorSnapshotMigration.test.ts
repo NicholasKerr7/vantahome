@@ -10,6 +10,7 @@ import { createDefaultSimulationSnapshot, parseSimulationSnapshotMessage, parseS
 /** Reproduce a real pre-117 persisted catalog instead of starting with today's added doors. */
 function previousSnapshot(): SimulationSnapshotMessage {
   const state = createDefaultSimulationSnapshot();
+  delete state.deviceStates['side-gate'];
   for (const id of BEDROOM_TREATMENT_IDS) delete state.deviceStates[id];
   for (const door of ROOM_DOORS) delete state.deviceStates[door.id];
   state.deviceStates['living-light'] = { on: true, level: 27, settings: { color: '#B69CFF', lightColorMode: 'color', scheduleHour: 19 } };
@@ -21,6 +22,24 @@ function previousSnapshot(): SimulationSnapshotMessage {
 }
 
 afterEach(() => replaceRuntimeDevices([]));
+
+it('upgrades a 135-device stored home with a closed side gate, preserving all positions and grants', () => {
+  const state = createDefaultSimulationSnapshot();
+  delete state.deviceStates['side-gate'];
+  state.deviceStates['entry-gate'] = { on: true, level: 100 };
+  state.deviceStates['master-curtains'] = { on: true, level: 45 };
+  const saved: SimulationSnapshotMessage = {
+    channel: SIMULATION_CHANNEL, version: 1, type: 'snapshot', state,
+    access: { fullHome: false, roomIds: ['grounds'], deviceIds: ['entry-gate'], controllableDeviceIds: ['entry-gate'] },
+  };
+  expect(Object.keys(state.deviceStates)).toHaveLength(135);
+  expect(parseSimulationSnapshotMessage(saved)).toBeNull();
+  const restored = parseStoredSimulationSnapshotMessage(saved)!;
+  expect(restored.state.deviceStates).toEqual({ ...state.deviceStates, 'side-gate': { on: false, level: 0 } });
+  expect(restored.access).toEqual(saved.access);
+  restored.state.deviceStates['side-gate'] = { on: true, level: 40 };
+  expect(parseStoredSimulationSnapshotMessage(JSON.stringify(restored))).toEqual(restored);
+});
 
 describe('pre-117 stored room-door catalog migration', () => {
   it('restores the genuine 92-device cache without resetting existing settings, preferences or energy', () => {
@@ -90,6 +109,7 @@ describe('pre-117 stored room-door catalog migration', () => {
 describe('bedroom windows and curtain upgrade', () => {
   it('restores a 119-device home, retaining the original blind, door and energy state', () => {
     const state = createDefaultSimulationSnapshot();
+    delete state.deviceStates['side-gate'];
     for (const id of BEDROOM_TREATMENT_IDS) delete state.deviceStates[id];
     state.deviceStates['master-blinds'] = { on: true, level: 37, settings: { scheduleEnabled: true } };
     state.deviceStates['bedroom-1-door'] = { on: true, level: 65 };

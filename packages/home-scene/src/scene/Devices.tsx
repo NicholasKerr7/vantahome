@@ -30,6 +30,7 @@ import { usePageMotion } from './usePageMotion';
 import { openingFraction, shutterPose } from './deviceMotion';
 import { abovePlanWall, sectionPose, sectionHotspot } from './planSection';
 import { suiteHotspot } from './bedroomWindowViews';
+import { PEDESTRIAN_GATE_ID } from '../pedestrianGate';
 import { isBedroomTreatment } from '../bedroomTreatments';
 import { BLINDS_GEOMETRY, getBlindsPose } from '../blinds';
 import { readLabLightState } from '../lightAppearance';
@@ -383,6 +384,17 @@ export const Fixture = memo(function Fixture({
   );
 });
 
+/** A person walking distinguishes the pedestrian entrance from the nearby sliding grille. */
+function hotspotSymbol(device: DeviceDefinition) {
+  if (device.id === PEDESTRIAN_GATE_ID) {
+    return <svg width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="14" cy="4" r="1.85" />
+      <path d="m6 12 1-3 5-2 3.2 4 3.3 1M12 7l-2 7 4 2.8 1.6 5M10 14l-1.6 4.5L5 21" />
+    </svg>;
+  }
+  return device.model === 'curtains' ? '◫' : SYMBOLS[device.kind] ?? '◉';
+}
+
 /** Limit projected controls to the chosen room, keeping dense bedroom plans usable. */
 export function Devices({
   view,
@@ -441,7 +453,7 @@ export function Devices({
           && showsPavilionMarker(inspection, device.id) && showsSuiteMarker(suite, device.id);
         return (
           <group key={device.id} position={[0, elevation, 0]}>
-            {!isPavilionDevice(device.id) && !isBedroomTreatment(device.id) && (full || (!onSuiteCeiling(device.id) && !abovePlanWall(device))) && <Fixture
+            {device.id !== PEDESTRIAN_GATE_ID && !isPavilionDevice(device.id) && !isBedroomTreatment(device.id) && (full || (!onSuiteCeiling(device.id) && !abovePlanWall(device))) && <Fixture
               cutaway={!full}
               device={device}
               state={state}
@@ -454,7 +466,7 @@ export function Devices({
               <Hotspot
                 id={device.id}
                 label={device.name}
-                icon={device.model === 'curtains' ? '◫' : SYMBOLS[device.kind] ?? '◉'}
+                icon={hotspotSymbol(device)}
                 position={full ? suiteHotspot(device, suite) : sectionHotspot(device)}
                 on={hotspot.active}
                 monitoring={hotspot.monitoring}

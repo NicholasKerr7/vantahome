@@ -222,6 +222,15 @@ test("explains empty favorites, guards hydration, and hides favorites outside it
   expect(screen.getByLabelText("Living room, 1 devices")).toBeTruthy();
 });
 
+test('finds the pedestrian entrance by its side gate alias without selecting the driveway gate', () => {
+  const screen = render(<DeviceBrowser snapshot={snapshot} client={client} onSelect={jest.fn()} />);
+  const search = screen.getByLabelText('Search all devices and rooms');
+  fireEvent(search, 'focus');
+  fireEvent.changeText(search, 'side gate');
+  expect(screen.getByLabelText(/Pedestrian gate.*Full controls$/)).toBeTruthy();
+  expect(screen.queryByLabelText(/Entry gate.*Full controls$/)).toBeNull();
+});
+
 test('finds independent primary curtains and blinds by room without leaking their shared motor kind', () => {
   const screen = render(<DeviceBrowser snapshot={snapshot} client={client} onSelect={jest.fn()} />);
   const search = screen.getByLabelText('Search all devices and rooms');

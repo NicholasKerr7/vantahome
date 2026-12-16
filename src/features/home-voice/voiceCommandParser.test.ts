@@ -16,6 +16,14 @@ test('uses exact device names or ids without silently selecting another room', (
   expect(parseHomeVoiceCommand('Turn off kitchen')).toHaveProperty('error');
 });
 
+test('never expands existing door or gate voice commands to the pedestrian entrance', () => {
+  expect(parseHomeVoiceCommand('Open side gate')).toEqual({ error: 'Use the pedestrian gate controls to review that opening.' });
+  expect(parseHomeVoiceCommand('Close pedestrian gate')).toHaveProperty('error');
+  expect(parseHomeVoiceCommand('Open entry gate')).toMatchObject({ command: { deviceIds: ['entry-gate'] } });
+  expect(parseHomeVoiceCommand('Open gate', { selectedRoomId: 'grounds' })).toMatchObject({ command: { deviceIds: ['entry-gate'] } });
+  expect(parseHomeVoiceCommand('Open door', { selectedRoomId: 'grounds' })).toHaveProperty('error');
+});
+
 test('supports bounded brightness, Celsius temperatures, and meaningful open/close actions', () => {
   expect(parseHomeVoiceCommand('Set primary suite lights to 40 percent')).toMatchObject({ command: { type: 'brightness', value: 40 } });
   expect(parseHomeVoiceCommand('Set northwest suite temperature to 22 degrees Celsius')).toMatchObject({ command: { type: 'temperature', value: 22, deviceIds: ['bedroom-1-ac'] } });

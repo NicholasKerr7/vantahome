@@ -1,3 +1,4 @@
+import { PEDESTRIAN_GATE_ID } from '../../../packages/home-scene/src/pedestrianGate';
 import { DEVICES, ROOMS, isPositionDevice, type DeviceDefinition, type RoomDefinition } from '../../../packages/home-scene/src/data';
 import { isBedroomTreatment, isSmartCurtain } from '../../../packages/home-scene/src/bedroomTreatments';
 import { isMonitor } from '../../../packages/home-scene/src/deviceCapabilities';
@@ -71,6 +72,8 @@ function removeRoom(target: string, alias: string): string | null {
 
 // Curtains and blinds share a position protocol. Never treat those names as interchangeable.
 export function spokenDeviceKind(device: DeviceDefinition) {
+  // Generic door/front door and gate commands must never acquire the pedestrian entrance.
+  if (device.id === PEDESTRIAN_GATE_ID) return 'pedestrian gate';
   return isSmartCurtain(device) ? 'curtains' : device.kind;
 }
 
@@ -149,6 +152,9 @@ export function parseHomeVoiceCommand(input: string, context: HomeVoiceContext =
   if ('error' in result) return result;
   const devices = result.devices;
   // New physical openings require the explicit device console. A voice group may not silently expand.
+  if (devices.some(device => device.id === PEDESTRIAN_GATE_ID)) {
+    return { error: 'Use the pedestrian gate controls to review that opening.' };
+  }
   if (devices.some(device => device.kind === 'window' && isBedroomTreatment(device.id))) {
     return { error: 'Use the bedroom window controls to review that opening.' };
   }

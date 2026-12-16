@@ -2,7 +2,7 @@ import { getModelUrl } from '../embeddedHost';
 import { FULL_SCENE_ACCESS, canViewSceneDevice } from '../sceneAccess';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Group, Mesh, type Object3D } from 'three';
 import siteLayout from '../site-layout.json';
 import { getDevice } from '../data';
@@ -22,6 +22,8 @@ import { disposeHouseDetail } from './houseExterior';
 import { illuminateTrim } from './houseTrim';
 import { readLabLightState } from '../lightAppearance';
 import { replaceBakedPavilion, disposePavilionReplacement } from './pavilionReplacement';
+import { PEDESTRIAN_GATE_ID } from '../pedestrianGate';
+import { createPedestrianLeaf, pedestrianAngle } from './pedestrianEntrance';
 import { advanceGateMotion } from './gateMotion';
 
 type LandscapeProps = Pick<HouseSceneProps, 'access' | 'view' | 'roomId' | 'deviceStates' | 'selectedDevice' | 'quickDeviceId' | 'hotspotControlMode' | 'reducedMotion' | 'onSelectDevice' | 'cinematic' | 'interactionDisabled'> & { suspended?: boolean; windSpeedKmh?: number; windDirectionDeg?: number; tourFrame?: CinematicTourFrame };
@@ -50,20 +52,23 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
     replaceBakedPavilion(copy);
     return { preparedSite: copy, grounds: fitEstateGrounds(copy) };
   }, [site]);
+  const pedestrian = useMemo(createPedestrianLeaf, []);
   const { preparedLeaf, gateFinish } = useMemo(() => {
     const copy = prepareLandscapeModel(leaf);
     return { preparedLeaf: copy, gateFinish: fitMovingGate(copy) };
   }, [leaf]);
   useEffect(() => () => {
     disposeHouseDetail(grounds);
+    disposeHouseDetail(pedestrian);
     disposePavilionReplacement(preparedSite);
-  }, [grounds, preparedSite]);
+  }, [grounds, pedestrian, preparedSite]);
   useEffect(() => () => disposeHouseDetail(gateFinish), [gateFinish]);
   useLayoutEffect(() => {
     const siteFinish = prepareCinematicMaterials(preparedSite);
     const leafFinish = prepareCinematicMaterials(preparedLeaf);
-    return () => { siteFinish.dispose(); leafFinish.dispose(); };
-  }, [preparedSite, preparedLeaf]);
+    const walkFinish = prepareCinematicMaterials(pedestrian);
+    return () => { siteFinish.dispose(); leafFinish.dispose(); walkFinish.dispose(); };
+  }, [preparedSite, preparedLeaf, pedestrian]);
   useLayoutEffect(() => {
     const path = getDevice('grounds-light');
     const light = path && canViewSceneDevice(access, path.id)
@@ -81,6 +86,16 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
   }, [preparedSite]);
   const canViewGate = canViewSceneDevice(access, 'entry-gate');
   const gate = canViewGate ? readDevice(deviceStates, 'entry-gate') : { on: false, level: 0 };
+  // An unassigned viewer sees the closed architectural leaf without the live open position.
+  const canViewSide = canViewSceneDevice(access, PEDESTRIAN_GATE_ID);
+  const sideLevel = canViewSide ? readDevice(deviceStates, PEDESTRIAN_GATE_ID).level : 0;
+  const sideVisible = useRef(false);
+  useLayoutEffect(() => {
+    if (!canViewSide || !sideVisible.current || reducedMotion || suspended) {
+      pedestrian.rotation.y = pedestrianAngle(sideLevel);
+    }
+    sideVisible.current = canViewSide;
+  }, [pedestrian, canViewSide, sideLevel, reducedMotion, suspended]);
   const carriage = useRef<Group>(null);
   const position = useRef(gate.level);
   const wasCinematic = useRef(cinematic);
@@ -101,6 +116,11 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
   useFrame((_, delta) => {
     if (document.hidden) return;
     wind.current?.update(delta, windSpeedKmh, windDirectionDeg, canAnimate.current);
+    // Only the driveway slider follows the tour. The pedestrian hinge has an independent state.
+    if (canViewSide && canAnimate.current && !suspended) {
+      const angle = pedestrianAngle(sideLevel, pedestrian.rotation.y, delta);
+      if (angle !== pedestrian.rotation.y) pedestrian.rotation.y = angle;
+    }
     if (!carriage.current) return;
     const tourActive = cinematic && (tourFrame?.active ?? false);
     const targetLevel = presentationGateLevel(cinematic, tourActive, (tourFrame?.gateOpen ?? 0) * 100, gate.level);
@@ -112,6 +132,10 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
   return <group name="seaview-landscape">
     <primitive object={preparedSite} />
     <RoadMarkings />
+    <primitive object={pedestrian} onClick={!interactionDisabled && canViewSide && !cinematic ? (event: ThreeEvent<MouseEvent>) => {
+      event.stopPropagation();
+      onSelectDevice(PEDESTRIAN_GATE_ID);
+    } : undefined} />
     <group ref={carriage} name="entry-gate-carriage" position={initialPosition.current} rotation={[0, gateLayout.rotationY, 0]} onClick={!interactionDisabled && canViewGate && !cinematic ? (event) => { event.stopPropagation(); onSelectDevice('entry-gate'); } : undefined}>
       <primitive object={preparedLeaf} />
     </group>

@@ -1,3 +1,4 @@
+import { PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import { synchronizeSafetySimulation } from './safetySimulation';
 import { DEVICES, PRESETS, isPositionDevice, type PresetId } from "./data";
 import { isMonitor } from "./deviceCapabilities";
@@ -47,6 +48,9 @@ export function applyModelPreset<T extends SimulationSnapshot>(
   for (const device of DEVICES)
     if (isGasDevice(device.kind) || device.kind === "smoke")
       devices[device.id] = state.deviceStates[device.id];
+  // Mood changes must never move the independent pedestrian entrance.
+  const pedestrian = state.deviceStates[PEDESTRIAN_GATE_ID];
+  if (pedestrian) devices[PEDESTRIAN_GATE_ID] = { ...pedestrian };
   devices["entry-gate"] = { ...devices["entry-gate"], settings: state.deviceStates["entry-gate"].settings };
   return {
     ...state,

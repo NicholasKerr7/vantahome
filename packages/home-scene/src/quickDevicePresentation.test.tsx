@@ -42,6 +42,16 @@ describe('consistent quick controls across the property', () => {
     }
   });
 
+  it('distinguishes the pedestrian entrance from the powered gate in both quick-action directions', () => {
+    const gate = getDevice('side-gate')!;
+    expect(primaryDeviceAction(gate, { on: false, level: 0 })).toEqual({
+      label: 'Open gate', accessibleLabel: 'Open pedestrian gate', isSwitch: false,
+    });
+    expect(primaryDeviceAction(gate, { on: true, level: 70 })).toEqual({
+      label: 'Close gate', accessibleLabel: 'Close pedestrian gate', isSwitch: false,
+    });
+  });
+
   it('announces the visible treatment type in both quick-control directions', () => {
     const curtain = getDevice('master-curtains')!;
     expect(primaryDeviceAction(curtain, { on: true, level: 35 })).toMatchObject({

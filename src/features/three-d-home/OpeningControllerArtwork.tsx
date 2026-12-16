@@ -1,12 +1,13 @@
 import React, { useId, useMemo } from 'react';
 import { Animated, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { PEDESTRIAN_GATE_FINS, PEDESTRIAN_GATE_ID } from '../../../packages/home-scene/src/pedestrianGate';
 import type { OpeningControllerState } from '../../../packages/home-scene/src/openingController';
 import { createOpeningPositionStyles, openingControllerStyles as styles } from './OpeningControllerStyles';
 import { useDevicePositionMotion } from './useDevicePositionMotion';
 
 type OpeningKind = OpeningControllerState['kind'];
-interface Props { kind: OpeningKind; position: number | null; compact: boolean; motionAllowed: boolean }
+interface Props { deviceId?: string; kind: OpeningKind; position: number | null; compact: boolean; motionAllowed: boolean }
 
 /** Architectural surrounds remain still while only the authored opening mechanism moves. */
 function OpeningFrame({ kind }: { kind: OpeningKind }) {
@@ -62,6 +63,19 @@ function DoorLeaf() {
   </Svg>;
 }
 
+/** Mirror the cedar screen and bronze pull of the separate, side-hinged pedestrian gate. */
+function PedestrianGateLeaf() {
+  return <Svg width="100%" height="100%" viewBox="0 0 114 172" preserveAspectRatio="none" aria-hidden>
+    <Rect x={1} y={1} width={112} height={170} rx={2} fill="#29292E" stroke="#908583" />
+    {PEDESTRIAN_GATE_FINS.map(({ x, fill }) => <G key={x}>
+      <Rect x={x} y={6} width={7.3} height={160} fill={fill} />
+      <Path d={`M${x + 0.6} 6V166`} stroke="#C98F61" strokeWidth={0.7} />
+    </G>)}
+    <Path d="M5 6H109 M5 166H109 M90 6V166" stroke="#AE8957" strokeWidth={1.2} />
+    <Path d="M99 49V124" stroke="#CEA570" strokeWidth={3} strokeLinecap="round" />
+  </Svg>;
+}
+
 /** The kitchen window uses a single top-hinged glazed frame, matching the existing awning geometry. */
 function WindowLeaf() {
   const id = `${useId().replace(/:/g, '')}-opening-glass`;
@@ -96,14 +110,16 @@ function ShutterLeaf() {
 }
 
 /** Only accepted positions animate; unknown state shows an empty neutral surround instead of a closed claim. */
-export function OpeningControllerArtwork({ kind, position, compact, motionAllowed }: Props) {
+export function OpeningControllerArtwork({ deviceId, kind, position, compact, motionAllowed }: Props) {
   const animatedPosition = useDevicePositionMotion(position, motionAllowed);
   const positionStyles = useMemo(() => createOpeningPositionStyles(animatedPosition), [animatedPosition]);
   return <View testID="opening-preview-model" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={[styles.artwork, compact && styles.artworkCompact]}>
     <OpeningFrame kind={kind} />
     {position === null ? <View testID="opening-preview-unknown" style={styles.unknown}><Text style={styles.unknownLabel}>—</Text></View>
-      : kind === 'door' ? <Animated.View testID="opening-preview-door" style={[styles.doorLeaf, positionStyles.door]}><DoorLeaf /></Animated.View>
+      : kind === 'door' ? <Animated.View testID="opening-preview-door" style={[styles.doorLeaf, positionStyles.door]}>
+        {deviceId === PEDESTRIAN_GATE_ID ? <PedestrianGateLeaf /> : <DoorLeaf />}
+      </Animated.View>
         : kind === 'window' ? <Animated.View testID="opening-preview-window" style={[styles.windowLeaf, positionStyles.window]}><WindowLeaf /></Animated.View>
           : <Animated.View testID="opening-preview-shutter" style={[styles.shutterLeaf, positionStyles.garage]}><ShutterLeaf /></Animated.View>}
   </View>;

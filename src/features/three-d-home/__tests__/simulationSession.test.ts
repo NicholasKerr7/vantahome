@@ -71,6 +71,7 @@ test.each(['demo', 'production'] as const)('a Preview 116 saved home becomes nav
   } : {};
   const { session, deliver, status, storage } = setup(account, mode);
   const legacy = createDefaultSimulationSnapshot();
+  delete legacy.deviceStates['side-gate'];
   for (const id of BEDROOM_TREATMENT_IDS) delete legacy.deviceStates[id];
   for (const door of ROOM_DOORS) delete legacy.deviceStates[door.id];
   legacy.deviceStates['master-blinds'] = { on: true, level: 73 };

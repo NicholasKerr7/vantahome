@@ -23,16 +23,16 @@ describe('authored exterior property tour', () => {
     }
   });
 
-  it.each([0.3, 0.46, 0.75, 1.5, 2.4])('frames both gate posts for the opening shot at aspect %s', (aspect) => {
+  it.each([0.3, 0.46, 0.75, 1.5, 2.4])('frames the pedestrian and vehicle posts for the opening shot at aspect %s', (aspect) => {
     for (const time of [0, 3, 6]) {
       const frame = sampleCinematicTour(time, aspect);
       const camera = new PerspectiveCamera(frame.fov, aspect, 0.08, 500);
       camera.position.set(...frame.eye);
       camera.lookAt(new Vector3(...frame.target));
       camera.updateMatrixWorld();
-      const { position, width } = siteLayout.runtime.gate;
-      for (const sign of [-1, 1]) {
-        const projected = new Vector3(position[0] + sign * (width / 2 + 0.4), 1, position[2]).project(camera);
+      const { gate, pedestrianGate } = siteLayout.runtime;
+      for (const x of [pedestrianGate.centerX - pedestrianGate.openingWidth / 2 - 0.55, gate.openingEnd[0] + 0.55]) {
+        const projected = new Vector3(x, 1, gate.openingStart[2]).project(camera);
         expect(Math.abs(projected.x)).toBeLessThan(0.96);
         expect(Math.abs(projected.y)).toBeLessThan(0.96);
       }

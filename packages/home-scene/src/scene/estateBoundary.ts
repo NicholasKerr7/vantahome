@@ -69,11 +69,14 @@ function addBay(trim: HouseTrim, { point, yaw }: Run, start: number, end: number
   trim.gradient('floor', point(centre, grade + 0.006, 0.35), span, 0.58, 'shade', 0.45, false, yaw);
 }
 
-/** Leave the original clear opening and track untouched, including the short return behind the corner pier. */
+/** Close the short return between the corner and the pedestrian jamb, leaving both openings clear. */
 export function addEstateBoundary(trim: HouseTrim) {
   const vertices = site.parcel.vertices.map(([x, north]) => new Vector2(x, -north));
   // The gate cuts the first side into a short return and the long frontage.
-  addPier(trim, course(vertices[0], vertices[1]), 0, true);
+  const frontage = course(vertices[0], vertices[1]);
+  const side = site.runtime.pedestrianGate;
+  addPier(trim, frontage, 0, true);
+  addBay(trim, frontage, 0.224, side.centerX - side.openingWidth / 2 - 0.59 - vertices[0].x, 0);
   for (const [index, corner] of vertices.entries()) {
     const end = vertices[(index + 1) % vertices.length];
     const start = index === 0 ? new Vector2(gate.openingEnd[0] + 4.31, gate.openingEnd[2]) : corner;
@@ -94,6 +97,8 @@ export function addDriveLights(trim: HouseTrim) {
     const run = course(contour[edge], contour[(edge + 1) % contour.length]);
     for (let i = 0; i < count; i++) {
       const station = run.length * (i + 0.5) / count;
+      // The pedestrian walk carries its own flush guide lights along this part of the court.
+      if (edge === 9 && run.point(station, 0)[2] < -9.8) continue;
       const y = site.driveway.elevation;
       trim.block('metal', GRAPHITE, run.point(station, y + 0.007, 0.164), [0.46, 0.014, 0.077], run.yaw);
       trim.block('lamp', '#dfbf8d', run.point(station, y + 0.016, 0.164), [0.382, 0.006, 0.034], run.yaw);

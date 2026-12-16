@@ -30,7 +30,7 @@ defects from ideas or untested risks.
 - Device hotspots: quick controls on mobile, full controls available; tablet
   avoids duplicating the adjacent inspector's quick toggle.
 - Simulation first. No hub purchased or connected; NUC 15 is the user's intended
-  hub direction. The 20-space/135-authored-device model and up to 32 household-added
+  hub direction. The 20-space/136-authored-device model and up to 32 household-added
   fixtures are simulation-only.
 - Accepted November 1: bring physical-device detail screens into the same console
   design when preparing real-device integration. Reuse artwork/layout through
@@ -50,6 +50,27 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## December 16 — Preview 124 pedestrian entrance installed over Wi-Fi
+
+- Facing the house from the road, the new 1.24 m opening is on the right.
+  The 4.50 m vehicle slider, dressed piers and swinging gate share the original
+  6.62 m frontage. The property, solar pole and 780 mm plan cut stay in place.
+  The limestone walk meets the front steps and uses Arrival path lighting.
+- Grounds & entry → Gate view → walking-person marker. The cedar leaf has its
+  own Open, Close and position controls. Only the vehicle slider participates
+  in the cinematic arrival and gate timer. The pedestrian gate starts closed
+  in upgraded saves and follows existing exterior door permissions.
+- Staging migration 032 upgraded the one prepared simulation to catalog 4
+  (136 devices). Verified one new gate, no prior device or membership changes,
+  no shared homes and no physical state or command changes. Production untouched.
+- All 2,290 scene tests, 241 focused native tests, 1,046 local database checks,
+  eight packaging tests and TypeScript passed. Verified independent motion and
+  restricted access on 320 × 640, 440 × 956, 820 × 1180 and 1180 × 820 browsers.
+  Six unrelated native suites also failed on 8b70e13 with the same errors.
+- Signed staging Preview 124 installed and launched over Wi-Fi. The same process
+  ran at 4 and 20 seconds. The phone cache matched the entire signed scene.
+  See preview124-installed-receipt.json in the work folder.
 
 ## December 16 — Preview 123 floor plan walls installed over Wi-Fi
 

@@ -1,8 +1,9 @@
 import { useId } from 'react';
+import { PEDESTRIAN_GATE_FINS, PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import type { OpeningDeviceKind } from './openingController';
 
 /** A projected architectural model mirrors the authored hinge or shutter, not a physical motor. */
-export function OpeningConsoleArtwork({ kind, position }: { kind: OpeningDeviceKind; position: number | null }) {
+export function OpeningConsoleArtwork({ deviceId, kind, position }: { deviceId?: string; kind: OpeningDeviceKind; position: number | null }) {
   const id = useId();
   const fraction = (position ?? 0) / 100;
   const shutter = kind === 'garage';
@@ -35,10 +36,20 @@ export function OpeningConsoleArtwork({ kind, position }: { kind: OpeningDeviceK
       <path d={`M16 3L83 ${height - 3}M35 3L102 ${height - 3}`} stroke="#EDDAFF" strokeWidth="13" opacity=".13" />
       <path d={`M${width / 2 - 14} ${height - 9}h28`} stroke="#DECDEE" strokeWidth="4" />
     </g> : <g className="opening-moving-part" transform={`translate(${left} ${top}) matrix(${Math.max(.09, Math.cos(fraction * Math.PI / 2))} ${fraction * .24} 0 1 0 0)`}>
-      <rect width={width} height={height} rx="2" fill={`url(#${id}-leaf)`} stroke="#AD92BD" strokeWidth="2" />
-      {[22, 38, 54, 70, 86].map((x) => <path key={x} d={`M${x} 13V${height - 13}`} stroke="#C4A4CF" strokeOpacity=".1" />)}
-      <path d={`M${width - 22} 70V121`} stroke="#0A050F" strokeWidth="9" strokeLinecap="round" />
-      <path d={`M${width - 24} 68V119`} stroke="#DBC9E9" strokeWidth="4" strokeLinecap="round" />
+      {deviceId === PEDESTRIAN_GATE_ID ? <g transform={`scale(${width / 114} ${height / 172})`}>
+        <rect x="1" y="1" width="112" height="170" rx="2" fill="#29292E" stroke="#908583" />
+        {PEDESTRIAN_GATE_FINS.map(({ x, fill }) => <g key={x}>
+          <rect x={x} y="6" width="7.3" height="160" fill={fill} />
+          <path d={`M${x + .6} 6V166`} stroke="#C98F61" strokeWidth=".7" />
+        </g>)}
+        <path d="M5 6H109 M5 166H109 M90 6V166" stroke="#AE8957" strokeWidth="1.2" />
+        <path d="M99 49V124" stroke="#CEA570" strokeWidth="3" strokeLinecap="round" />
+      </g> : <>
+        <rect width={width} height={height} rx="2" fill={`url(#${id}-leaf)`} stroke="#AD92BD" strokeWidth="2" />
+        {[22, 38, 54, 70, 86].map((x) => <path key={x} d={`M${x} 13V${height - 13}`} stroke="#C4A4CF" strokeOpacity=".1" />)}
+        <path d={`M${width - 22} 70V121`} stroke="#0A050F" strokeWidth="9" strokeLinecap="round" />
+        <path d={`M${width - 24} 68V119`} stroke="#DBC9E9" strokeWidth="4" strokeLinecap="round" />
+      </>}
       <path d="M4 33V49M4 150V166" stroke="#B7A2C9" strokeWidth="4" />
     </g>}
     {shutter && <rect x={left - 6} y={top - 10} width={width + 12} height="13" rx="3" fill={`url(#${id}-frame)`} stroke="#AA8FBF" strokeWidth=".7" />}

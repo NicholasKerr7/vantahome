@@ -5,6 +5,8 @@ import { addDriveLights, addEstateBoundary } from './estateBoundary';
 import { addEntrySign, addGatePiers, createEstateGate } from './estateGate';
 import { addEstatePalms } from './estatePalms';
 import { addEstatePaving } from './estatePaving';
+import { addEstateWalk } from './estateWalk';
+import { addPedestrianPortal, createPedestrianLeaf } from './pedestrianEntrance';
 import { createHouseTrim } from './houseTrim';
 
 export const GROUNDS_DETAIL = 'seaview-grounds-detail';
@@ -21,6 +23,8 @@ export function fitEstateGrounds(landscape: Object3D, placement = false): Group 
   if (coping) coping.visible = false;
   const trim = createHouseTrim();
   addGatePiers(trim);
+  addPedestrianPortal(trim);
+  addEstateWalk(trim, detail);
   addEntrySign(trim);
   addEstateBoundary(trim);
   addDriveLights(trim);
@@ -35,7 +39,9 @@ export function fitEstateGrounds(landscape: Object3D, placement = false): Group 
     gate.position.set(x, y, z);
     gate.rotation.y = site.runtime.gate.rotationY;
     gate.userData.placementKeepOut = true;
-    detail.add(gate);
+    const sideGate = createPedestrianLeaf();
+    sideGate.userData.placementKeepOut = true;
+    detail.add(gate, sideGate);
   }
   landscape.add(detail);
   return detail;

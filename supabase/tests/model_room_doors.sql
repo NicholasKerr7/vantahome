@@ -66,7 +66,7 @@ select pg_temp.login(1);
 delete from devices where id=pg_temp.d('bath-2-door');
 select append_model_room_doors(pg_temp.x(201));
 select is((select count(*) from devices where id=pg_temp.d('bath-2-door')),0::bigint,'deleted new door never reappears on retry');
-select is((create_model_simulation(pg_temp.x(201))->>'catalogVersion'),'3','public retry returns current receipt');
+select is((create_model_simulation(pg_temp.x(201))->>'catalogVersion'),'4','public retry returns current receipt');
 
 -- A prepared v2 home already sharing simulation state receives the new fixtures exactly once.
 select ok(not has_function_privilege('authenticated','public.append_model_bedroom_treatments(uuid)','execute'),'treatment installer is private');
@@ -90,13 +90,23 @@ select append_model_room_doors(pg_temp.x(203));
 select is((select count(*) from rooms where home_id=pg_temp.x(203)),0::bigint,'unprepared home remains untouched');
 
 -- The enlarged catalog retains the full 32-fixture allowance with bounded server batches.
-select is((create_model_simulation(pg_temp.x(204))->>'deviceCount'),'135','new homes include all doors through the original owner setup');
+select is((create_model_simulation(pg_temp.x(204))->>'deviceCount'),'136','new homes include all doors through the original owner setup');
 insert into devices(home_id,room_id,name,kind,model_device_id,simulation_only)
  select pg_temp.x(204),r.id,'Added light '||n,'light','placed-light-'||n,true
  from rooms r cross join generate_series(1,32)n where r.home_id=pg_temp.x(204) and r.model_room_id='living';
 set local role authenticated;
-select lives_ok($$select enable_household_simulation(pg_temp.x(204),pg_temp.x(504),(select jsonb_object_agg(model_device_id,jsonb_build_object('on',kind in('gas-meter','gas-leak'),'level',0)) from devices where home_id=pg_temp.x(204)))$$,'shared setup supports 135 authored and 32 additional devices');
+select lives_ok($$select enable_household_simulation(pg_temp.x(204),pg_temp.x(504),(select jsonb_object_agg(model_device_id,jsonb_build_object('on',kind in('gas-meter','gas-leak'),'level',0)) from devices where home_id=pg_temp.x(204)))$$,'shared setup supports 136 authored and 32 additional devices');
 reset role;
-select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(204)),167::bigint,'every bounded fixture receives one shared revision');
+select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(204)),168::bigint,'every bounded fixture receives one shared revision');
+-- A full-catalog edit and the first oversized request exercise both sides of the batch limit.
+set local role authenticated;
+select lives_ok($$select patch_household_simulation(pg_temp.x(204),pg_temp.x(505),pg_temp.x(901),'command',
+  (select jsonb_agg(jsonb_build_object('modelDeviceId',model_device_id,'deviceId',device_id,
+    'expectedRevision',revision,'state',state)) from household_simulation_devices where home_id=pg_temp.x(204)))$$,
+  'a complete 168-device shared update fits the catalog limit');
+select throws_ok($$select patch_household_simulation(pg_temp.x(204),pg_temp.x(506),pg_temp.x(901),'command',
+  (select jsonb_agg(n) from generate_series(1,169)n))$$,
+  '22023','Choose a valid simulation update','169 updates are rejected before device lookup');
+reset role;
 select * from finish();
 rollback;

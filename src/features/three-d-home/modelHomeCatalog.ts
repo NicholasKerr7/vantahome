@@ -1,3 +1,4 @@
+import { PEDESTRIAN_GATE_ID } from '../../../packages/home-scene/src/pedestrianGate';
 import { DEVICES, ROOMS, getDevice, isPositionDevice, type DeviceDefinition } from '../../../packages/home-scene/src/data';
 import { getCapabilities, isMonitor, readDeviceSetting, validateSetting } from '../../../packages/home-scene/src/deviceCapabilities';
 import type { DeviceState, SimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
@@ -115,7 +116,8 @@ function modeledDevice(definition: DeviceDefinition, state: DeviceState, previou
   let device: Device = {
     ...(previous ? withoutCameraUrls(previous) : {}),
     id: definition.id, name: definition.name, roomId: definition.roomId, kind: definition.kind,
-    ...(getRoomDoor(definition.id) || isBedroomTreatment(definition.id) ? { modelDeviceId: definition.id, simulationOnly: true } : {}),
+    ...(getRoomDoor(definition.id) || isBedroomTreatment(definition.id) || definition.id === PEDESTRIAN_GATE_ID
+      ? { modelDeviceId: definition.id, simulationOnly: true } : {}),
     isOn: isMonitor(definition.kind) ? true : definition.kind === 'camera' ? previous?.isOn ?? true : state.on,
   };
   for (const capability of getCapabilities(definition)) {

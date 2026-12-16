@@ -14,6 +14,7 @@
   "assumptions": [
     "Flat grade: the source site plan has no contours or spot elevations.",
     "Automatic sliding gate, wall heights, materials, planting species/counts and gate motor are design proposals; the source only dimensions the driveway entrance.",
+    "The concept divides the traced 6.62 m entrance into a 4.50 m sliding gate and a 1.24 m pedestrian opening with 0.88 m of stonework and return.",
     "Road width and short flared apron are presentation interpretations. A002 labels a 1.2192 m curb-return radius; the low-poly apron uses straight facets.",
     "Buried services are represented with discreet proposed access covers; tile-field grass remains free of trees and structures.",
     "The proposed energy pavilion sits at the far southwest lot corner, aligned with its western edge. The southwest palm is moved to the open lawn and a narrow path skirts the buried cistern."
@@ -179,10 +180,10 @@
   },
   "gate": {
     "id": "site-gate",
-    "style": "single sliding slatted gate; proposed",
+    "style": "sliding driveway gate alongside an independent pedestrian gate",
     "opening": [
       [
-        -13.1,
+        -10.98,
         22.75
       ],
       [
@@ -191,20 +192,20 @@
       ]
     ],
     "position": [
-      -9.79,
+      -8.73,
       22.37,
       0.575
     ],
-    "width": 6.62,
+    "width": 4.5,
     "height": 1.6,
     "depth": 0.12,
     "rotationZ": 0,
     "slideVector": [
-      6.8,
+      4.68,
       0,
       0
     ],
-    "slatCount": 46,
+    "slatCount": 30,
     "frameColor": "#294137",
     "positionPercentMeaning": "0 closed, 100 fully open",
     "roadSide": "north"
@@ -383,25 +384,35 @@
   "runtime": {
     "replaceExistingGroup": "floor-site",
     "staticModel": "/models/landscape.glb",
+    "pedestrianGate": {
+      "id": "side-gate",
+      "centerX": -12,
+      "openingWidth": 1.24,
+      "thresholdY": -0.219,
+      "pivot": [-11.441, -0.169, -22.626],
+      "leafWidth": 1.155,
+      "leafHeight": 1.79,
+      "leafDepth": 0.078
+    },
     "gate": {
       "id": "site-gate",
       "position": [
-        -9.79,
+        -8.73,
         0.575,
         -22.37
       ],
       "rotationY": 0,
-      "width": 6.62,
+      "width": 4.5,
       "height": 1.6,
       "depth": 0.12,
       "openTranslation": [
-        6.8,
+        4.68,
         0,
         0
       ],
-      "slatCount": 46,
+      "slatCount": 30,
       "frameColor": "#294137",
-      "travelDistance": 6.8,
+      "travelDistance": 4.68,
       "travelDirection": [
         1,
         0,
@@ -409,7 +420,7 @@
       ],
       "groundY": -0.275,
       "openingStart": [
-        -13.1,
+        -10.98,
         -0.275,
         -22.75
       ],

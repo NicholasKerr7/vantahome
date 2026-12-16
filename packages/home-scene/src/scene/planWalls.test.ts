@@ -130,7 +130,10 @@ describe('Architectural floor sections', () => {
     for (const device of AUTHORED_DEVICES) {
       const original = [...device.hotspot];
       const [, height] = sectionHotspot(device);
-      if (abovePlanWall(device) || device.kind === 'door') expect(height).toBeLessThanOrEqual(PLAN_WALL_HEIGHT);
+      if (abovePlanWall(device) || (device.kind === 'door' && device.mount === 'wall')) {
+        expect(height).toBeLessThanOrEqual(PLAN_WALL_HEIGHT);
+      }
+      if (device.model === 'pedestrian-gate') expect(height).toBe(original[1]);
       if (device.kind === 'window') expect(height).toBeCloseTo(sectionSill(device) + PLAN_SASH_HEIGHT / 2);
       if (device.model === 'curtains') expect(height).toBe(PLAN_TRACK);
       expect(device.hotspot).toEqual(original);

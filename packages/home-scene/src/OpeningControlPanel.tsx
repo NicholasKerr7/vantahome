@@ -5,7 +5,7 @@ import type { DeviceState } from './simulationTypes';
 import { useHomeStore } from './state';
 import { canControlSceneDevice } from './sceneAccess';
 import { PagedDeviceControls } from './PagedDeviceControls';
-import { openingControllerActionId, openingControllerLabels, readOpeningControllerState } from './openingController';
+import { openingControllerActionId, openingControllerLabels, openingNoun, readOpeningControllerState } from './openingController';
 import { OpeningConsoleArtwork } from './OpeningConsoleArtwork';
 import { useOpeningPresentationMotion } from './useOpeningPresentationMotion';
 import './opening-controller.css';
@@ -33,7 +33,7 @@ export function OpeningController({ device, current }: { device: DeviceDefinitio
   function setPosition(value: number) { useHomeStore.getState().setDeviceLevel(device.id, value); }
 
   if (!opening) return null;
-  const presentation = { ...openingControllerLabels(opening.kind, device.id), label: opening.kind };
+  const presentation = { ...openingControllerLabels(opening.kind, device.id), label: openingNoun(opening.kind, device.id) };
   if (more) return <section className="opening-more" aria-label={`Additional ${presentation.label} settings`}>
     <button ref={backButton} type="button" className="opening-return" onClick={() => changePanel(false)}><ArrowLeft size={18} aria-hidden="true" />Back to {presentation.label} console</button>
     <PagedDeviceControls device={device} current={current} />
@@ -47,7 +47,7 @@ export function OpeningController({ device, current }: { device: DeviceDefinitio
         <button ref={moreButton} type="button" className="opening-round" aria-label={`More ${presentation.label} settings`} onClick={() => changePanel(true)}><Ellipsis size={22} aria-hidden="true" /></button>
       </header>
       <div className="opening-hero">
-        <OpeningConsoleArtwork kind={opening.kind} position={opening.openPercent} />
+        <OpeningConsoleArtwork deviceId={device.id} kind={opening.kind} position={opening.openPercent} />
         <div className="opening-readout"><div><span>OPEN POSITION</span><output aria-label={`${presentation.label} opening percentage`} aria-live="polite">{opening.openPercent ?? '—'}{opening.openPercent !== null && <small>%</small>}</output></div>
           <div className="opening-status"><strong>{opening.status}</strong><span>{presentation.mechanism}</span></div>
         </div>

@@ -1,9 +1,11 @@
-import { Group, type Object3D } from 'three';
+import { Group, Mesh, type Object3D } from 'three';
 import site from '../site-layout.json';
 import { BRASS, createHouseTrim, GRAPHITE, SHADOW, type HouseTrim } from './houseTrim';
 
 export const GATE_DETAIL = 'estate-sliding-gate';
 const gate = site.runtime.gate;
+const walk = site.runtime.pedestrianGate;
+const wheelOffset = gate.width * 0.377;
 const brassHighlight = '#d9b477';
 const cedar = ['#9c5c37', '#8b5031', '#915438', '#ae7147', '#885032', '#995833'];
 
@@ -36,7 +38,7 @@ function addCrest(trim: HouseTrim) {
   }
 }
 
-/** Retain the exact width, wheel alignment, travel and depth of the original sliding carriage. */
+/** Fit the framed slider to the vehicle opening, leaving its track and the entry reader aligned. */
 export function createEstateGate(): Group {
   const detail = new Group();
   detail.name = GATE_DETAIL;
@@ -63,18 +65,37 @@ export function createEstateGate(): Group {
     for (const index of [2, count - 4]) {
       trim.block('metal', BRASS, [sign * (0.394 + index * pitch), 0, 0], [0.014, slatTop * 2 - 0.032, 0.11]);
     }
-    trim.block('metal', SHADOW, [sign * 2.5, -0.81, 0], [0.18, 0.034, 0.091]);
+    trim.block('metal', SHADOW, [sign * wheelOffset, -0.81, 0], [0.18, 0.034, 0.091]);
   }
   addCrest(trim);
   trim.build(detail);
   return detail;
 }
 
-/** Preserve the Blender wheels and replace only the green grille on the clone. */
+/** Move the exported wheels inwards without squeezing the tyres or modifying the shared GLB. */
 export function fitMovingGate(leaf: Object3D) {
   const authored = leaf.getObjectByName('gate-Site_Gate_metal');
-  if (authored) authored.visible = false;
+  if (authored) {
+    authored.visible = false;
+    // Invisible meshes still participate in raycasting, including the old span over the footpath.
+    authored.layers.disableAll();
+  }
   const finish = createEstateGate();
+  const wheels = leaf.getObjectByName('gate-Site_Rubber');
+  if (wheels instanceof Mesh) {
+    const geometry = wheels.geometry.clone();
+    const vertices = geometry.getAttribute('position');
+    const originalOffset = 2.5;
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i);
+      vertices.setX(i, x + Math.sign(x) * (wheelOffset - originalOffset));
+    }
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    wheels.geometry = geometry;
+    wheels.material = wheels.material.clone();
+    finish.add(wheels);
+  }
   leaf.add(finish);
   return finish;
 }
@@ -123,25 +144,32 @@ export function addGatePiers(trim: HouseTrim) {
         [0.016, 0.016, 0.006]);
     }
   }
-  for (const side of [-1, 1]) {
-    const x = gate.position[0] + side * (gate.width / 2 + 0.297);
-    const z = gate.openingStart[2];
-    trim.block('stone', '#786858', [x, 0.74, z], [0.59, 2.18, 0.446]);
-    for (let i = 0; i < 6; i++) {
-      trim.block('stone', ['#c7b7a1', '#c6b49e', '#d2c0a9'][i % 3],
-        [x, -0.156 + i * 0.359, z], [0.594, 0.351, 0.484]);
-    }
-    trim.block('metal', SHADOW, [x, -0.222, z], [0.596, 0.25, 0.498]);
-    trim.block('metal', GRAPHITE, [x, 1.852, z], [0.598, 0.085, 0.51]);
-    trim.block('metal', BRASS, [x, 1.906, z], [0.602, 0.024, 0.518]);
-    trim.block('stone', '#918678', [x, 1.952, z], [0.611, 0.073, 0.523]);
-    const reveal = x + side * 0.154;
-    for (const face of [-1, 1]) {
-      trim.block('metal', SHADOW, [reveal, 0.852, z + face * 0.253], [0.132, 1.896, 0.032]);
-      trim.block('metal', BRASS, [reveal, 0.852, z + face * 0.271], [0.076, 1.753, 0.013]);
-      trim.block('lamp', '#e8c88e', [reveal, 0.852, z + face * 0.281], [0.042, 1.697, 0.015]);
-    }
-    trim.gradient('road', [x, 0.722, z - 0.244], 0.606, 1.92, 'pool', 0.3);
-    trim.gradient('floor', [x, -0.329, z - 0.357], 1.88, 0.794, 'pool', 0.42);
+  const start = walk.centerX - walk.openingWidth / 2;
+  const end = walk.centerX + walk.openingWidth / 2;
+  const centre = (end + gate.openingStart[0]) / 2;
+  addEntryPier(trim, start - 0.297, 0.594, -1);
+  addEntryPier(trim, centre, gate.openingStart[0] - end, 0);
+  addEntryPier(trim, gate.openingEnd[0] + 0.297, 0.594, 1);
+}
+
+/** Repeat the dressed limestone and recessed light at each jamb, including the shared central pier. */
+function addEntryPier(trim: HouseTrim, x: number, width: number, side: number) {
+  const z = gate.openingStart[2];
+  trim.block('stone', '#786858', [x, 0.74, z], [width - 0.004, 2.18, 0.446]);
+  for (let i = 0; i < 6; i++) {
+    trim.block('stone', ['#c7b7a1', '#c6b49e', '#d2c0a9'][i % 3],
+      [x, -0.156 + i * 0.359, z], [width, 0.351, 0.484]);
   }
+  trim.block('metal', SHADOW, [x, -0.222, z], [width + 0.002, 0.25, 0.498]);
+  trim.block('metal', GRAPHITE, [x, 1.852, z], [width + 0.004, 0.085, 0.51]);
+  trim.block('metal', BRASS, [x, 1.906, z], [width + 0.008, 0.024, 0.518]);
+  trim.block('stone', '#918678', [x, 1.952, z], [width + 0.017, 0.073, 0.523]);
+  const reveal = x + side * 0.154;
+  for (const face of [-1, 1]) {
+    trim.block('metal', SHADOW, [reveal, 0.852, z + face * 0.253], [0.132, 1.896, 0.032]);
+    trim.block('metal', BRASS, [reveal, 0.852, z + face * 0.271], [0.076, 1.753, 0.013]);
+    trim.block('lamp', '#e8c88e', [reveal, 0.852, z + face * 0.281], [0.042, 1.697, 0.015]);
+  }
+  trim.gradient('road', [x, 0.722, z - 0.244], width + 0.012, 1.92, 'pool', 0.3);
+  trim.gradient('floor', [x, -0.271, z - 0.4], 1.68, 0.74, 'pool', 0.38);
 }

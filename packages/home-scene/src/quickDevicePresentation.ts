@@ -1,3 +1,4 @@
+import { PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import { isSmartCurtain } from './bedroomTreatments';
 import { isPositionDevice, type DeviceDefinition } from './data';
 import { formatCapabilityValue, getCapabilities, isMonitor, quickActionLabel, readDeviceSetting, type DeviceCapability, type DeviceKind } from './deviceCapabilities';
@@ -27,6 +28,7 @@ export function primaryDeviceRange(device: DeviceDefinition, state: DeviceState)
 
 /** Name the physical treatment consistently across abbreviated and complete controls. */
 export function coverAccessibleName(device: DeviceDefinition): string {
+  if (device.id === PEDESTRIAN_GATE_ID) return 'pedestrian gate';
   if (isSmartCurtain(device)) return 'smart curtains';
   return `smart ${device.kind === 'garage' ? 'shutter' : device.kind}`;
 }

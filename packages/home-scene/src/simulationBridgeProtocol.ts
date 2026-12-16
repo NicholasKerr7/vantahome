@@ -1,3 +1,4 @@
+import { PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import { synchronizeEnergyInputs, parseEnergyRuntime, type EnergyRuntime } from './energySimulation';
 import { ENERGY_REVIEW_KEY_LIMIT } from './energySupplyReview';
 import { GATE_DEVICE_ID } from './gateSafetySimulation';
@@ -174,10 +175,12 @@ export function parseStoredSimulationSnapshotMessage(input: unknown): Simulation
   const envelope = readEnvelope(input);
   if (!envelope || envelope.type !== 'snapshot' || !isRecord(envelope.state) || !isRecord(envelope.state.deviceStates)) return null;
   const previous = envelope.state.deviceStates;
-  // Backfill only the known gas, door and bedroom treatment catalog additions.
+  // Backfill only the known gas, door, bedroom treatment and pedestrian gate additions.
   // Missing older fixtures or placed devices still indicate an invalid save;
   // migration never repairs their values or creates additional access grants.
-  const addedIds = new Set<string>([...Object.values(GAS_DEVICE_IDS), ...BEDROOM_TREATMENT_IDS, ...ROOM_DOORS.map((door) => door.id)]);
+  const addedIds = new Set<string>([
+    ...Object.values(GAS_DEVICE_IDS), ...BEDROOM_TREATMENT_IDS, ...ROOM_DOORS.map((door) => door.id), PEDESTRIAN_GATE_ID,
+  ]);
   const placements = Object.hasOwn(envelope, 'placements') ? parseRuntimePlacedDevices(envelope.placements) : [];
   if (!placements) return null;
   const catalog = [...AUTHORED_DEVICES, ...buildRuntimeDeviceDefinitions(placements)];

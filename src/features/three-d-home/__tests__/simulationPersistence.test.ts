@@ -26,7 +26,7 @@ test('adds newly authored devices without resetting previous simulation settings
   expect(restored.lightingMode).toBe('night');
   expect(restored.deviceStates['utility-gas-meter'].on).toBe(true);
   expect(restored.deviceStates['kitchen-gas-leak'].on).toBe(true);
-  expect(Object.keys(restored.deviceStates)).toHaveLength(135);
+  expect(Object.keys(restored.deviceStates)).toHaveLength(136);
   expect(status).toHaveBeenLastCalledWith('saved');
 });
 
@@ -188,6 +188,7 @@ test('upgrades a Preview 116 cache without losing device settings, energy or the
   await original.awaitSaved('preview:existing-owner-home');
   const [key, raw] = [...storage.values.entries()][0];
   const legacy = JSON.parse(raw) as { state: ReturnType<typeof createDefaultSimulationSnapshot> };
+  delete legacy.state.deviceStates['side-gate'];
   for (const id of BEDROOM_TREATMENT_IDS) delete legacy.state.deviceStates[id];
   for (const door of ROOM_DOORS) delete legacy.state.deviceStates[door.id];
   expect(Object.keys(legacy.state.deviceStates)).toHaveLength(92);

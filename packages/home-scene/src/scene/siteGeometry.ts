@@ -135,7 +135,7 @@ export function getLandscapeCamera(aspect: number, fov = DEFAULT_FOV): Landscape
 /** Keep the name wall and both entrance piers in shot while looking up the drive towards the house. */
 export function getEntranceCamera(aspect: number): LandscapeCameraPose {
   const { openingStart, openingEnd } = siteLayout.runtime.gate;
-  const left = openingStart[0] - 1.06;
+  const left = siteLayout.parcel.vertices[0][0] - 0.25;
   const right = openingEnd[0] + 4.56;
   const origin: SitePoint3 = [(left + right) / 2, 0.85, openingStart[2]];
   const points = boxCorners([left, siteLayout.parcel.lawnElevation, origin[2] - 0.31], [right, 2.02, origin[2] + 0.46]);

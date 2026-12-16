@@ -41,6 +41,30 @@ function doorAccount(role: HouseholdMember['role'] = 'Tenant'): HomeState {
 /** Drain hydration and transport microtasks without real clocks or account services. */
 async function settle(): Promise<void> { for (let i = 0; i < 24; i++) await Promise.resolve(); }
 
+test.each(['Guest', 'Tenant', 'Member'] as const)('%s needs exterior entry permission for the pedestrian gate independently of the driveway', (role) => {
+  const state = account(role);
+  state.rooms = [{ id: 'room-a', name: 'Grounds', modelRoomId: 'grounds' }];
+  state.devices = [
+    { id: 'walk', kind: 'door', name: 'Pedestrian gate', roomId: 'room-a', modelDeviceId: 'side-gate', simulationOnly: true, isOn: false },
+    { id: 'drive', kind: 'gate', name: 'Entry gate', roomId: 'room-a', modelDeviceId: 'entry-gate', simulationOnly: true, isOn: false },
+  ];
+  const current = () => resolveModelSceneAccess(state, 'production');
+  expect(current().deviceIds).toEqual(['entry-gate', 'side-gate']);
+  expect(current().controllableDeviceIds).toEqual([]);
+  state.memberPermissionOverrides = [
+    { memberId: 'person', permission: 'device.control', allowed: true },
+    { memberId: 'person', permission: 'garage.open', allowed: true },
+  ];
+  expect(current().controllableDeviceIds).toEqual(['entry-gate']);
+  state.memberPermissionOverrides[1].permission = 'lock.unlock';
+  expect(current().controllableDeviceIds).toEqual(['side-gate']);
+  if (role !== 'Member') {
+    state.roomMembers = [];
+    expect(current().deviceIds).toEqual([]);
+    expect(current().controllableDeviceIds).toEqual([]);
+  }
+});
+
 test('Member can operate authored interior doors without gaining exterior entry control', () => {
   const access = resolveModelSceneAccess(doorAccount('Member'), 'production');
   expect(access.deviceIds).toEqual(expect.arrayContaining(['bedroom-1-door', 'entry-door', 'laundry-exterior-door']));

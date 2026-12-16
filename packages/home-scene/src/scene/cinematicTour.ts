@@ -26,7 +26,9 @@ interface TourKeyframe {
   shot: CinematicTourShot;
 }
 
-const gateX = siteLayout.runtime.gate.position[0];
+// Frame both openings before tracking through the vehicle lane.
+const { gate, pedestrianGate } = siteLayout.runtime;
+const gateX = (pedestrianGate.centerX - pedestrianGate.openingWidth / 2 + gate.openingEnd[0]) / 2;
 const gateZ = siteLayout.runtime.gate.position[2];
 const parcelCenterX = (Math.min(...siteLayout.parcel.vertices.map(([x]) => x)) + Math.max(...siteLayout.parcel.vertices.map(([x]) => x))) / 2;
 const parcelCenterZ = -(Math.min(...siteLayout.parcel.vertices.map(([, north]) => north)) + Math.max(...siteLayout.parcel.vertices.map(([, north]) => north))) / 2;

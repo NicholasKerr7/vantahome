@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDevice } from './data';
 import { DeviceControlSheet } from './DeviceControlSheet';
+import { applyModelPreset } from './modelScenePresets';
 import { FULL_SCENE_ACCESS } from './sceneAccess';
 import { createDefaultState, useHomeStore } from './state';
 import { scenePresentationMessage, SCENE_PRESENTATION_CHANNEL } from './scenePresentation';
@@ -14,6 +15,7 @@ let hidden = false;
 const media = Object.assign(new EventTarget(), { matches: false });
 const fixtures = [
   { id: 'entry-door', label: 'door', kind: 'door' },
+  { id: 'side-gate', label: 'pedestrian gate', kind: 'door' },
   { id: 'utility-shutter', label: 'garage', kind: 'garage' },
   { id: 'kitchen-window', label: 'window', kind: 'window' },
 ] as const;
@@ -44,6 +46,20 @@ afterEach(() => {
   delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).close;
   useHomeStore.setState({ ...createDefaultState(), access: FULL_SCENE_ACCESS });
   vi.restoreAllMocks(); vi.unstubAllGlobals();
+});
+
+it('moves the pedestrian gate independently of the driveway slider, even across mood changes', () => {
+  const driveway = useHomeStore.getState().deviceStates['entry-gate'];
+  render('side-gate');
+  click('Open');
+  const state = useHomeStore.getState();
+  expect(state.deviceStates['side-gate']).toMatchObject({ on: true, level: 100 });
+  expect(state.deviceStates['entry-gate']).toEqual(driveway);
+  for (const preset of ['away', 'night', 'movie'] as const) {
+    expect(applyModelPreset(state, preset).deviceStates['side-gate']).toEqual(state.deviceStates['side-gate']);
+  }
+  click('Close');
+  expect(useHomeStore.getState().deviceStates['entry-gate']).toEqual(driveway);
 });
 
 describe.each(fixtures)('$label opening console', ({ id, label, kind }) => {

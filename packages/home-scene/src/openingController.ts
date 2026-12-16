@@ -1,3 +1,4 @@
+import { PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import type { DeviceDefinition } from './data';
 import { isOpeningDeviceKind, openingPositionStatus, readOpeningPosition, type OpeningDeviceKind } from './openingPosition';
 import type { DeviceState } from './simulationTypes';
@@ -17,10 +18,16 @@ const OPENING_ACTIONS = {
   open: 'command-open', close: 'command-close', increase: 'position-up', decrease: 'position-down',
 } as const;
 
+// The pedestrian entrance uses a hinged door's position protocol, but is labelled as a gate.
+export function openingNoun(kind: OpeningDeviceKind, deviceId: string): string {
+  return deviceId === PEDESTRIAN_GATE_ID ? 'pedestrian gate' : kind;
+}
+
 /** Name the actual mechanism without presenting an interior door as a security entry. */
 export function openingControllerLabels(kind: OpeningDeviceKind, deviceId: string): { title: string; mechanism: string } {
   if (kind === 'garage') return { title: 'GARAGE', mechanism: 'Roller shutter' };
   if (kind === 'window') return { title: 'WINDOW', mechanism: 'Awning window' };
+  if (deviceId === PEDESTRIAN_GATE_ID) return { title: 'SIDE GATE', mechanism: 'Hinged gate' };
   const door = getRoomDoor(deviceId);
   return { title: door?.security === 'interior' ? 'ROOM' : 'ENTRY',
     mechanism: door?.layout === 'bifold' ? 'Folding closet doors' : door?.layout === 'double' ? 'Paired hinged doors' : 'Side-hinged door' };
