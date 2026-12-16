@@ -51,6 +51,31 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Preview 129 verifies the Lab and room controls
+
+- Signed Preview 129 from `fc60c8e` is ready at `work/preview129/vantahome.app`.
+  Staging settings, signature, profile coverage, a single unchanged property
+  document and absence of Lab assets were verified. The profile expires
+  December 23 at 05:58 UTC. Installation remains deferred. Preview 125 is
+  the last confirmed physical install.
+
+- Restored the standalone Lab's foreground gate and energy clock,
+  power confirmation and simulated incident recovery. Neither household sync
+  nor the placement editor is mounted in Lab.
+- Room quick controls close after a device move, lost access or session change.
+  Both legacy device editing and local removal require a current Owner or
+  Admin. Members with routine access retain the device-specific shortcut.
+- A direct web export after a staging build reused staging sign-in in demo
+  mode. Metro now separates transformed modules by project and public settings.
+  Demo → staging → demo without clearing the cache matched the corresponding
+  standalone web bundles byte for byte. Keep using `npm run build` for release.
+- 7,707 tests passed across app, scene, bridge and script suites. Dependency
+  and secret scans passed. Browser checks covered 105 dashboard and saved
+  light steps at five viewport sizes, 27 staging access and property steps,
+  and 12 standalone Lab steps including alarm recovery. One earlier local
+  reload timed out during parallel builds. All five repeat reloads succeeded.
+  Weather requests were deliberately blocked in the isolated browser runs.
+
 ## December 16 — Preview 128 separates VantaHome Lab and simplifies navigation
 
 - The signed staging build from `dcf73c4` is in the sibling

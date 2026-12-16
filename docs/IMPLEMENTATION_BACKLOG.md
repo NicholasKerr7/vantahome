@@ -5,14 +5,21 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Preview 128 — standalone Lab and navigation cleanup, installation deferred
+## Preview 129 — standalone Lab and room controls, installation deferred
 
-- Use the signed staging build from `dcf73c4` under `work/preview128` when
-  the user is ready. It supersedes 127. Recheck the signature and phone first.
+- Use the signed staging build from `fc60c8e` under `work/preview129` when
+  the user is ready. It supersedes 128. Recheck the signature and phone first.
   The current profile expires December 23 at 05:58 UTC.
 - Check Home → Devices → Scenes → Routines → Home and confirm a single dock,
   saved room light changes and device edits. Test More → House → Settings → Feel and
   returning to Settings. Verify restricted roles still see only eligible tools.
+- When testing a device without a 3D model, confirm dismissal on a room move
+  and that Member, Guest and Tenant have no local edit or removal action.
+  Keep the permitted Member routine shortcut filtered to that device.
+- The model's routine shortcut still relies on an explicit demo device pairing.
+  Verify signed-in bindings before enabling direct device scheduling there.
+  An unlinked device shows a linking message. The main Routines tab remains
+  available to authorized members.
 - The separate [VantaHome Lab](RENDERER_COMPARISON.md) opens in the iPhone
   simulator. Physical Filament comparison and Android native execution are
   pending. Keep these separate from main app acceptance.
