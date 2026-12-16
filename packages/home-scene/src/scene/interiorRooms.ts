@@ -240,7 +240,7 @@ export function lightInteriors(model: Object3D, access: SceneAccess, states: Dev
 export function disposeInteriors(model: Object3D) {
   const detail = model.getObjectByName(INTERIOR);
   const shared = model.getObjectByName(SHARED_SPACES);
-  if (!detail && !shared) return;
+  // A shell-only view can also own a cut railing batch without loading any room furniture.
   disposeHouseDetail(detail);
   disposeHouseDetail(shared);
   model.traverse((node) => {

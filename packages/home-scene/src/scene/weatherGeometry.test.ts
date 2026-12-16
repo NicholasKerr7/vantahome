@@ -23,6 +23,8 @@ describe('weather placement and motion', () => {
 
   it('stops rain above the house and energy pavilion but lets it reach the open lawn', () => {
     expect(weatherLandingHeight(8, -8)).toBeGreaterThan(7.9);
+    expect(weatherLandingHeight(20, -3)).toBeGreaterThan(7.9);
+    expect(weatherLandingHeight(0, -12)).toBe(RAIN_FLOOR);
     // Compact roof at 2.1618 m plus the same 4 cm rain clearance.
     expect(weatherLandingHeight(1.1, 8.4)).toBeCloseTo(2.2018, 4);
     expect(weatherLandingHeight(-1.7, 4.5)).toBe(RAIN_FLOOR);

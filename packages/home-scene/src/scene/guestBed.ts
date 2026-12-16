@@ -13,7 +13,7 @@ export const guestBedAxes: Record<GuestBedroomId, [x: number, z: number, yaw: nu
   'bedroom-5': [5.15, -0.183, Math.PI],
 };
 
-/** Recess a floating platform over a woven border, leaving the southeast door's floor clearance. */
+/** Recess a floating platform over a woven border, leaving the northwest door's floor clearance. */
 function platform(b: InteriorBuilder, id: GuestBedroomId, palette: GuestFinish) {
   const { soft, accent, bronze, ivory, wood } = palette;
   const halfWidth = id === 'bedroom-4' ? 1.325 : 1.461;
@@ -91,7 +91,7 @@ function bedding(b: InteriorBuilder, id: GuestBedroomId, palette: GuestFinish) {
   }
 }
 
-/** Pull the southeast shams inside the raised reading shelf, clear of the entry door. */
+/** Pull the northwest shams inside the raised reading shelf, clear of the entry door. */
 function cushions(b: InteriorBuilder, id: GuestBedroomId, palette: GuestFinish) {
   const { accent, mid, soft, clay, ivory } = palette;
   for (const side of [-1, 1]) {
@@ -114,7 +114,7 @@ function cushions(b: InteriorBuilder, id: GuestBedroomId, palette: GuestFinish) 
   }
 }
 
-/** Build each lamp support at its actual device anchor, including the high cantilever in the southeast. */
+/** Build each lamp support at its actual device anchor, including the high cantilever in the northwest. */
 function bedside(b: InteriorBuilder, id: GuestBedroomId, side: 'left' | 'right', palette: GuestFinish) {
   const lamp = getDevice(id + '-bedside-' + side);
   if (!lamp) return;

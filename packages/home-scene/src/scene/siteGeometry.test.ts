@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
+import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
 import siteLayout from '../site-layout.json';
 import { getEntranceCamera, getGatePosition, getLandscapeCamera, getLandscapeFramingPoints } from './siteGeometry';
 
@@ -102,13 +103,14 @@ describe('occupied landscape framing points', () => {
     for (const x of [road.bounds[0], road.bounds[1]]) {
       for (const y of [road.bounds[2], road.bounds[3]]) expect(points).toContainEqual([x, road.elevation, -y!]);
     }
-    for (const x of [-0.7, 17.3]) {
-      for (const y of [-0.25, 7.9]) {
-        for (const z of [-16.9, 0.7]) expect(points).toContainEqual([x, y, z]);
+    const { min, max } = HOUSE_SCENE_BOUNDS;
+    for (const x of [min[0], max[0]]) {
+      for (const y of [min[1], max[1]]) {
+        for (const z of [min[2], max[2]]) expect(points).toContainEqual([x, y, z]);
       }
     }
-    expect(points).not.toContainEqual([-15.5, 7.9, -29]);
-    expect(points).not.toContainEqual([35.5, 7.9, 12.65]);
+    expect(points).not.toContainEqual([-15.5, max[1], -29]);
+    expect(points).not.toContainEqual([35.5, max[1], 12.65]);
   });
 
   it('includes conservative crown corners and both gate posts', () => {

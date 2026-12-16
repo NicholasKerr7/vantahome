@@ -4,6 +4,8 @@ import { addArrival, addGardenLoggia } from './gardenLoggia';
 import { addGrandStair, clearOriginalStair } from './grandStair';
 import { addHallGalleries } from './hallGalleries';
 import { InteriorBuilder } from './interiorBuilder';
+import { fitLandingRails } from './landingRails';
+import { PLAN_WALL_HEIGHT } from './planSection';
 import { groundFurniture } from './interiorShade';
 import { retireParts } from './stairShell';
 import { addTerraceLiving } from './terraceLiving';
@@ -69,6 +71,7 @@ export function fitSharedSpaces(model: Object3D, profile: Presentation | null) {
   if (lower) {
     const b = new InteriorBuilder(plan || distant);
     addGardenLoggia(b);
+    if (plan) fitLandingRails(model, b.box.bind(b), PLAN_WALL_HEIGHT - 0.01);
     const loggia = b.build('loggia');
     groundFurniture(loggia, 'loggia', [14.63, 16.55, -10.43, -7.072]);
     detail.add(loggia);

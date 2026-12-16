@@ -5,15 +5,25 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Preview 131 on iPhone — inspect the floor plan
+## Revised house orientation — browser verified, shared rollout pending
+
+- Preview 131 predates the turn. Before using hosted Ask for the revised
+  names, check staging and apply 033 (default simulation labels) and 034
+  (new and moved garden lights). Confirm with a fresh sign-in that the same
+  grant still opens the same bedroom and an existing scene targets its light.
+  A nickname identical to that room's former default is indistinguishable
+  from the original name. Check custom labels before rollout.
+- On the next signed phone preview check the lit veranda approach, dining
+  terrace opening and two gate controls. Compare final setbacks with any
+  revised dimensioned site drawing supplied by the owner.
 
 - Check the kitchen refrigerator and stacked laundry pair sit under the
   cutaway walls. Select each machine separately and verify full height in
   Immersive.
-- In the ground plan, open both north suite doors and wardrobes. Check the
+- In the ground plan, open both south suite doors and wardrobes. Check the
   doors face across the hall and the fixed linen panel stays separate. In
-  Immersive, look through the northeast bifold and northwest walk-in.
-- Open the south hall cupboard with Southeast suite open. Check both bedroom
+  Immersive, look through the southwest bifold and southeast walk-in.
+- Open the north hall cupboard with Northwest suite open. Check both bedroom
   wardrobes, the separate dining cupboard and the upstairs guest and landing
   cupboards. Confirm no tall cabinets protrude above the plan or into a passage.
   Browser and model checks passed. Visual checks on the iPhone remain pending.
@@ -328,7 +338,7 @@ physical acceptance. Log: `work/flow-review-dec02-tests.log`.
 ## Interactive room doors — dashboard recovery accepted, door checks pending
 
 - All 27 authored room, bathroom, closet and terrace doors now have independent
-  controls and measured 3D hinges/folding leaves. Northeast doorway obstruction
+  controls and measured 3D hinges/folding leaves. Bedroom 2 doorway obstruction
   repaired; floor-plan doors match wall cutaway height. Staging catalog 030 is
   deployed and reverified; existing settings/grants/physical data are preserved.
 - Preview **117 installed**, but the user found **Preparing your rooms** never

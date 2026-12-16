@@ -5,7 +5,9 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCinematicStore } from '../cinematicStore';
 import { CameraRig } from './CameraRig';
-import type { HouseView } from './types';
+import { ROOM_POSITIONS, type HouseView } from './types';
+import { getRoom } from '../data';
+import { houseWorldPoint } from '../housePose';
 import { createCinematicTourFrame } from './cinematicTour';
 
 interface TestOrbitControls {
@@ -77,6 +79,30 @@ afterEach(() => {
   container.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe('revised house sightlines', () => {
+  it.each(['bedroom-1', 'bedroom-2', 'bedroom-3', 'bedroom-4', 'master', 'bath-7'])(
+    'frames the new plan location of %s and turns its eye and aim together', roomId => {
+      const room = getRoom(roomId);
+      const [left, right, back, front] = room.bounds!;
+      renderCamera(room.floor, true, roomId, { floor: room.floor, roomOnly: true });
+      const target = harness.controls!.target;
+      const expected = new Vector3(...houseWorldPoint([(left + right) / 2, 0.4, (back + front) / 2]));
+      expect(target.distanceTo(expected)).toBeLessThan(1e-8);
+      const camera = harness.scene!.camera;
+      expect(camera.position.x).toBeGreaterThan(target.x);
+      expect(camera.position.z).toBeGreaterThan(target.z);
+
+      renderCamera('immersive', true, roomId, { floor: room.floor, roomOnly: true });
+      advanceFrames(1);
+      const { eye, look } = ROOM_POSITIONS[roomId];
+      const placedEye = new Vector3(...houseWorldPoint(eye));
+      const direction = new Vector3(...houseWorldPoint(look)).sub(placedEye).normalize();
+      expect(camera.position.distanceTo(placedEye)).toBeLessThan(1e-8);
+      expect(camera.getWorldDirection(new Vector3()).distanceTo(direction)).toBeLessThan(1e-8);
+    },
+  );
 });
 
 describe('camera view restoration', () => {

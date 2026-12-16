@@ -15,7 +15,7 @@ describe('architectural room doors', () => {
     expect(ROOM_DOORS).toHaveLength(27);
     expect(new Set(ROOM_DOORS.map((door) => door.id)).size).toBe(27);
     for (const door of ROOM_DOORS) {
-      expect(getDevice(door.id)).toMatchObject({ kind: 'door', roomId: door.roomId, model: 'architectural-room-door', defaultOn: false, defaultLevel: 0 });
+      expect(getDevice(door.id)).toMatchObject({ name: door.name, kind: 'door', roomId: door.roomId, model: 'architectural-room-door', defaultOn: false, defaultLevel: 0 });
       expect(getRoom(door.roomId).floor).toBe(door.floor);
       expect(door.width).toBeGreaterThan(0.6);
       expect(door.width).toBeLessThan(1.8);
@@ -69,7 +69,7 @@ describe('architectural room doors', () => {
     expect(Object.keys(DOOR_SURFACES)).toHaveLength(4);
   });
 
-  it('leaves room to pass D15 and keeps the north hall clear with both suite doors open', () => {
+  it('leaves room to pass D15 and keeps the south hall clear with both suite doors open', () => {
     const parts = createRoomDoorParts(ROOM_DOORS).filter(part => part.surface === 'edge');
     // D02 and D07 park inside their suites. D15 parks west of the approach to D14.
     for (const [id, limit, direction] of [

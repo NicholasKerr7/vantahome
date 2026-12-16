@@ -3,9 +3,28 @@ import { parseHomeVoiceCommand } from './voiceCommandParser';
 
 test('targets the room lights, including fixtures absent from the original demo dashboard', () => {
   expect(parseHomeVoiceCommand('Please turn on the kitchen lights.')).toMatchObject({ command: { type: 'power', on: true, deviceIds: ['kitchen-light', 'dining-light'] } });
-  expect(parseHomeVoiceCommand('Switch southeast suite lights off')).toMatchObject({ command: { type: 'power', on: false, deviceIds: ['bedroom-4-light', 'bedroom-4-bedside-left', 'bedroom-4-bedside-right'] } });
+  expect(parseHomeVoiceCommand('Switch southeast suite lights off')).toMatchObject({ command: { type: 'power', on: false, deviceIds: ['bedroom-1-light', 'bedroom-1-bedside-left', 'bedroom-1-bedside-right'] } });
   expect(parseHomeVoiceCommand('turn off all lights')).toMatchObject({ command: { deviceIds: DEVICES.filter((device) => device.kind === 'light').map((device) => device.id) } });
   expect(parseHomeVoiceCommand('turn all lights off')).toMatchObject({ command: { type: 'power', on: false, deviceIds: DEVICES.filter((device) => device.kind === 'light').map((device) => device.id) } });
+});
+
+test.each([
+  ['south east', 1], ['south west', 2], ['north east', 3], ['north west', 4],
+] as const)('routes the %s bedroom and bathroom to the same suite number', (direction, number) => {
+  expect(parseHomeVoiceCommand(`turn on ${direction} bedroom ceiling light`)).toMatchObject({
+    command: { deviceIds: [`bedroom-${number}-light`] },
+  });
+  expect(parseHomeVoiceCommand(`turn off ${direction} bathroom fan`)).toMatchObject({
+    command: { deviceIds: [`bath-${number}-fan`] },
+  });
+});
+
+test('a room grant follows the assigned room and never its former compass label', () => {
+  const guest = { rooms: [{ id: 'bedroom-1', name: 'Southeast suite' }], selectedRoomId: 'bedroom-1' };
+  expect(parseHomeVoiceCommand('open north west bedroom curtains', guest)).toHaveProperty('error');
+  expect(parseHomeVoiceCommand('open south east bedroom curtains', guest)).toMatchObject({
+    command: { deviceIds: ['bedroom-1-curtains'] },
+  });
 });
 
 test('uses exact device names or ids without silently selecting another room', () => {
@@ -26,7 +45,7 @@ test('never expands existing door or gate voice commands to the pedestrian entra
 
 test('supports bounded brightness, Celsius temperatures, and meaningful open/close actions', () => {
   expect(parseHomeVoiceCommand('Set primary suite lights to 40 percent')).toMatchObject({ command: { type: 'brightness', value: 40 } });
-  expect(parseHomeVoiceCommand('Set northwest suite temperature to 22 degrees Celsius')).toMatchObject({ command: { type: 'temperature', value: 22, deviceIds: ['bedroom-1-ac'] } });
+  expect(parseHomeVoiceCommand('Set northwest suite temperature to 22 degrees Celsius')).toMatchObject({ command: { type: 'temperature', value: 22, deviceIds: ['bedroom-4-ac'] } });
   expect(parseHomeVoiceCommand('Set primary suite air conditioning temperature to 21')).toMatchObject({ command: { type: 'temperature', value: 21 } });
   expect(parseHomeVoiceCommand('Open primary suite blinds')).toMatchObject({ command: { type: 'position', value: 100, deviceIds: ['master-blinds'] } });
   expect(parseHomeVoiceCommand('Close entry gate')).toMatchObject({ command: { type: 'position', value: 0, deviceIds: ['entry-gate'] } });
@@ -64,9 +83,9 @@ test('uses a supplied renamed catalog and never falls back to global model devic
 test.each([
   ['open the primary suite blinds', 'master-blinds', 100],
   ['close the primary bedroom curtains', 'master-curtains', 0],
-  ['open the drapes in the north west bedroom', 'bedroom-1-curtains', 100],
-  ['set northeast suite curtains to forty percent', 'bedroom-2-curtains', 40],
-  ['set smart curtains to 65% in the southwest suite', 'bedroom-3-curtains', 65],
+  ['open the drapes in the north west bedroom', 'bedroom-4-curtains', 100],
+  ['set northeast suite curtains to forty percent', 'bedroom-3-curtains', 40],
+  ['set smart curtains to 65% in the southwest suite', 'bedroom-2-curtains', 65],
   ['close curtains in this room', 'bedroom-4-curtains', 0],
   ['set the upper guest suite curtain to 0 percent', 'bedroom-5-curtains', 0],
 ] as const)('separates spoken drapes from blinds and physical sashes: %s', (phrase, id, value) => {

@@ -27,7 +27,7 @@ test('runs an explicit typed command through shared controls and reports simulat
   expect(screen.UNSAFE_queryAllByType(ScrollView)).toHaveLength(0);
   fireEvent.changeText(screen.getByLabelText('Home voice command'), 'turn off southeast suite lights');
   fireEvent.press(screen.getByLabelText('Run typed command'));
-  expect(mockExecuteVoiceCommand).toHaveBeenCalledWith(mockClient, { type: 'power', deviceIds: ['bedroom-4-light', 'bedroom-4-bedside-left', 'bedroom-4-bedside-right'], on: false });
+  expect(mockExecuteVoiceCommand).toHaveBeenCalledWith(mockClient, { type: 'power', deviceIds: ['bedroom-1-light', 'bedroom-1-bedside-left', 'bedroom-1-bedside-right'], on: false });
   expect(screen.getByText('3 devices turned off. Simulation updated.')).toBeTruthy();
 });
 

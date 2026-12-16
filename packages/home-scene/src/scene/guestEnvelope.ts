@@ -10,7 +10,7 @@ export function addGuestCurtains(b: InteriorBuilder, id: GuestBedroomId) {
   const p = guestFinish[id];
   for (const [x, z, yaw, length, top] of curtainTracks[id]) {
     b.local(x, z, yaw, () => {
-      // The southeast pelmet sits below the AC. Return it against the reveal to cover the top of the glass.
+      // The northwest pelmet sits below the AC. Return it against the reveal to cover the top of the glass.
       if (id === 'bedroom-4') b.box('wood', p.wood, [0, 2.065, -0.006], [1.468, 0.112, 0.016]);
       b.box('wood', p.wood, [0, top, 0.096], [length, 0.055, 0.191]);
       b.box('metal', p.bronze, [0, top - 0.019, 0.195], [length, 0.01, 0.01]);

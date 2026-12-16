@@ -1,7 +1,7 @@
 [
   {
     "id": "bath-2-door",
-    "name": "Northeast bathroom door",
+    "name": "Southwest bathroom door",
     "roomId": "bath-2",
     "floor": "ground",
     "security": "interior",
@@ -32,7 +32,7 @@
   },
   {
     "id": "bedroom-2-door",
-    "name": "Northeast suite door",
+    "name": "Southwest suite door",
     "roomId": "bedroom-2",
     "floor": "ground",
     "security": "interior",
@@ -63,7 +63,7 @@
   },
   {
     "id": "bedroom-2-closet-door",
-    "name": "Northeast suite closet",
+    "name": "Southwest suite closet",
     "roomId": "bedroom-2",
     "floor": "ground",
     "security": "interior",
@@ -94,7 +94,7 @@
   },
   {
     "id": "bedroom-4-closet-door",
-    "name": "Southeast suite closet",
+    "name": "Northwest suite closet",
     "roomId": "bedroom-4",
     "floor": "ground",
     "security": "interior",
@@ -156,7 +156,7 @@
   },
   {
     "id": "bedroom-1-door",
-    "name": "Northwest suite door",
+    "name": "Southeast suite door",
     "roomId": "bedroom-1",
     "floor": "ground",
     "security": "interior",
@@ -187,7 +187,7 @@
   },
   {
     "id": "bedroom-1-closet-door",
-    "name": "Northwest suite closet",
+    "name": "Southeast suite closet",
     "roomId": "bedroom-1",
     "floor": "ground",
     "security": "interior",
@@ -218,7 +218,7 @@
   },
   {
     "id": "bath-1-door",
-    "name": "Northwest bathroom door",
+    "name": "Southeast bathroom door",
     "roomId": "bath-1",
     "floor": "ground",
     "security": "interior",
@@ -311,7 +311,7 @@
   },
   {
     "id": "bath-4-door",
-    "name": "Southeast bathroom door",
+    "name": "Northwest bathroom door",
     "roomId": "bath-4",
     "floor": "ground",
     "security": "interior",
@@ -342,7 +342,7 @@
   },
   {
     "id": "bedroom-4-door",
-    "name": "Southeast suite door",
+    "name": "Northwest suite door",
     "roomId": "bedroom-4",
     "floor": "ground",
     "security": "interior",
@@ -373,7 +373,7 @@
   },
   {
     "id": "bath-3-door",
-    "name": "Southwest bathroom door",
+    "name": "Northeast bathroom door",
     "roomId": "bath-3",
     "floor": "ground",
     "security": "interior",
@@ -404,7 +404,7 @@
   },
   {
     "id": "bedroom-3-closet-door",
-    "name": "Southwest suite closet",
+    "name": "Northeast suite closet",
     "roomId": "bedroom-3",
     "floor": "ground",
     "security": "interior",
@@ -435,7 +435,7 @@
   },
   {
     "id": "bedroom-3-door",
-    "name": "Southwest suite door",
+    "name": "Northeast suite door",
     "roomId": "bedroom-3",
     "floor": "ground",
     "security": "interior",

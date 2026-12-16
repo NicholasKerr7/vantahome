@@ -1,10 +1,10 @@
 /** Shorten the original hallway return to the bedroom wall junction at x=9.5 m.
- * The initial A101 shell overlapped the northeast bedroom's D07 aperture by
+ * The initial A101 shell overlapped the second bedroom's D07 aperture by
  * 0.813 m. Only the sixty end-cap/bevel vertices of that one wall move; all
  * other positions, normals, indices, furnishings and device parts are retained.
  * Run on the verified baseline before gas fixtures are appended and rehashed.
  */
-export function repairNortheastDoorway(asset) {
+export function repairBedroomTwoDoorway(asset) {
   const { json, binary } = asset;
   const node = json.nodes.find((item) => item.name === 'ground--ivory');
   if (!node) return 0;

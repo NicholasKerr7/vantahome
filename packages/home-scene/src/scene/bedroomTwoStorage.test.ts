@@ -6,7 +6,7 @@ import { checkStorageDoors, loadHouse } from './interiorTestHelpers';
 import { disposePlanWalls, finishPlanWalls } from './planWalls';
 import { disposeRoomGeometry, isolateRoomGeometry } from './roomPrivacy';
 
-describe('Northeast corridor and fitted wardrobe', () => {
+describe('Southwest corridor and fitted wardrobe', () => {
   it.each(['ground', 'exterior'] as const)('opens D07 to the hall and D08 only to the bedroom in %s', async asset => {
     const plan = asset === 'ground';
     const source = await loadHouse(asset);
@@ -17,7 +17,7 @@ describe('Northeast corridor and fitted wardrobe', () => {
     const surfaces = [model.getObjectByName('ground--ivory')!, model.getObjectByName(INTERIOR)!];
     if (plan) surfaces.push(model.getObjectByName('floor-plan-joinery')!);
     const y = plan ? 0.4 : 1.2;
-    // The old doorway and open west end of the closet both face the living area.
+    // The old doorway and open east end of the closet both face the living area.
     const entry = new Raycaster(new Vector3(10.02, y, -11.25), new Vector3(0, 0, -1));
     const end = new Raycaster(new Vector3(10, y, -11.28), new Vector3(1, 0, 0));
     expect(entry.intersectObjects(surfaces)[0]?.point.z).toBeCloseTo(-11.492, 3);

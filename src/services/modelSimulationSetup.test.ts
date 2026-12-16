@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DEVICES, ROOMS } from '../../packages/home-scene/src/data';
+import { modelDoorLabel, modelRoomLabel } from './modelPlanLabels';
 import { useHomeStore, type HomeState } from '../store/useHomeStore';
 
 const mockRpc = jest.fn();
@@ -126,7 +127,13 @@ test('the server catalog contains the exact reviewed authored identities, names,
   const migration = readFileSync(resolve(__dirname, '../../supabase/migrations/017_model_simulation_setup.sql'), 'utf8');
   const rooms = migration.match(/\$model_rooms\$([\s\S]*?)\$model_rooms\$/)?.[1];
   const devices = migration.match(/\$model_devices\$([\s\S]*?)\$model_devices\$/)?.[1];
-  expect(JSON.parse(rooms!)).toEqual(ROOMS.map(({ id, name }) => ({ id, name })));
+  const seed = JSON.parse(rooms!) as { id: string; name: string }[];
+  const revision = readFileSync(resolve(__dirname, '../../supabase/migrations/033_model_plan_labels.sql'), 'utf8');
+  const labels = JSON.parse(revision.match(/\$plan_labels\$([\s\S]*?)\$plan_labels\$/)![1]) as { id: string; before: string; name: string }[];
+  const expectedRooms = ROOMS.map(({ id, name }) => ({ id, name }));
+  expect(labels).toHaveLength(8);
+  expect(seed.map(({ id, name }) => ({ id, name: labels.find(label => label.id === id && label.before === name)?.name ?? name }))).toEqual(expectedRooms);
+  expect(seed.map(({ id, name }) => ({ id, name: modelRoomLabel(id, name) }))).toEqual(expectedRooms);
   const addition = readFileSync(resolve(__dirname, '../../supabase/migrations/030_model_room_doors.sql'), 'utf8');
   const doors = JSON.parse(addition.match(/\$room_doors\$([\s\S]*?)\$room_doors\$/)![1]) as { id: string; name: string; roomId: string }[];
   const upgrade = readFileSync(resolve(__dirname, '../../supabase/migrations/031_model_bedroom_treatments.sql'), 'utf8');
@@ -134,5 +141,6 @@ test('the server catalog contains the exact reviewed authored identities, names,
   const entrance = readFileSync(resolve(__dirname, '../../supabase/migrations/032_model_pedestrian_gate.sql'), 'utf8');
   const pedestrianGate = JSON.parse(entrance.match(/\$pedestrian_gate\$([\s\S]*?)\$pedestrian_gate\$/)![1]);
   expect([...treatments, pedestrianGate]).toEqual(DEVICES.slice(119).map(({ id, roomId, name, kind, defaultLevel }) => ({ id, roomId, name, kind, defaultLevel })));
-  expect([...JSON.parse(devices!), ...doors.map(({ id, name, roomId }) => ({ id, name, roomId, kind: 'door' }))]).toEqual(DEVICES.slice(0, 119).map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })));
+  const currentDoors = doors.map(({ id, name, roomId }) => ({ id, name: modelDoorLabel(roomId, id, name), roomId, kind: 'door' }));
+  expect([...JSON.parse(devices!), ...currentDoors]).toEqual(DEVICES.slice(0, 119).map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })));
 });

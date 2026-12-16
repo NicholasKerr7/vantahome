@@ -12,7 +12,7 @@ function atEnd(value: number, end: number) {
  * Align the existing ground-floor wall ends on a presentation copy. Both exports share the same
  * X/Z survey lines. Moving the whole bevel preserves the plaster normals and the section edge.
  */
-export function alignSoutheastWalls(geometry: BufferGeometry) {
+export function alignBedroomFourWalls(geometry: BufferGeometry) {
   const positions = geometry.getAttribute('position');
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i), z = positions.getZ(i);
@@ -37,10 +37,10 @@ export function alignSoutheastWalls(geometry: BufferGeometry) {
 }
 
 /** Close the two independent cupboards without crossing the dining or bedroom door openings. */
-export function addSoutheastPartitions(builder: InteriorBuilder) {
+export function addBedroomFourPartitions(builder: InteriorBuilder) {
   const height = builder.cutaway ? PLAN_WALL_HEIGHT : 2.7964;
   const plaster = builder.cutaway ? '#ffffff' : WALL_IVORY;
-  // D09 opens to dining on the west. The D12 bifold opens into the bedroom on the east.
+  // D09 opens to dining on the east. The D12 bifold opens into the bedroom on the west.
   builder.box('matte', plaster, [11.5, height / 2, -6.648], [0.152, height, 0.544]);
   // Lap the offsets behind both hall cupboard jambs, outside the door sweeps.
   builder.box('matte', plaster, [10.124, height / 2, -2.998], [0.152, height, 0.152]);

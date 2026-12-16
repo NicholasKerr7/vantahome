@@ -1,10 +1,11 @@
 import { Group, type Object3D } from 'three';
 import site from '../site-layout.json';
+import { fitEstateDevices } from './estateDevices';
 import { addEstateBorders } from './estateBorders';
 import { addDriveLights, addEstateBoundary } from './estateBoundary';
 import { addEntrySign, addGatePiers, createEstateGate, fitGateTrack } from './estateGate';
 import { addEstatePalms } from './estatePalms';
-import { addEstatePaving } from './estatePaving';
+import { addEstatePaving, fitEstateApproach } from './estatePaving';
 import { addPedestrianPortal, createPedestrianLeaf } from './pedestrianEntrance';
 import { createHouseTrim } from './houseTrim';
 
@@ -16,6 +17,7 @@ export function fitEstateGrounds(landscape: Object3D, placement = false): Group 
   detail.name = GROUNDS_DETAIL;
   const wall = landscape.getObjectByName('landscape-Site_Wall');
   if (!wall) return detail;
+  fitEstateDevices(landscape);
   // The original caps protrude through the new stone at both ends of the gate.
   wall.visible = false;
   const coping = landscape.getObjectByName('landscape-Site_Coping');
@@ -27,6 +29,7 @@ export function fitEstateGrounds(landscape: Object3D, placement = false): Group 
   addEntrySign(trim);
   addEstateBoundary(trim);
   addDriveLights(trim);
+  fitEstateApproach(landscape, trim);
   trim.build(detail);
   addEstatePaving(landscape, detail);
   addEstatePalms(landscape, detail);

@@ -143,7 +143,7 @@ export function getEntranceCamera(aspect: number): LandscapeCameraPose {
 }
 
 /** Fit a group of surveyed points with their true depth so diagonal views leave balanced margins. */
-function fitSiteView(aspect: number, fov: number, origin: SitePoint3, back: SitePoint3,
+export function fitSiteView(aspect: number, fov: number, origin: SitePoint3, back: SitePoint3,
   points: SitePoint3[]): LandscapeCameraPose {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const safeFov = Number.isFinite(fov) && fov > 0 && fov < 180 ? fov : DEFAULT_FOV;

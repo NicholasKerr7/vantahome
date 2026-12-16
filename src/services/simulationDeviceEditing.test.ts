@@ -49,6 +49,22 @@ beforeEach(async () => {
 });
 afterEach(() => useHomeStore.setState(initial));
 
+test('allows renaming an older path light, but blocks a new position inside the revised house', async () => {
+  const placement = createDefaultDevicePlacement('grounds-light', 'grounds')!;
+  placement.position = [19, -0.35, -8];
+  const prior = { ...original, modelPlacement: placement };
+  const renamed = { ...prior, name: 'Garden light', modelRevision: 1 };
+  const edit = { ...draft, roomId, name: renamed.name, placement };
+  useHomeStore.setState({ devices: [prior], rooms: [{ id: roomId, name: 'Grounds', modelRoomId: 'grounds' }] });
+  expect(canEditSimulationDevice(useHomeStore.getState(), deviceId)).toBe(true);
+  await expect(updateSimulationDevice({ ...edit, placement: { ...placement, position: [18, -0.35, -8] } }))
+    .rejects.toThrow('clear of the revised house');
+  expect(mockRpc).not.toHaveBeenCalled();
+  mockSync.mockResolvedValue({ homeId: 'home', devices: [renamed] });
+  await expect(updateSimulationDevice(edit)).resolves.toMatchObject({ deviceId, revision: 1 });
+  expect(mockRpc).toHaveBeenCalledWith('update_simulation_device', expect.objectContaining({ placement }));
+});
+
 test.each(['Owner', 'Admin'] as const)('%s saves same identity and settings after authoritative confirmation', async (role) => {
   useHomeStore.setState({ household: [{ ...owner, role }] });
   await expect(updateSimulationDevice(draft)).resolves.toEqual({ deviceId, status: 'updated', revision: 1 });

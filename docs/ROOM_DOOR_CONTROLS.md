@@ -35,7 +35,8 @@ motor, lock, door contact or obstruction sensor is inferred from this simulation
 
 ### December 16 corridor corrections
 
-A101 places D02 and D07 at opposite ends of the north hall. The coordinates and
+D02 and D07 face one another across the south hall in the revised plan.
+They were on the north side of the original A101 drawing. The coordinates and
 yaw in the door catalog and device manifest now match those two openings. Keep
 `sourceBounds` and `sourceName` aligned to the baked leaves for asset validation.
 `groundPartitions.ts` corrects copies of the wall runs before finishing the
@@ -48,7 +49,7 @@ These are simulation choices based on the model. Saved positions remain 0–100%
 
 ### Original asset preparation
 
-The original hallway return overlapped the exported Northeast suite doorway.
+The original hallway return overlapped D07 in bedroom 2, now the Southwest suite.
 `scripts/repair-room-doorway.mjs` moves precisely 60 end-cap/bevel vertices of that
 wall back to its x=9.5 m junction. The existing asset pipeline applies this
 idempotent repair before appending/revalidating the gas fixtures. A changed export

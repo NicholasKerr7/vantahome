@@ -1,10 +1,9 @@
 import { AUTHORED_DEVICES, ROOMS, installRuntimeDeviceDefinitions, type DeviceDefinition } from './data';
 import type { DeviceKind } from './deviceCapabilities';
-import { HOUSE_SCENE_BOUNDS } from './houseBounds';
+import { clearHouse, placementRoomBounds, presentedPosition } from './placement/placementBounds';
+export { CURRENT_HOUSE_EXCLUSION_BOUNDS, HOUSE_PLACEMENT_EXCLUSION_BOUNDS } from './placement/placementBounds';
 
 export const MAX_RUNTIME_DEVICES = 32;
-/** Keep outdoor fixtures clear of the complete authored house, including porch and roof overhangs. */
-export const HOUSE_PLACEMENT_EXCLUSION_BOUNDS = [HOUSE_SCENE_BOUNDS.min[0], HOUSE_SCENE_BOUNDS.max[0], HOUSE_SCENE_BOUNDS.min[2], HOUSE_SCENE_BOUNDS.max[2]] as const;
 export type DeviceMount = DeviceDefinition['mount'];
 export interface SimulationDevicePlacement {
   version: 1;
@@ -59,7 +58,7 @@ export function canPlaceDeviceInRoom(templateId: string, modelRoomId: string): b
   const room = ROOMS.find((item) => item.id === modelRoomId);
   const source = sourceDevice(templateId);
   if (!template || !source || !room?.bounds || !(template.outdoor ? room.id === 'grounds' : !room.outdoor)) return false;
-  const [left, right, back, front] = room.bounds;
+  const [left, right, back, front] = placementRoomBounds(room)!;
   const minimumFootprint = Math.min(source.dimensions[0], source.dimensions[2]) + 0.08;
   return right - left >= minimumFootprint && front - back >= minimumFootprint;
 }
@@ -92,15 +91,20 @@ export function devicePlacementHeightRange(templateId: string, modelRoomId: stri
   return source.mount === 'wall' ? [0.4, Math.min(2.3, 2.75 - source.dimensions[1])] : [0.4, 1.3];
 }
 
-/** Snap fixtures inside room bounds; wall fixtures always face into the room and ceilings keep their height. */
+/** Snap a new fixture, keeping older device records and pending save receipts readable. */
 export function clampDevicePlacement(input: SimulationDevicePlacement): SimulationDevicePlacement | null {
+  return boundPlacement(input, 'draft');
+}
+
+/** Keep persisted indoor poses in floor-local coordinates and outdoor poses in site metres. */
+function boundPlacement(input: SimulationDevicePlacement, purpose: 'saved' | 'draft'): SimulationDevicePlacement | null {
   const template = getSimulationDeviceTemplate(input.templateId);
   const source = sourceDevice(input.templateId);
   const room = ROOMS.find((item) => item.id === input.modelRoomId);
   const heights = devicePlacementHeightRange(input.templateId, input.modelRoomId);
   if (!template || !source || !room?.bounds || !heights || !Array.isArray(input.position)
     || input.position.length !== 3 || input.position.some((value) => !Number.isFinite(value)) || !Number.isFinite(input.rotationY)) return null;
-  const [left, right, back, front] = room.bounds;
+  const [left, right, back, front] = placementRoomBounds(room)!;
   const [width, , depth] = source.dimensions;
   let rotationY = heading(input.rotationY);
   let [x, y, z] = input.position;
@@ -126,17 +130,7 @@ export function clampDevicePlacement(input: SimulationDevicePlacement): Simulati
     if (right - left < xMargin * 2 || front - back < zMargin * 2) return null;
     x = clamp(x, left + xMargin, right - xMargin);
     z = clamp(z, back + zMargin, front - zMargin);
-    if (template.outdoor) {
-      const [houseLeft, houseRight, houseBack, houseFront] = HOUSE_PLACEMENT_EXCLUSION_BOUNDS;
-      const edges = [houseLeft - xMargin, houseRight + xMargin, houseBack - zMargin, houseFront + zMargin];
-      if (x > edges[0]! && x < edges[1]! && z > edges[2]! && z < edges[3]!) {
-        // Resolve a draft to the nearest clear edge; strict persistence validation rejects the original overlap.
-        const distances = [x - edges[0]!, edges[1]! - x, z - edges[2]!, edges[3]! - z];
-        const nearest = distances.indexOf(Math.min(...distances));
-        if (nearest < 2) x = edges[nearest]!;
-        else z = edges[nearest]!;
-      }
-    }
+    if (template.outdoor) [x, z] = clearHouse(x, z, xMargin, zMargin, purpose);
   }
   return { version: 1, templateId: template.id, modelRoomId: room.id, position: [x, y, z], rotationY, mount: template.mount };
 }
@@ -149,7 +143,14 @@ export function createDefaultDevicePlacement(templateId: string, modelRoomId: st
   return clampDevicePlacement({ version: 1, templateId, modelRoomId, position: [room.center[0], template.mount === 'wall' ? 1.5 : 0.7, room.center[1]], rotationY: 0, mount: template.mount });
 }
 
-/** Reject extra fields, arbitrary assets, nonfinite poses and transforms that have not been safely snapped. */
+/** Check an already parsed pose before adding or moving a fixture. Renames and retries retain their pose. */
+export function clearsCurrentHouse(placement: SimulationDevicePlacement): boolean {
+  if (placement.modelRoomId !== 'grounds') return true;
+  const draft = clampDevicePlacement(placement);
+  return !!draft && placement.position.every((value, index) => Math.abs(value - draft.position[index]) <= 0.000001);
+}
+
+/** Validate the exact v1 contract. New construction cannot invalidate an otherwise valid saved registry. */
 export function parseSimulationDevicePlacement(input: unknown): SimulationDevicePlacement | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
   const value = input as Record<string, unknown>;
@@ -157,7 +158,7 @@ export function parseSimulationDevicePlacement(input: unknown): SimulationDevice
     || value.version !== 1 || typeof value.templateId !== 'string' || typeof value.modelRoomId !== 'string' || typeof value.rotationY !== 'number'
     || !Array.isArray(value.position) || value.position.length !== 3 || value.position.some((item) => typeof item !== 'number' || !Number.isFinite(item))) return null;
   const candidate = value as unknown as SimulationDevicePlacement;
-  const bounded = clampDevicePlacement(candidate);
+  const bounded = boundPlacement(candidate, 'saved');
   if (!bounded || candidate.mount !== bounded.mount || Math.abs(candidate.rotationY - bounded.rotationY) > 0.000001
     || candidate.position.some((item, index) => Math.abs(item - bounded.position[index]) > 0.000001)) return null;
   return bounded;
@@ -186,8 +187,9 @@ export function buildRuntimeDeviceDefinitions(placements: readonly RuntimePlaced
   return placements.map(({ id, name, placement }) => {
     const source = sourceDevice(placement.templateId)!;
     const offset = source.hotspot[1] - source.position[1];
-    return { ...source, id, name, roomId: placement.modelRoomId, position: [...placement.position], rotation: [0, placement.rotationY, 0],
-      hotspot: [placement.position[0], placement.position[1] + offset, placement.position[2]], dimensions: [...source.dimensions],
+    const position = presentedPosition(placement);
+    return { ...source, id, name, roomId: placement.modelRoomId, position, rotation: [0, placement.rotationY, 0],
+      hotspot: [position[0], position[1] + offset, position[2]], dimensions: [...source.dimensions],
       templateDeviceId: source.id, defaultOn: source.kind === 'air', defaultLevel: source.kind === 'air' ? 0 : source.defaultLevel,
       description: 'Placed simulation device · no real device control' };
   });

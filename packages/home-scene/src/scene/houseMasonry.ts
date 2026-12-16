@@ -81,7 +81,7 @@ export function addHouseMasonry(trim: HouseTrim) {
   for (const segment of lower) wall(trim, ...segment);
   for (const segment of upper) wall(trim, ...segment, true);
 
-  // The street elevation steps out over the laundry and steps back over the driveway wing.
+  // The garden elevation steps out over the laundry and back over the bedroom wing.
   fascia(trim, 'road', -16.216, 2.87, 16.83, 2.946, 0.227);
   fascia(trim, 'road', -16.134, 2.676, 7.36, 5.69, 0.245);
   fascia(trim, 'road', -16.718, 7.29, 12.7, 5.69);
@@ -97,7 +97,7 @@ export function addHouseMasonry(trim: HouseTrim) {
   trim.panel('road', -16.216, 13.73, 14.727, 2.028, 2.09, 0.092, 'metal', GRAPHITE);
   trim.panel('road', -16.216, 13.47, 15.01, 2.176, 2.254, 0.48, 'metal', GRAPHITE);
 
-  // Driveway returns flank the portico. Keep the camera and both bedroom windows clear.
+  // The veranda returns flank the portico. Keep both bedroom windows clear.
   cedarScreen(trim, 'west', 2.885, -14.46, -13.26, 2.95, 5.46);
   stoneField(trim, 'west', -0.076, -12.46, -11.49, 0, 2.67);
   lantern(trim, 'west', -0.162, -11.96, 1.62);
@@ -110,7 +110,7 @@ export function addHouseMasonry(trim: HouseTrim) {
   fascia(trim, 'road', -4.648, 2.827, 4.724, 2.946, 0.122);
   fascia(trim, 'west', 4.724, -6.9, -4.64, 2.946);
 
-  // Rear suites and garden return carry the same material rhythm around the corners.
+  // Carry the same finishes around the road-facing suites and the terrace return.
   for (const [plane, bottom, top] of [[0.076, 0, 2.703], [-0.009, 2.953, 5.46]]) {
     stoneField(trim, 'rear', plane, 3.08, 4.9, bottom, top);
     cedarScreen(trim, 'rear', plane, 7.624, 8.286, bottom, top);

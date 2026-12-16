@@ -1,3 +1,4 @@
+import { houseWorldPoint } from '../housePose';
 import { isFittedRoom } from './roomViews';
 import { kitchenViews, livingViews } from './passageViews';
 import { isGuestRoom } from './guestFinishes';
@@ -230,6 +231,11 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
         destination.current.set(...fitted.position);
         target.current.set(...fitted.target);
       }
+      // Transform both ends of the sightline, including portrait, window and balcony lenses.
+      if (!getRoom(cameraRoomId).outdoor) {
+        destination.current.set(...houseWorldPoint(destination.current.toArray()));
+        target.current.set(...houseWorldPoint(target.current.toArray()));
+      }
       const look = direction.current
         .subVectors(target.current, destination.current)
         .normalize();
@@ -245,8 +251,8 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       const isOverview = !roomOnly && (cameraRoomId === 'living' || cameraRoomId === 'family');
       if (!isOverview && bounds) {
         // A fitted room plan keeps individual bedside/ceiling controls apart on phones.
-        const centerX = (bounds[0] + bounds[1]) / 2,
-          centerZ = (bounds[2] + bounds[3]) / 2;
+        // Keep the orbit on the same side of the lot so the half turn is visible in plan.
+        const [centerX, , centerZ] = houseWorldPoint([(bounds[0] + bounds[1]) / 2, 0, (bounds[2] + bounds[3]) / 2]);
         const extent = Math.max(
           bounds[1] - bounds[0],
           bounds[3] - bounds[2],
@@ -262,8 +268,9 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
         target.current.set(centerX, 0.4, centerZ);
       } else {
         // Keep the full floor readable, with a small focus shift toward its room.
-        const centerX = 8.2 + (room.center[0] - 8.2) * 0.17;
-        const centerZ = -8 + (room.center[1] + 8) * 0.17;
+        const [centerX, , centerZ] = houseWorldPoint([
+          8.2 + (room.center[0] - 8.2) * 0.17, 0, -8 + (room.center[1] + 8) * 0.17,
+        ]);
         destination.current.set(
           centerX + 10.5 * distance,
           16 * distance,

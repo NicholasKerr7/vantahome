@@ -8,7 +8,7 @@ import type { FixturePart } from './deviceGeometry';
 import { addHouseRoof } from './houseRoof';
 import { BRASS, createHouseTrim, GRAPHITE, illuminateTrim } from './houseTrim';
 import { addEntryVeranda, addGardenVeranda } from './houseVerandas';
-import { addNorthwestPorchInfill } from './northwestStorage';
+import { addBedroomOnePorchInfill } from './bedroomOneStorage';
 import { addHouseWindows } from './houseWindows';
 
 export const HOUSE_DETAIL = 'house-exterior-detail';
@@ -73,9 +73,9 @@ export function createHouseExterior(source: Object3D): Group {
   const trim = createHouseTrim();
   addHouseMasonry(trim);
   addEntryVeranda(trim);
-  // Even the exterior-only overview must close the old northwest opening onto the porch.
-  addNorthwestPorchInfill(trim);
-  addGardenVeranda(trim);
+  // Even the exterior-only overview must close the old southeast opening onto the porch.
+  addBedroomOnePorchInfill(trim);
+  addGardenVeranda(trim, source);
   trim.build(detail);
   addPrivacyPanels(detail);
   return detail;

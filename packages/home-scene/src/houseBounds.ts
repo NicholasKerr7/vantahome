@@ -1,5 +1,7 @@
-/** Conservative authored house envelope, including its roof and porch, in runtime metres. */
+import { houseWorldPoint } from './housePose';
+
+/** Transform opposite corners of the authored roof and porch envelope into site space. */
 export const HOUSE_SCENE_BOUNDS = {
-  min: [-0.7, -0.25, -16.9],
-  max: [17.3, 7.9, 0.7],
+  min: houseWorldPoint([17.3, -0.36, 1]),
+  max: houseWorldPoint([-1, 8, -17.2]),
 } as const;

@@ -143,7 +143,11 @@ export function replaceBakedPavilion(scene: Object3D): void {
   });
 }
 
-/** Dispose only replacement-owned geometry; original cached terrain remains reusable. */
+/** Release the owned terrain and device batches together; original cached terrain remains reusable. */
 export function disposePavilionReplacement(scene: Object3D): void {
-  scene.traverse((node) => { if (node instanceof Mesh && node.userData.pavilionReplacementGeometry) node.geometry.dispose(); });
+  scene.traverse((node) => {
+    if (node instanceof Mesh && (node.userData.pavilionReplacementGeometry || node.userData.estateDeviceGeometry)) {
+      node.geometry.dispose();
+    }
+  });
 }

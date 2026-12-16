@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { Group, Mesh, Raycaster, Texture, Vector3 } from 'three';
+import { Group, Mesh, Raycaster, Texture, Vector2, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import plan from '../site-layout.json';
+import { houseWorldPoint } from '../housePose';
+import { fitEstateGrounds } from './estateGrounds';
+import { disposeHouseDetail } from './houseExterior';
+import { addHousePlanting } from './housePlanting';
 import { addEstatePaving } from './estatePaving';
 import { disposePavilionReplacement, replaceBakedPavilion } from './pavilionReplacement';
 
@@ -48,7 +52,7 @@ describe('estate paving', () => {
       const elevation = Math.round(a.y * 1000);
       areas.set(elevation, (areas.get(elevation) ?? 0) + area);
     }
-    for (const slab of [plan.driveway, plan.apron, plan.paths[1]]) {
+    for (const slab of [plan.driveway, plan.apron, ...plan.paths]) {
       expect(areas.get(slab.elevation * 1000)).toBeCloseTo(planArea(slab.polygon), 4);
     }
     const rail = new Raycaster(new Vector3(-9.79, 1, -22.37), new Vector3(0, -1, 0));
@@ -59,11 +63,70 @@ describe('estate paving', () => {
     expect(rail.intersectObject(gate)[0].point.y).toBeGreaterThan(paverHit.point.y);
     expect(areas.get(-213)).toBeCloseTo(0.784 * 6.674, 3);
     expect(areas.get(-212)).toBeCloseTo(0.784 * 1.718, 3);
-    expect(areas.size).toBe(5);
+    expect(areas.size).toBe(6);
     expect(original.getObjectByName('estate-inlaid-paving')).toBeUndefined();
     expect(site.getObjectByName('landscape-Site_Paving')).toMatchObject({ visible: true });
     mesh.geometry.dispose();
     mesh.material.dispose();
+    disposePavilionReplacement(site);
+  });
+
+  it('connects both relocated thresholds without leaving the previous steps or planting across the walk', async () => {
+    const original = await loadLandscape();
+    const site = original.clone(true);
+    replaceBakedPavilion(site);
+    const detail = fitEstateGrounds(site);
+    const surface = detail.getObjectByName('estate-inlaid-paving');
+    if (!(surface instanceof Mesh)) throw new Error('Missing arrival paving');
+    expect(original.getObjectByName('landscape-Site_Path')?.visible).toBe(true);
+    expect(site.getObjectByName('landscape-Site_Path')?.visible).toBe(false);
+
+    const down = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+    const [entryX, , entryZ] = houseWorldPoint([1.842, 0, -9.23]);
+    const [terraceX, , terraceZ] = houseWorldPoint([16.667, 0, -8.741]);
+    const [walk, landing] = plan.paths;
+    const route = [
+      [-0.929, -14.84], [3.35, -19.12], [17.73, -19.12], [18.818, -18.032],
+      [18.818, entryZ], [entryX + 0.001, entryZ],
+    ].map(([x, z]) => new Vector2(x, z));
+    for (let i = 1; i < route.length; i++) {
+      const from = route[i - 1], to = route[i];
+      const count = Math.ceil(from.distanceTo(to) / 0.1);
+      for (let step = 0; step <= count; step++) {
+        const point = from.clone().lerp(to, step / count);
+        down.ray.origin.set(point.x, 1, point.y);
+        expect(down.intersectObject(surface)[0]?.point.y).toBeCloseTo(walk.elevation, 5);
+      }
+    }
+    for (const offset of [-1.289, 1.289]) {
+      down.ray.origin.set(entryX + 0.001, 1, entryZ + offset);
+      expect(down.intersectObject(surface)[0]?.point.y).toBeCloseTo(walk.elevation, 5);
+    }
+    for (const x of [2.531, terraceX - 0.001]) {
+      down.ray.origin.set(x, 1, terraceZ);
+      expect(down.intersectObject(surface)[0]?.point.y).toBeCloseTo(landing.elevation, 5);
+    }
+
+    // Compare the foundations in their new site coordinates with the fixed palm collars and borders.
+    const foundation = new Group();
+    addHousePlanting(foundation);
+    const point = new Vector3();
+    for (const node of [...foundation.children, ...detail.children]) {
+      if (!(node instanceof Mesh) || !/^(house-foundation|estate-palm|estate-border)/.test(node.name)) continue;
+      const positions = node.geometry.getAttribute('position');
+      let collisions = 0;
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i);
+        if (node.parent === foundation) point.set(...houseWorldPoint([point.x, point.y, point.z]));
+        if (point.y > walk.elevation + 2.15) continue;
+        down.ray.origin.set(point.x, 1, point.z);
+        const hit = down.intersectObject(surface)[0];
+        if (hit && hit.point.y > plan.driveway.elevation + 0.01) collisions++;
+      }
+      expect(collisions, node.name).toBe(0);
+    }
+    disposeHouseDetail(foundation);
+    disposeHouseDetail(detail);
     disposePavilionReplacement(site);
   });
 

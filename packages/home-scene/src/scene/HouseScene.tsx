@@ -1,3 +1,4 @@
+import { HOUSE_POSE } from '../housePose';
 import { planFootprints } from './planPerimeter';
 import { disposePlanWalls, finishPlanWalls } from './planWalls';
 import { useInteriorView } from '../InteriorInspection';
@@ -180,11 +181,11 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
       {!cinematic && !roomOnly && props.view !== 'immersive' && <CinematicStage exterior={props.view === 'exterior'} />}
       <PropertyCompassProjection markers={compassMarkers} enabled={showCompass} />
       <Suspense key={`model:${presentationScope}`} fallback={null}>
-        <group visible={!studio}>
+        <group name="house" visible={!studio} {...HOUSE_POSE}>
           <HouseModel access={access} roomId={props.roomId} view={view} cinematic={cinematic} deviceStates={visibleStates} reducedMotion={props.reducedMotion} onReady={props.onReady} />
+          {!studio && !cinematic && <BedroomWindows {...visibleProps} />}
+          {!studio && <RoomDoors {...visibleProps} />}
         </group>
-        {!studio && !cinematic && <BedroomWindows {...visibleProps} />}
-        {!studio && <RoomDoors {...visibleProps} />}
         {!cinematic && !props.interactionDisabled && studio
           && canViewEnergyFlow(access) && props.pavilionEnergy !== undefined
           ? <PavilionEnergyPaths key={presentationScope} flow={props.pavilionEnergy} reducedMotion={props.reducedMotion} suspended={suspended} /> : null}
@@ -196,9 +197,11 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
         {showSite && <SolarLightPools deviceStates={visibleStates} reducedMotion={props.reducedMotion} />}
         {!roomOnly && !studio && weather ? <WeatherEffects weather={weather} view={view} roomId={props.roomId} reducedMotion={props.reducedMotion} /> : null}
       </Suspense>
-      {slabs.map(([left, right, back, front]) => <mesh key={back} position={[(left + right) / 2, slabHeight - 0.08, (back + front) / 2]} receiveShadow>
-        <boxGeometry args={[right - left, 0.12, front - back]} /><meshStandardMaterial color="#b6aca0" roughness={0.7} />
-      </mesh>)}
+      {slabs.length > 0 && <group {...HOUSE_POSE}>
+        {slabs.map(([left, right, back, front]) => <mesh key={back} position={[(left + right) / 2, slabHeight - 0.08, (back + front) / 2]} receiveShadow>
+          <boxGeometry args={[right - left, 0.12, front - back]} /><meshStandardMaterial color="#b6aca0" roughness={0.7} />
+        </mesh>)}
+      </group>}
       {!studio && <mesh position={[8, -1.02, -8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[200, 200]} /><shadowMaterial color="#02080c" transparent opacity={0.42} depthWrite={false} /></mesh>}
     </Canvas>
     {showCompass && <PropertyCompass markers={compassMarkers} />}

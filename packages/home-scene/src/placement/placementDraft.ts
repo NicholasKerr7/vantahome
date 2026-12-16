@@ -1,5 +1,7 @@
 import { Matrix4, Vector3 } from 'three';
 import { AUTHORED_DEVICES } from '../data';
+import { houseWorldPoint } from '../housePose';
+import { presentedPosition } from './placementBounds';
 import { clampDevicePlacement, getSimulationDeviceTemplate, type SimulationDevicePlacement } from '../devicePlacement';
 import { PAVILION_SITE, PAVILION_ROTATION, pavilionPlanPoint, pavilionWorldPoint, type PavilionPoint } from '../scene/pavilionLayout';
 import site from '../site-layout.json';
@@ -8,6 +10,24 @@ const toLocal = new Matrix4().makeRotationY(PAVILION_ROTATION).setPosition(...PA
   .scale(new Vector3().setScalar(PAVILION_SITE.scale)).invert();
 const [left, , front] = pavilionPlanPoint(0, 0, 0);
 const [right, , back] = pavilionPlanPoint(9700, 4100, 0);
+
+/** Indoor taps are in site space. Undo the house's half turn before snapping to local walls. */
+export function pickPlacement(draft: SimulationDevicePlacement, hit: Vector3): SimulationDevicePlacement | null {
+  const point = hit.toArray();
+  const [x, y, z] = draft.modelRoomId === 'grounds' ? point : houseWorldPoint(point);
+  return clampPlacementDraft({ ...draft, position: [x, draft.mount === 'surface' ? y + 0.015 : draft.position[1], z] });
+}
+
+/** Arrows follow the fixed lot axes. The indoor model reverses X and Z but preserves height and handedness. */
+export function nudgePlacement(
+  draft: SimulationDevicePlacement, dx: number, dz: number, dy: number, angle: number,
+): SimulationDevicePlacement | null {
+  const direction = draft.modelRoomId === 'grounds' ? 1 : -1;
+  const [x, y, z] = presentedPosition(draft);
+  return clampPlacementDraft({
+    ...draft, position: [x + dx * direction, y + dy, z + dz * direction], rotationY: draft.rotationY + angle,
+  });
+}
 
 /** The narrow side of the pavilion abuts the boundary. Never resolve an overlap into the wall.
  * Parcel Y runs opposite to world Z, and the four parcel vertices are clockwise in plan.

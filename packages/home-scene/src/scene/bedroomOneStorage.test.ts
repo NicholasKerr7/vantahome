@@ -7,7 +7,7 @@ import { PLAN_WALL_HEIGHT } from './planSection';
 import { disposePlanWalls, finishPlanWalls } from './planWalls';
 import { disposeRoomGeometry, isolateRoomGeometry } from './roomPrivacy';
 
-describe('Northwest hall and wardrobe', () => {
+describe('Southeast hall and wardrobe', () => {
   it.each(['ground', 'exterior'] as const)('closes the porch and closet while keeping the linen door separate in %s', async asset => {
     const source = await loadHouse(asset);
     const model = source.clone(true);
@@ -23,7 +23,7 @@ describe('Northwest hall and wardrobe', () => {
       const probe = new Raycaster(new Vector3(x, y, z), new Vector3(0, 0, -1));
       expect(probe.intersectObjects(surfaces)[0]?.point.z, String(x)).toBeCloseTo(expected, 3);
     }
-    // Keep the original tall wardrobe out of the aisle and the replacement against the east wall.
+    // Keep the original tall wardrobe out of the aisle and the replacement against the west wall.
     const old = model.getObjectByName('ground--furniture-teak') as Mesh;
     const aisle = new Raycaster(new Vector3(4.7, 1.3, -13.4), new Vector3(0, 0, -1), 0, 0.88);
     if (old.visible) expect(aisle.intersectObject(old)).toHaveLength(0);

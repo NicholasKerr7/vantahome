@@ -17,7 +17,7 @@ const directRequests = [
   ['Set primary suite lights to 0 percent.', { type: 'brightness', value: 0, deviceIds: primaryLights }],
   ['Set primary suite lights to one hundred percent.', { type: 'brightness', value: 100, deviceIds: primaryLights }],
   ['Could you set the primary suite temperature to twenty-two degrees Celsius?', { type: 'temperature', value: 22, deviceIds: ['master-ac'] }],
-  ['Set northwest suite temperature to eighteen degrees.', { type: 'temperature', value: 18, deviceIds: ['bedroom-1-ac'] }],
+  ['Set northwest suite temperature to eighteen degrees.', { type: 'temperature', value: 18, deviceIds: ['bedroom-4-ac'] }],
   ['Set primary suite temperature to twenty six degrees.', { type: 'temperature', value: 26, deviceIds: ['master-ac'] }],
   ['Please open the primary suite blinds.', { type: 'position', value: 100, deviceIds: ['master-blinds'] }],
   ['Could you close primary suite blinds?', { type: 'position', value: 0, deviceIds: ['master-blinds'] }],
@@ -178,7 +178,7 @@ test('clarifies a curtain request by permitted bedroom and retains only that mot
   expect(pending.clarification?.choices).toHaveLength(6);
   const selected = resolveVoiceConversation('the north west bedroom', context, pending.memory, now + 1);
   expect(selected.resolution).toMatchObject({ kind: 'command',
-    command: { type: 'position', deviceIds: ['bedroom-1-curtains'], value: 0 } });
+    command: { type: 'position', deviceIds: ['bedroom-4-curtains'], value: 0 } });
   const memory = completedMemory(context, 'set primary suite curtains to forty percent');
   expect(resolveVoiceConversation('actually make them 65 percent', context, memory, now + 1).resolution)
     .toMatchObject({ kind: 'command', command: { type: 'position', deviceIds: ['master-curtains'], value: 65 } });

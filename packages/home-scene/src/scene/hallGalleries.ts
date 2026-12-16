@@ -82,7 +82,7 @@ function consoleStillLife(b: InteriorBuilder) {
 
 /** A slim fluted console sits entirely behind the leading edge of the turn into the guest corridor. */
 function arrivalConsole(b: InteriorBuilder) {
-  // The projecting shelf faces the living room. On the east wall it would pinch the corner.
+  // The projecting shelf faces the living room. On the west wall it would pinch the corner.
   b.local(8.535, -4.648, Math.PI, () => {
     b.box('wood', dark, [0, 0.676, 0.189], [1.344, 0.266, 0.287], 0.024);
     for (let i = -21; i <= 21; i++) {
@@ -102,8 +102,8 @@ function arrivalConsole(b: InteriorBuilder) {
 }
 
 /** Continue the same paving and border through a suite's open door on a shared tour. */
-export function passageFloor(b: InteriorBuilder, end: 'north' | 'south') {
-  if (end === 'north') {
+export function passageFloor(b: InteriorBuilder, end: 'south' | 'north') {
+  if (end === 'south') {
     paving(b, 3.956, 8.69, -12.704, -11.644);
     paving(b, 6.165, 7.715, -11.644, -11.492);
     floorInlay(b, 6.323, -12.174, 4.208, 0.742);
@@ -117,18 +117,18 @@ export function passageFloor(b: InteriorBuilder, end: 'north' | 'south') {
 
 /** Finish both passages around the living room, keeping the full stairwell overhead open. */
 function groundHalls(b: InteriorBuilder) {
-  passageFloor(b, 'north');
   passageFloor(b, 'south');
+  passageFloor(b, 'north');
   arrivalConsole(b);
   if (b.cutaway) return;
   casing(b, 9.635, -3.226, Math.PI, 0.72);
   casing(b, 7.611, -3.73, Math.PI / 2, 0.733);
-  // Keep the east wall shallow right through the turn to the two guest bedrooms.
+  // Keep the west wall shallow right through the turn to the two guest bedrooms.
   b.local(10.2, -5.492, -Math.PI / 2, () => {
     featureWall(b, 1.526, 2.795, '#ac967c');
     b.local(0, 0.055, 0, () => b.art([0, 1.43, 0], 1.027, 1.527, 0, 1));
   });
-  // Keep the triptych between the linen door and the northeast suite jamb.
+  // Keep the triptych between the linen door and the southwest suite jamb.
   b.local(7.738, -12.704, 0, () => {
     featureWall(b, 1.746, 2.795, '#bda68f');
     b.local(0, 0.055, 0, () => galleryArt(b, 'arcade'));

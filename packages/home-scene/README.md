@@ -1,7 +1,7 @@
 # VantaHome scene workspace
 
 This workspace contains the editable browser implementation of VantaHome's
-optional 3D Home simulation: furnished house, landscape, 92 simulated devices,
+optional 3D Home simulation: furnished house, landscape, 136 authored devices,
 lighting, weather, and animations. The host can share explicitly paired local
 demo controls with its dashboard; real device services remain separate. See
 [integration notes](../../docs/THREE_D_HOME.md) for
@@ -35,6 +35,7 @@ automatically replace it.
 | --- | --- |
 | `src/` | UI, scene rendering, device simulation, and environment logic |
 | `src/house-manifest.json` | Stable simulation IDs, rooms, and device placement |
+| `src/housePose.ts` | Half turn between the local house and the fixed site |
 | `src/device-geometry.json` | Device geometry and material definitions |
 | `src/site-layout.json` | Site geometry shared by the renderer and the published `models/site-layout.json` URL |
 | `public/models/` | Five GLB exports |
@@ -50,9 +51,32 @@ repository. Export changes into `public/models`, preserve the scene coordinate
 system and IDs, and update hotspot/geometry metadata when objects move. Do not
 add the Blender project to runtime assets.
 
+## Revised house orientation
+
+Fit the interior, doors, sash hardware and facade in the original exported
+coordinate system. Apply `HOUSE_POSE` once to the completed house. The plan
+placement in metres is `[20.08 − x, y, −17.52 − z]`. This conversion also takes
+a tapped site point back to the local position used for saving. Keep the road,
+parcel, gates, pavilion, wind and true north in the site frame. The placement
+aligns the terrace with the motor court and is a visual interpretation.
+
+| Stable bedroom and bathroom number | Original plan | Revised plan |
+| --- | --- | --- |
+| 1 | Northwest | Southeast |
+| 2 | Northeast | Southwest |
+| 3 | Southwest | Northeast |
+| 4 | Southeast | Northwest |
+
+These are plan quadrants. The live compass uses the independent parcel bearing.
+The local bedroom finish, door hinges and device IDs stay with each room.
+Original GLB names, pane keys and door source names remain asset lookup keys.
+`scene/devicePose.ts` distinguishes building hardware from fixed site devices,
+including the driveway camera remounted on the west wall. The separate
+Filament comparison in Lab uses its original exports.
+
 ## Behavior and checks
 
-All controls are simulated. The embedded host saves all 92 devices' supported
+All controls are simulated. The embedded host saves the devices' supported
 state, lighting mode, and motion preference, and restores them after closing or
 backgrounding. Graphics are released while closed; camera/room selection starts
 from the default view on reopening. The standalone editing preview retains its

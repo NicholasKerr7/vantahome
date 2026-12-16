@@ -1,3 +1,4 @@
+import { deviceFrame, deviceWorldPoint } from './devicePose';
 import { onSuiteCeiling, showsSuiteMarker } from './suiteViews';
 import { useInteriorView } from '../InteriorInspection';
 import { showsPavilionMarker, usePavilionPresentation } from '../PavilionInspection';
@@ -445,13 +446,14 @@ export function Devices({
         const device = presentPavilionDevice(definition, pose);
         const room = getRoom(device.roomId);
         const elevation = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
+        const { position: [x, y, z], rotation } = deviceFrame(device);
         const state = readDevice(deviceStates, device.id);
         const hotspot = hotspotPresentation(device, state);
         const showHotspot =
           markers && !interactionDisabled && device.roomId === roomId && device.id !== 'entry-gate'
           && showsPavilionMarker(inspection, device.id) && showsSuiteMarker(suite, device.id);
         return (
-          <group key={device.id} position={[0, elevation, 0]}>
+          <group key={device.id} position={[x, y + elevation, z]} rotation={rotation}>
             {device.id !== PEDESTRIAN_GATE_ID && !isPavilionDevice(device.id) && !isBedroomTreatment(device.id) && (full || (!onSuiteCeiling(device.id) && !abovePlanWall(device))) && <Fixture
               cutaway={!full}
               device={device}
@@ -488,11 +490,11 @@ export function Devices({
         return (
           <pointLight
             key={device.id}
-            position={[
+            position={deviceWorldPoint(device, [
               device.position[0],
               device.position[1] + y - 0.08,
               device.position[2],
-            ]}
+            ])}
             color={light.colorHex}
             intensity={light.brightness * 0.13}
             distance={device.model === 'table-lamp' ? 2.5 : 6}

@@ -14,7 +14,7 @@ const doorHead = 2.032;
 const linenCentre = 6.4205;
 
 /** Extend the two closet returns on a cloned export, moving the 5 mm bevels with their end faces. */
-export function alignNorthwestWalls(geometry: BufferGeometry) {
+export function alignBedroomOneWalls(geometry: BufferGeometry) {
   const positions = geometry.getAttribute('position');
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i), z = positions.getZ(i);
@@ -26,7 +26,7 @@ export function alignNorthwestWalls(geometry: BufferGeometry) {
 }
 
 /** Use the existing limestone batch on the facade and plaster on the cutaway. */
-export function addNorthwestPorchInfill(b: InteriorBuilder | HouseTrim) {
+export function addBedroomOnePorchInfill(b: InteriorBuilder | HouseTrim) {
   const plan = 'cutaway' in b && b.cutaway;
   const infill = plan ? PLAN_WALL_HEIGHT : doorHead;
   const centre: [number, number, number] = [3.32, infill / 2, -11.568];
@@ -36,10 +36,10 @@ export function addNorthwestPorchInfill(b: InteriorBuilder | HouseTrim) {
 }
 
 /** A101 puts D02 at the end of the hall. The hall cupboard stays outside the private bedroom. */
-export function addNorthwestPartitions(b: InteriorBuilder, isolatedBedroom = false, hasFacade = false) {
+export function addBedroomOnePartitions(b: InteriorBuilder, isolatedBedroom = false, hasFacade = false) {
   const height = b.cutaway ? PLAN_WALL_HEIGHT : ceiling;
   const plaster = b.cutaway ? '#ffffff' : WALL_IVORY;
-  if (!hasFacade) addNorthwestPorchInfill(b);
+  if (!hasFacade) addBedroomOnePorchInfill(b);
   if (isolatedBedroom) return;
 
   // The walk-in closet has a continuous hall wall. Only the separate linen store faces the hall.
@@ -96,7 +96,7 @@ function closet(b: InteriorBuilder) {
 }
 
 /** Furnish the two distinct recesses only on the shared model, with nothing crossing into the passage. */
-export function addNorthwestStorage(b: InteriorBuilder) {
+export function addBedroomOneStorage(b: InteriorBuilder) {
   b.box('parquet', finish.floor, [4.968, 0.006, -13.625], [1.872, 0.012, 1.538]);
   b.box('parquet', finish.floor, [3.956, 0.006, -13.36], [0.152, 0.012, 0.813]);
   b.box('parquet', finish.floor, [3.918, 0.006, -12.174], [0.076, 0.012, 0.813]);

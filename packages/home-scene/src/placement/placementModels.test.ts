@@ -1,8 +1,31 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three';
-import { getRoom } from '../data';
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import { getRoom, ROOMS } from '../data';
+import { houseWorldPoint } from '../housePose';
 import { PAVILION_EQUIPMENT, PAVILION_ORIGIN, PAVILION_ROTATION, PAVILION_SITE, pavilionWorldPoint } from '../scene/pavilionLayout';
 import { disposePlacementModel, isPlacementKeepOut, preparePlacementModel } from './placementModels';
+import { placementCamera, PLACEMENT_FOV } from './placementCamera';
+import { getLandscapeFramingPoints } from '../scene/siteGeometry';
+
+describe('placement framing', () => {
+  it.each([0.64, 0.9, 1.6])('keeps the rotated walls, high fixtures and fixed lot in frame at aspect %s', (aspect) => {
+    const camera = new PerspectiveCamera(PLACEMENT_FOV, aspect, 0.1, 500);
+    for (const room of ROOMS.filter((entry) => entry.id !== 'utility')) {
+      const { position, target, maxDistance } = placementCamera(room, aspect);
+      camera.position.set(...position);
+      camera.lookAt(...target);
+      camera.updateMatrixWorld();
+      expect(camera.position.distanceTo(new Vector3(...target))).toBeLessThan(maxDistance);
+      const [left, right, back, front] = room.bounds!;
+      const points = room.outdoor ? getLandscapeFramingPoints() : [left, right].flatMap((x) =>
+        [back, front].flatMap((z) => [0, 2.8].map((y) => houseWorldPoint([x, y, z]))));
+      for (const point of points) {
+        const projected = new Vector3(...point).project(camera);
+        expect(Math.max(...projected.toArray().map(Math.abs)), room.id).toBeLessThan(1);
+      }
+    }
+  });
+});
 
 describe('outdoor placement context', () => {
   it('includes the house and grounds, hides only the superseded site, and does not mutate cached models', () => {
@@ -10,6 +33,7 @@ describe('outdoor placement context', () => {
     const house = new Group(); house.name = 'house';
     const oldSite = new Group(); oldSite.name = 'floor-site';
     const wall = new Mesh(new BoxGeometry(), new MeshStandardMaterial()); wall.name = 'house-wall';
+    wall.position.set(4, 1, -8);
     house.add(oldSite, wall);
     const model = preparePlacementModel([landscape, house], getRoom('grounds'));
     expect(model.getObjectByName('landscape')).toBeDefined();
@@ -20,6 +44,10 @@ describe('outdoor placement context', () => {
     expect(isPlacementKeepOut(model.getObjectByName('landscape')!)).toBe(false);
     expect(isPlacementKeepOut(wall)).toBe(false);
     expect((model.getObjectByName('house-wall') as Mesh).geometry).toBe(wall.geometry);
+    const position = model.getObjectByName('house-wall')!.getWorldPosition(new Vector3());
+    expect(position.distanceTo(new Vector3(...houseWorldPoint([4, 1, -8])))).toBeLessThan(1e-8);
+    expect(model.getObjectByName('landscape')!.getWorldPosition(new Vector3()).length()).toBe(0);
+    expect(wall.getWorldPosition(new Vector3()).toArray()).toEqual([4, 1, -8]);
     disposePlacementModel(model);
     wall.geometry.dispose(); (wall.material as MeshStandardMaterial).dispose();
   });

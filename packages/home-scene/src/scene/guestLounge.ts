@@ -75,13 +75,13 @@ function consoleWall(b: InteriorBuilder, id: GuestBedroomId, width: number) {
     ]);
     b.drum('metal', p.bronze, [0, 0.381, 0.57], [0.461, 0.008, 0.461]);
   }
-  // Keep the tall stems at the window end of the northeast desk, clear of the portrait camera.
+  // Keep the tall stems at the window end of the southwest desk, clear of the portrait camera.
   stillLife(b, p, (half - 0.212) * (id === 'bedroom-2' ? -1 : 1));
   if (!desk) waterService(b, p, 0.092);
   if (b.cutaway) return;
   b.box('lamp', '#fed797', [0, 0.732, 0.452], [width - 0.05, 0.008, 0.008]);
   if (id === 'bedroom-4') return; // The writing shelf sits under the real window and AC.
-  // Wrap the northwest wall pier in the same timber, including the returns above and below the console.
+  // Wrap the southeast wall pier in the same timber, including the returns above and below the console.
   if (id === 'bedroom-1') {
     b.box('wood', p.wood, [0, 1.34, 0.013], [width + 0.044, 2.654, 0.024]);
     for (const y of [0.113, 2.591]) {
@@ -139,7 +139,7 @@ export function addGuestLounge(b: InteriorBuilder, id: GuestBedroomId) {
   const seat = loungeSeats[id];
   if (seat) addSwivelChair(b, ...seat, [p.accent, p.mid, p.accent, p.soft]);
   if (id === 'bedroom-4') {
-    // The compact luggage rack is south of the entry sweep and stops short of the bathroom.
+    // The compact luggage rack is north of the entry sweep and stops short of the bathroom.
     b.local(11.187, -2.199, Math.PI, () => {
       b.box('wood', p.wood, [0, 0.234, 0.188], [1.038, 0.447, 0.365], 0.018);
       for (let i = -4; i <= 4; i++) {

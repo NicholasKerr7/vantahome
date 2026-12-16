@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
 import siteLayout from '../site-layout.json';
 import { getLandscapeFramingPoints } from './siteGeometry';
 import {
@@ -19,7 +20,8 @@ describe('authored exterior property tour', () => {
       expect(frame.gateOpen).toBeLessThanOrEqual(1);
       // Includes a margin around the complete roof/wall envelope, not just the occupied rooms.
       const [x, y, z] = frame.eye;
-      expect(x < -1.7 || x > 18.3 || z < -17.9 || z > 1.7 || y > 8.9).toBe(true);
+      const { min, max } = HOUSE_SCENE_BOUNDS;
+      expect(x < min[0] - 1 || x > max[0] + 1 || z < min[2] - 1 || z > max[2] + 1 || y > max[1] + 1).toBe(true);
     }
   });
 

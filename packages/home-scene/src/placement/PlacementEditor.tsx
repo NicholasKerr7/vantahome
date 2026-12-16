@@ -1,12 +1,17 @@
-import { Component, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Canvas, type ThreeEvent } from '@react-three/fiber';
+import { Component, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { AUTHORED_DEVICES, getRoom, type DeviceDefinition } from '../data';
-import { buildRuntimeDeviceDefinitions, devicePlacementHeightRange, getSimulationDeviceTemplate, replaceRuntimeDevices, type RuntimePlacedDevice, type SimulationDevicePlacement } from '../devicePlacement';
+import { AUTHORED_DEVICES, getRoom, type DeviceDefinition, type RoomDefinition } from '../data';
+import { buildRuntimeDeviceDefinitions, clearsCurrentHouse, devicePlacementHeightRange, getSimulationDeviceTemplate, replaceRuntimeDevices, type RuntimePlacedDevice, type SimulationDevicePlacement } from '../devicePlacement';
+import { HOUSE_POSE, houseWorldPoint } from '../housePose';
 import { getModelUrl } from '../embeddedHost';
 import { FIXTURE_LIBRARY, getDeviceFixtureGeometry } from '../scene/deviceGeometry';
+import { deviceWorldPoint } from '../scene/devicePose';
 import { useSceneFrameReady } from '../scene/useSceneFrameReady';
-import { clampPlacementDraft } from './placementDraft';
+import { nudgePlacement, pickPlacement } from './placementDraft';
+import { presentedPosition } from './placementBounds';
+import { PLACEMENT_FOV, placementCamera } from './placementCamera';
+import { planFootprints } from '../scene/planPerimeter';
 import { parsePlacementMessage, PLACEMENT_CHANNEL, type PlacementMessage } from './placementProtocol';
 import { disposePlacementModel, isPlacementKeepOut, preparePlacementModel } from './placementModels';
 import './placement.css';
@@ -59,12 +64,25 @@ function RoomModel({ placement, onPick }: { placement: SimulationDevicePlacement
   }} />;
 }
 
+/** Reframe only on room or viewport changes. Moving a fixture keeps the user's orbit and zoom. */
+function PlacementOrbit({ room }: { room: RoomDefinition }) {
+  const { camera, size, invalidate } = useThree();
+  const { position, target, maxDistance } = useMemo(
+    () => placementCamera(room, size.width / Math.max(1, size.height)),
+    [room, size.width, size.height],
+  );
+  useLayoutEffect(() => {
+    camera.position.set(...position);
+    camera.lookAt(...target);
+    invalidate();
+  }, [camera, position, target, invalidate]);
+  return <OrbitControls target={target} enableDamping={false} minDistance={1.8} maxDistance={maxDistance} maxPolarAngle={Math.PI * 0.46} />;
+}
+
 /** Provide a demand-rendered room canvas with touch orbit, surface picking and a visible placement anchor. */
 function PlacementCanvas({ placement, devices, disabled, onChange }: { placement: SimulationDevicePlacement; devices: RuntimePlacedDevice[]; disabled: boolean; onChange: (value: SimulationDevicePlacement) => void }) {
   const room = getRoom(placement.modelRoomId);
-  const [left, right, back, front] = room.bounds!;
-  const span = Math.max(right - left, front - back);
-  const x = room.center[0]; const z = room.center[1];
+  const [x, , z] = room.outdoor ? [room.center[0], 0, room.center[1]] : houseWorldPoint([room.center[0], 0, room.center[1]]);
   const draft = buildRuntimeDeviceDefinitions([{ id: PREVIEW_ID, name: 'Placement preview', placement }])[0];
   const existing = useMemo(() => buildRuntimeDeviceDefinitions(devices).filter((device) => device.roomId === room.id), [devices, room.id]);
   const floor = room.outdoor ? -0.34 : 0;
@@ -72,28 +90,30 @@ function PlacementCanvas({ placement, devices, disabled, onChange }: { placement
   function pick(event: ThreeEvent<MouseEvent>): void {
     event.stopPropagation();
     if (disabled || event.delta > 5) return;
-    const next = clampPlacementDraft({ ...placement, position: [event.point.x, placement.mount === 'surface' ? event.point.y + 0.015 : placement.position[1], event.point.z] });
+    const next = pickPlacement(placement, event.point);
     if (next) onChange(next);
   }
-  return <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [x + span * 0.55, span * 1.05, z + span * 0.85], fov: 43, near: 0.1, far: 160 }}
+  return <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ fov: PLACEMENT_FOV, near: 0.1, far: 500 }}
     onCreated={({ gl }) => { gl.domElement.setAttribute('aria-label', 'Furnished room placement preview. Tap a surface to place. Drag to orbit and pinch to zoom.'); gl.domElement.setAttribute('role', 'img'); }}>
     <color attach="background" args={['#120c23']} />
     <ambientLight intensity={1.45} />
     <directionalLight position={[x + 5, 12, z + 6]} intensity={2.8} />
     <directionalLight position={[x - 5, 5, z - 4]} color="#b495ff" intensity={1.2} />
-    <OrbitControls target={[x, 0.75, z]} enableDamping={false} minDistance={1.8} maxDistance={span * 2.8} maxPolarAngle={Math.PI * 0.46} />
-    <Suspense fallback={null}><RoomModel placement={placement} onPick={pick} /></Suspense>
-    {!room.outdoor && <mesh position={[x, floor - 0.01, z]} rotation={[-Math.PI / 2, 0, 0]} onClick={pick}>
-      <planeGeometry args={[right - left, front - back]} /><meshStandardMaterial color="#75647d" roughness={1} />
-    </mesh>}
-    {existing.map((device) => <PreviewFixture key={device.id} device={device} />)}
-    {draft && <PreviewFixture device={draft} selected />}
-    <mesh position={[placement.position[0], floor + 0.018, placement.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
-      <ringGeometry args={[0.24, 0.31, 48]} /><meshBasicMaterial color="#ce9bff" depthTest={false} transparent opacity={0.95} />
-    </mesh>
-    <mesh position={[placement.position[0], (placement.position[1] + floor) / 2, placement.position[2]]}>
-      <cylinderGeometry args={[0.009, 0.009, Math.max(0.01, placement.position[1] - floor), 6]} /><meshBasicMaterial color="#b46bff" transparent opacity={0.6} />
-    </mesh>
+    <PlacementOrbit room={room} />
+    <group {...(room.outdoor ? {} : HOUSE_POSE)}>
+      <Suspense fallback={null}><RoomModel placement={placement} onPick={pick} /></Suspense>
+      {planFootprints(room).map(([left, right, back, front]) => <mesh key={back} position={[(left + right) / 2, floor - 0.01, (back + front) / 2]} rotation={[-Math.PI / 2, 0, 0]} onClick={pick}>
+        <planeGeometry args={[right - left, front - back]} /><meshStandardMaterial color="#75647d" roughness={1} />
+      </mesh>)}
+      {existing.map((device) => <PreviewFixture key={device.id} device={device} />)}
+      {draft && <PreviewFixture device={draft} selected />}
+      <mesh position={[draft.position[0], floor + 0.018, draft.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.24, 0.31, 48]} /><meshBasicMaterial color="#ce9bff" depthTest={false} transparent opacity={0.95} />
+      </mesh>
+      <mesh position={[draft.position[0], (draft.position[1] + floor) / 2, draft.position[2]]}>
+        <cylinderGeometry args={[0.009, 0.009, Math.max(0.01, placement.position[1] - floor), 6]} /><meshBasicMaterial color="#b46bff" transparent opacity={0.6} />
+      </mesh>
+    </group>
   </Canvas>;
 }
 
@@ -122,20 +142,27 @@ export default function PlacementEditor() {
   /** Use the same snapping for touch picking and keyboard/screen-reader position buttons. */
   function adjust(dx = 0, dz = 0, dy = 0, angle = 0): void {
     if (!draft || disabled) return;
-    const next = clampPlacementDraft({ ...draft, position: [draft.position[0] + dx, draft.position[1] + dy, draft.position[2] + dz], rotationY: draft.rotationY + angle });
+    const next = nudgePlacement(draft, dx, dz, dy, angle);
     if (next) change(next);
   }
   if (!draft) return <main className="placement-editor placement-wait" aria-live="polite">Preparing your room…</main>;
   const template = getSimulationDeviceTemplate(draft.templateId)!;
   const heights = devicePlacementHeightRange(draft.templateId, draft.modelRoomId)!;
   const existing = [...AUTHORED_DEVICES, ...buildRuntimeDeviceDefinitions(devices)];
-  const nearby = existing.some((device) => device.roomId === draft.modelRoomId && Math.hypot(device.position[0] - draft.position[0], device.position[2] - draft.position[2]) < (device.dimensions[0] + 0.2) / 2 && Math.abs(device.position[1] - draft.position[1]) < 0.35);
+  const [x, y, z] = presentedPosition(draft);
+  const nearby = existing.some((device) => {
+    if (device.roomId !== draft.modelRoomId) return false;
+    const anchor = template.outdoor ? deviceWorldPoint(device, device.position) : device.position;
+    return Math.hypot(anchor[0] - x, anchor[2] - z) < (device.dimensions[0] + 0.2) / 2 && Math.abs(anchor[1] - y) < 0.35;
+  });
+  const warning = !clearsCurrentHouse(draft) ? 'This saved light overlaps the revised house. Tap the grounds to move it.'
+    : nearby ? 'Close to another fixture — check clearance before saving.' : null;
   const hint = draft.mount === 'ceiling' ? 'Tap to position · ceiling height stays aligned' : draft.mount === 'wall' ? 'Tap near a wall · automatically faces into the room' : draft.mount === 'surface' ? 'Tap a table or console · adjust height if needed' : 'Tap the grounds to position your path light';
   return <main className="placement-editor">
     <div className="placement-caption"><span className="placement-live">LIVE PLACEMENT</span><strong>{template.name}</strong><span>{getRoom(draft.modelRoomId).name}</span></div>
     <div className="placement-canvas"><PlacementBoundary><PlacementCanvas key={draft.modelRoomId} placement={draft} devices={devices} disabled={disabled} onChange={change} /></PlacementBoundary></div>
     <div className="placement-tools">
-      <p className={nearby ? 'placement-hint placement-warning' : 'placement-hint'} aria-live="polite">{nearby ? 'Close to another fixture — check clearance before saving.' : hint}</p>
+      <p className={warning ? 'placement-hint placement-warning' : 'placement-hint'} aria-live="polite">{warning ?? hint}</p>
       <div className="placement-buttons" role="group" aria-label="Adjust device position">
         <button type="button" aria-label="Move device left" disabled={disabled} onClick={() => adjust(-0.15)}>←</button>
         <button type="button" aria-label="Move device backward" disabled={disabled} onClick={() => adjust(0, -0.15)}>↑</button>

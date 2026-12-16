@@ -1,3 +1,5 @@
+import type { Object3D } from 'three';
+import { fitLandingRails } from './landingRails';
 import { cedarScreen, fascia, lantern, stoneField } from './houseMasonry';
 import { BRASS, GRAPHITE, LIMESTONE, SHADOW, type HouseTrim } from './houseTrim';
 
@@ -35,7 +37,7 @@ function pier(trim: HouseTrim, x: number, z: number, bottom: number, top: number
   }
 }
 
-/** A recessed threshold, floating tread and full-height frame give the driveway a clear destination. */
+/** A recessed threshold, floating tread and full-height frame finish the walk to the front veranda. */
 export function addEntryVeranda(trim: HouseTrim) {
   trim.block('stone', '#685b50', [3.68, -0.18, -9.26], [2.14, 0.35, 4.63]);
   trim.block('stone', '#d9cbb2', [3.625, -0.029, -9.26], [2.21, 0.08, 4.64]);
@@ -80,7 +82,7 @@ export function addEntryVeranda(trim: HouseTrim) {
 }
 
 /** Carry the entry palette across the long upper garden terrace and sheltered kitchen landing. */
-export function addGardenVeranda(trim: HouseTrim) {
+export function addGardenVeranda(trim: HouseTrim, source: Object3D) {
   for (const z of [-16.02, -13, -10.05, -7.1]) pier(trim, 16.5, z, 2.943, 5.51, false);
   for (const top of [2.946, 5.69]) {
     fascia(trim, 'east', 16.606, top > 5 ? -16.413 : -16.443, -6.82, top, 0.228);
@@ -100,7 +102,7 @@ export function addGardenVeranda(trim: HouseTrim) {
   trim.block('wood', '#925935', [16.5, 4.008, -11.562], [0.102, 0.075, 8.98]);
   trim.block('wood', '#925935', [14.57, 4.008, -16.026], [3.858, 0.075, 0.1]);
   trim.block('wood', '#925935', [15.52, 4.008, -7.101], [1.951, 0.075, 0.1]);
-  trim.block('wood', '#925935', [16.5, 1.064, -8.745], [0.1, 0.074, 3.43]);
+  fitLandingRails(source, trim.block, 1.101);
   trim.block('stone', '#83776a', [16.568, -0.174, -8.741], [0.198, 0.346, 3.455]);
   for (const z of [-14.55, -11.51, -8.57]) {
     trim.gradient('floor', [15.358, 2.96, z], 2.9, 3.24, 'pool', 0.38);

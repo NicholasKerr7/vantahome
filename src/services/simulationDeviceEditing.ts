@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { parseSimulationDevicePlacement, type SimulationDevicePlacement } from '../../packages/home-scene/src/devicePlacement';
+import { clearsCurrentHouse, parseSimulationDevicePlacement, type SimulationDevicePlacement } from '../../packages/home-scene/src/devicePlacement';
 import { confirmProtectedAccess } from '../security/biometricConfirmation';
 import { useHomeStore, type Device, type HomeState } from '../store/useHomeStore';
 import { applyMembershipSnapshot, syncMembershipFromSupabase } from './membership';
@@ -95,6 +95,12 @@ function validateNewDraft(scope: HomeState, draft: SimulationDeviceEdit): void {
   if (!canEditSimulationDevice(current, draft.deviceId) || !room || room.modelRoomId !== draft.placement.modelRoomId
     || device?.modelPlacement?.templateId !== draft.placement.templateId) {
     throw new Error('Choose a saved simulated device and a compatible connected room.');
+  }
+  // Owners may rename a saved path light without silently relocating it on the revised plan.
+  const prior = device.modelPlacement;
+  if (!clearsCurrentHouse(draft.placement) && (prior.rotationY !== draft.placement.rotationY
+    || prior.position.some((value, index) => value !== draft.placement.position[index]))) {
+    throw new Error('Move the light clear of the revised house before saving.');
   }
 }
 

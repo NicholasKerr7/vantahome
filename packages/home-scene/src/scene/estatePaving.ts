@@ -3,6 +3,7 @@ import {
   Vector2, Vector3, type Group, type Object3D,
 } from 'three';
 import plan from '../site-layout.json';
+import type { HouseTrim } from './houseTrim';
 
 interface PavingBatch {
   positions: number[];
@@ -175,21 +176,50 @@ function pavingMaterial() {
   return material;
 }
 
-/** Share one shadow-receiving surface across the traced driveway, apron, terrace and pavilion approach. */
+/** Support the new paving down to grade and connect the inset guide lights to the arrival circuit. */
+export function fitEstateApproach(site: Object3D, trim: HouseTrim): void {
+  if (!site.getObjectByName('landscape-Site_Paving')) return;
+  // The GLB combines the former west porch steps and east kitchen landing in one batch.
+  const oldLandings = site.getObjectByName('landscape-Site_Path');
+  if (oldLandings) oldLandings.visible = false;
+  for (const { polygon, elevation } of plan.paths) {
+    const edge = outline(polygon);
+    const reveal = 0.07;
+    const height = elevation - plan.parcel.lawnElevation;
+    for (const [i, start] of edge.entries()) {
+      const end = edge[(i + 1) % edge.length];
+      const length = start.distanceTo(end);
+      const along = end.clone().sub(start).normalize();
+      const inward = new Vector2(-along.y, along.x);
+      const centre = start.clone().lerp(end, 0.5).addScaledVector(inward, reveal / 2);
+      const yaw = -Math.atan2(along.y, along.x);
+      trim.block('stone', basalt, [centre.x, elevation - height / 2, centre.y],
+        [length - 0.002, height + 0.006, reveal], yaw);
+      // Recess a warm sliver on the long runs only. The short ends meet the porch and driveway.
+      const lights = Math.floor(length / 3.8);
+      for (let k = 0; k < lights; k++) {
+        const light = centre.clone().addScaledVector(along, length * ((k + 0.5) / lights - 0.5));
+        trim.block('lamp', '#dfbf8d', [light.x, elevation + 0.005, light.y], [0.29, 0.007, 0.022], yaw);
+        light.addScaledVector(inward, 0.14);
+        trim.gradient('floor', [light.x, elevation + 0.01, light.y], 0.96, 0.78, 'pool', 0.37, false, yaw);
+      }
+    }
+  }
+}
+
+/** Share one shadow-receiving surface across the traced court, veranda walk, terrace and pavilion. */
 export function addEstatePaving(site: Object3D, detail: Group): void {
   if (!site.getObjectByName('landscape-Site_Paving')) return;
   const batch: PavingBatch = { positions: [], colors: [], courses: [] };
   addCourt(batch, false);
   addCourt(batch, true);
   addPavilionWalk(batch, site);
-  const landing = plan.paths.find((path) => path.name === 'Eastern terrace landing');
-  if (landing) {
-    const edge = outline(landing.polygon);
-    const inside = inset(edge, 0.078);
-    border(batch, edge, inside, landing.elevation, basalt, 0);
-    for (const face of ShapeUtils.triangulateShape(inside, [])) {
-      const points = face.map((i) => inside[i]);
-      triangle(batch, points, landing.elevation, pearl, points.map(({ x, y }) => [x - 16.55, (y + 10.342) / 0.79, 1]));
+  for (const { polygon, elevation } of plan.paths) {
+    const edge = outline(polygon);
+    for (const face of ShapeUtils.triangulateShape(edge, [])) {
+      const points = face.map((i) => edge[i]);
+      // Centre the joint grid on the entry run so its two long edges have equal reveals.
+      triangle(batch, points, elevation, pearl, points.map(({ x, y }) => [(x - 18.238) / 1.16, (y + 19.7) / 0.58, 1]));
     }
   }
   const geometry = new BufferGeometry();

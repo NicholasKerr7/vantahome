@@ -1,3 +1,4 @@
+import { matchesModelFixture, modelDoorLabel, modelRoomLabel } from './modelPlanLabels';
 import { pauseInvalidRoutines } from '../features/devices/deviceChangeImpact';
 import { hasCurrentMembershipAccess } from '../security/guestAccess';
 import { captureMembershipRead, isMembershipReadCurrent, type MembershipRead } from "./membershipRevision";
@@ -174,16 +175,27 @@ export async function syncMembershipFromSupabase(
     roomMembersRequest,
   ]);
 
+  const roomRows = (roomsData ?? []) as RoomRow[];
+  const roomsById = new Map(roomRows.map(room => [room.id, room]));
+  const simulatedRooms = new Set<string>();
   const devices = ((devicesData ?? []) as unknown as DeviceRow[]).map((row) => {
     const placement = parseSimulationDevicePlacement(row.model_placement);
-    const room = ((roomsData ?? []) as RoomRow[]).find((candidate) => candidate.id === row.room_id);
+    const room = row.room_id ? roomsById.get(row.room_id) : undefined;
+    // Only an authored fixture can identify an older simulation registry. Physical bindings,
+    // placed devices and household nicknames retain their exact labels.
+    let name = row.name;
+    if (row.simulation_only === true && room?.model_room_id && row.model_device_id
+      && matchesModelFixture(room.model_room_id, row.model_device_id, row.kind)) {
+      simulatedRooms.add(room.id);
+      if (row.kind === 'door') name = modelDoorLabel(room.model_room_id, row.model_device_id, row.name);
+    }
     // Placement comes from the registry, never telemetry or a name-based room guess.
     const modelPlacement = row.simulation_only === true && row.model_device_id === `placed-${row.id}`
       && placement && placement.modelRoomId === room?.model_room_id
       && getSimulationDeviceTemplate(placement.templateId)?.kind === row.kind ? placement : null;
     const device: Device = {
       id: row.id,
-      name: row.name,
+      name,
       kind: row.kind,
       roomId: row.room_id ?? "",
       modelDeviceId: row.model_device_id,
@@ -238,7 +250,11 @@ export async function syncMembershipFromSupabase(
 
   const result: MembershipSyncResult = {
     homeId: membership.id,
-    rooms: ((roomsData ?? []) as RoomRow[]).map((room) => ({ id: room.id, name: room.name, modelRoomId: room.model_room_id })),
+    rooms: roomRows.map(room => ({
+      id: room.id,
+      name: room.model_room_id && simulatedRooms.has(room.id) ? modelRoomLabel(room.model_room_id, room.name) : room.name,
+      modelRoomId: room.model_room_id,
+    })),
     devices,
     household,
     roomMembers,

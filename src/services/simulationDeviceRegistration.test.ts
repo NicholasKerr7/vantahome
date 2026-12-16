@@ -48,6 +48,15 @@ beforeEach(async () => {
 });
 afterEach(() => useHomeStore.setState(initial));
 
+test('rejects new path lights under the revised house before saving or journaling', async () => {
+  useHomeStore.setState({ rooms: [{ id: draft.roomId, name: 'Grounds', modelRoomId: 'grounds' }] });
+  const placement = createDefaultDevicePlacement('grounds-light', 'grounds')!;
+  placement.position = [19, -0.35, -8];
+  await expect(registerSimulationDevice({ ...draft, placement })).rejects.toThrow('clear of the revised house');
+  expect(mockRpc).not.toHaveBeenCalled();
+  expect(await loadPendingSimulationDeviceRegistration()).toBeNull();
+});
+
 test.each(['Owner', 'Admin'] as const)('%s saves one simulation registry record, then confirms it by reading the server', async (role) => {
   useHomeStore.setState({ household: [{ ...owner, role }] });
   expect(canManageSimulationDevices(useHomeStore.getState())).toBe(true);

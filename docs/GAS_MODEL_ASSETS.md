@@ -4,9 +4,10 @@ The shared `house-manifest.json` and `device-geometry.json` contain the exact pl
 dimensions, materials and editable primitive parts for `utility-gas-meter` and
 `kitchen-gas-leak`. These are illustrative simulation devices, not installation plans.
 
-The compact meter is on the kitchen's exterior east wall, away from the southwest
-energy pavilion. It contains a service meter, pipe unions and valve, with no storage
-tank. The LPG detector is low on the kitchen's south return wall, separate from the
+The compact meter sits on the kitchen's exterior west wall in the revised plan.
+Its original asset coordinates are on the local east face. The landscape mesh and
+the live readout follow the same house rotation. The meter includes pipe unions
+and a valve. The LPG detector sits low on the kitchen's north return, separate from the
 existing ceiling heat/CO sensor. Placement tests raycast the actual exported wall
 faces and check the clear approach in front of the detector.
 

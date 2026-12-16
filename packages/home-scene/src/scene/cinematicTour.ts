@@ -1,3 +1,4 @@
+import { houseWorldPoint } from '../housePose';
 import siteLayout from '../site-layout.json';
 import type { SitePoint3 } from './siteGeometry';
 
@@ -41,13 +42,13 @@ const KEYFRAMES: readonly TourKeyframe[] = [
   { time: 6, eye: [gateX, 2.15, gateZ - 9.5], target: [gateX, 1.05, gateZ], fov: 50, width: 7.8, chapter: 'The arrival', shot: 'arrival' },
   { time: 11, eye: [-9.6, 2.15, -25.3], target: [-6.8, 1.55, -18.5], fov: 48, width: 0, chapter: 'Welcome home', shot: 'driveway' },
   { time: 16, eye: [-8.15, 2.25, -20.5], target: [-3.4, 1.8, -13.6], fov: 46, width: 0, chapter: 'Welcome home', shot: 'driveway' },
-  { time: 24, eye: [-4.3, 2.6, -10], target: [3.2, 2.2, -9], fov: 43, width: 0, chapter: 'An architectural reveal', shot: 'crane' },
-  { time: 34, eye: [-7.5, 12.5, -2.8], target: [7.8, 2.3, -8], fov: 42, width: 23, chapter: 'A different perspective', shot: 'overhead' },
+  { time: 24, eye: [-4.3, 2.6, -10], target: houseWorldPoint([15.54, 2.2, -9.52]), fov: 43, width: 0, chapter: 'An architectural reveal', shot: 'crane' },
+  { time: 34, eye: [-7.5, 12.5, -2.8], target: houseWorldPoint([8.8, 2.3, -8.2]), fov: 42, width: 23, chapter: 'A different perspective', shot: 'overhead' },
   { time: 41, eye: [parcelCenterX, 58, parcelCenterZ + 7], target: [parcelCenterX, 0.4, parcelCenterZ], fov: 46, width: 54, chapter: 'A different perspective', shot: 'overhead' },
-  { time: 46, eye: [15, 32, -12], target: [9, 1, -7.5], fov: 43, width: 33, chapter: 'Considered from every angle', shot: 'east' },
-  { time: 57, eye: [27, 9, -9], target: [13.5, 3, -7.5], fov: 36, width: 0, chapter: 'The art of coming home', shot: 'hero' },
-  { time: 64, eye: [25, 6.8, 9], target: [9, 3, -6], fov: 36, width: 21, chapter: 'The art of coming home', shot: 'hero' },
-  { time: 71, eye: [-9, 8, 7], target: [8, 2.3, -7], fov: 38, width: 32, chapter: 'Your private retreat', shot: 'return' },
+  { time: 46, eye: [18, 32, -13], target: houseWorldPoint([8.3, 1, -8.1]), fov: 43, width: 33, chapter: 'Considered from every angle', shot: 'east' },
+  { time: 57, eye: [29, 7.4, -8], target: houseWorldPoint([3.45, 2.85, -9.28]), fov: 36, width: 0, chapter: 'The art of coming home', shot: 'hero' },
+  { time: 64, eye: [27, 6.8, 8], target: houseWorldPoint([7, 3, -11]), fov: 36, width: 21, chapter: 'The art of coming home', shot: 'hero' },
+  { time: 71, eye: [-9, 8, 7], target: houseWorldPoint([9, 2.3, -10]), fov: 38, width: 32, chapter: 'Your private retreat', shot: 'return' },
   { time: 78, eye: [-20, 11, -26], target: [1, 1.4, -11], fov: 43, width: 28, chapter: 'Your private retreat', shot: 'return' },
   { time: CINEMATIC_TOUR_DURATION, ...arrival, chapter: 'The arrival', shot: 'arrival' },
 ];

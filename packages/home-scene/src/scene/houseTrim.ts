@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { LightAppearance } from '../lightAppearance';
 
 type Centre = [number, number, number];
+/** Original drawing faces in local metres (−X, +X, −Z, +Z). Only the building turns on the parcel. */
 export type Face = 'west' | 'east' | 'road' | 'rear';
 type Finish = 'stone' | 'wood' | 'metal' | 'lamp';
 interface Block { centre: Centre; dimensions: Centre; tint: string; yaw: number; roll: number }

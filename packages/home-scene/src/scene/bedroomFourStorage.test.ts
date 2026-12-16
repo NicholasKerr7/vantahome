@@ -8,7 +8,7 @@ import { PLAN_WALL_HEIGHT } from './planSection';
 import { disposePlanWalls, finishPlanWalls } from './planWalls';
 import { disposeRoomGeometry, isolateRoomGeometry } from './roomPrivacy';
 
-describe('Southeast corridor and fitted storage', () => {
+describe('Northwest corridor and fitted storage', () => {
   it.each(['ground', 'exterior'] as const)('separates the two cupboards and preserves all four openings in %s', async asset => {
     const plan = asset === 'ground';
     const source = await loadHouse(asset);
@@ -49,7 +49,7 @@ describe('Southeast corridor and fitted storage', () => {
     expect(original.getAttribute('position').array).toEqual(untouched);
   });
 
-  it.each(['ground', 'exterior'] as const)('keeps the southwest wardrobe separate from hall linen storage in %s', async asset => {
+  it.each(['ground', 'exterior'] as const)('keeps the northeast wardrobe separate from hall linen storage in %s', async asset => {
     const source = await loadHouse(asset);
     const model = source.clone(true);
     const plan = asset === 'ground';

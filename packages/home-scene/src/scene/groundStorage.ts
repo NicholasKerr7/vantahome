@@ -5,7 +5,7 @@ import { guestFinish } from './guestFinishes';
 import { passageFloor } from './hallGalleries';
 import { HOUSE_DETAIL } from './houseExterior';
 import { InteriorBuilder } from './interiorBuilder';
-import { addLinenDoor, addNorthwestStorage } from './northwestStorage';
+import { addLinenDoor, addBedroomOneStorage } from './bedroomOneStorage';
 import { guestWardrobe, linenCupboard } from './singleWardrobe';
 
 const walnut = '#83563e';
@@ -18,7 +18,7 @@ export const closetFootprints = {
   'bedroom-4': [11.74, 14.06, -6.91, -6.41],
 } as const;
 
-/** The small west cupboard faces dining. Its shelves stop short of the D09 latch and frame. */
+/** The small east cupboard faces dining. Its shelves stop short of the D09 latch and frame. */
 function diningStore(b: InteriorBuilder) {
   const height = b.cutaway ? 0.743 : 2.11;
   b.box('matte', '#cbbba5', [10.888, 0.006, -6.724], [1.072, 0.012, 0.696]);
@@ -42,7 +42,7 @@ function diningStore(b: InteriorBuilder) {
 }
 
 /** D15 and D17 are side by side but open from different rooms on opposite sides of the partition. */
-function southStorage(b: InteriorBuilder, rooms: ReadonlySet<string>) {
+function northStorage(b: InteriorBuilder, rooms: ReadonlySet<string>) {
   const finish = guestFinish['bedroom-3'];
   if (rooms.has('bedroom-3')) {
     b.box('parquet', finish.floor, [8.4425, 0.006, -2.4895], [1.663, 0.012, 1.169]);
@@ -71,11 +71,11 @@ export function fitGroundStorage(model: Object3D, cutaway: boolean, rooms: Reado
   }
   // The plan and living gallery already have both floor runs. A suite loads only its end.
   if (!cutaway && !rooms.has('living')) {
-    if (rooms.has('bedroom-1') || rooms.has('bedroom-2')) passageFloor(b, 'north');
-    if (rooms.has('bedroom-3') || rooms.has('bedroom-4')) passageFloor(b, 'south');
+    if (rooms.has('bedroom-1') || rooms.has('bedroom-2')) passageFloor(b, 'south');
+    if (rooms.has('bedroom-3') || rooms.has('bedroom-4')) passageFloor(b, 'north');
   }
   addLinenDoor(b);
-  if (rooms.has('bedroom-1')) addNorthwestStorage(b);
+  if (rooms.has('bedroom-1')) addBedroomOneStorage(b);
   if (rooms.has('bedroom-2')) {
     const finish = guestFinish['bedroom-2'];
     b.box('parquet', finish.floor, [8.728, 0.006, -12.174], [0.076, 0.012, 0.813]);
@@ -88,6 +88,6 @@ export function fitGroundStorage(model: Object3D, cutaway: boolean, rooms: Reado
     b.local(12.9, -6.642, 0, () => bifoldWardrobe(b, finish, 2.892, 0.126));
   }
   if (rooms.has('dining')) diningStore(b);
-  southStorage(b, rooms);
+  northStorage(b, rooms);
   return b.build('ground-storage');
 }

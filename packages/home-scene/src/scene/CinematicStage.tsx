@@ -1,3 +1,4 @@
+import { houseWorldPoint } from '../housePose';
 import { useMemo } from 'react';
 import { Color } from 'three';
 
@@ -54,7 +55,7 @@ export function CinematicStage({ exterior }: { exterior: boolean }) {
   }), [exterior]);
 
   return (
-    <mesh position={[exterior ? 10 : 8.2, -1.04, -8]} rotation={[-Math.PI / 2, 0, 0]}>
+    <mesh position={exterior ? [10, -1.04, -8] : houseWorldPoint([8.2, -1.04, -8])} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[600, 600]} />
       {/* Preserve the brand violet instead of shifting it through the house's filmic exposure. */}
       <shaderMaterial vertexShader={VERTEX_SHADER} fragmentShader={FRAGMENT_SHADER} uniforms={uniforms} toneMapped={false} />

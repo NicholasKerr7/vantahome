@@ -1,5 +1,7 @@
 import { Box3, Group, Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { houseWorldPoint } from '../housePose';
+import site from '../site-layout.json';
 import { addHousePlanting } from './housePlanting';
 
 describe('foundation planting', () => {
@@ -7,7 +9,9 @@ describe('foundation planting', () => {
     const detail = new Group();
     addHousePlanting(detail);
     expect(detail.children).toHaveLength(3);
-    const driveway = new Box3(new Vector3(-5, -1, -15.94), new Vector3(-0.93, 1, -10.85));
+    // Invert the house pose to compare the fixed driveway with the foundation's local vertices.
+    const court = site.driveway.polygon.map(([x, north]) => new Vector3(...houseWorldPoint([x, 0, -north])));
+    const driveway = new Box3().setFromPoints(court).expandByVector(new Vector3(0, 2, 0));
     const entrance = new Box3(new Vector3(-5, -1, -10.316), new Vector3(4.25, 2.1, -8.25));
     const point = new Vector3();
     let triangles = 0, intrusions = 0;

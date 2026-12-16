@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Raycaster, Vector3 } from 'three';
 import { originalAsset, readGlb } from './build-gas-device-assets.mjs';
 import { loadGeometryModel } from './renderer-lab-weather-assets.mjs';
-import { repairNortheastDoorway } from './repair-room-doorway.mjs';
+import { repairBedroomTwoDoorway } from './repair-room-doorway.mjs';
 
 const root = new URL('../', import.meta.url);
 const doors = JSON.parse(await readFile(new URL('packages/home-scene/src/room-doors.json', root)));
@@ -35,11 +35,11 @@ test('the hidden teak batches contain exactly the measured architectural doors a
   assert.equal(covered.size, 27);
 });
 
-for (const name of ['ground', 'exterior']) test(`${name}: repaired northeast doorway is clear and rebuilding remains lossless`, async () => {
+for (const name of ['ground', 'exterior']) test(`${name}: repaired D07 doorway is clear and rebuilding remains lossless`, async () => {
   const bytes = await readFile(new URL(`packages/home-scene/public/models/${name}.glb`, root));
   const asset = originalAsset(readGlb(bytes));
   const before = Buffer.from(asset.binary);
-  assert.equal(repairNortheastDoorway(asset), 0);
+  assert.equal(repairBedroomTwoDoorway(asset), 0);
   assert.deepEqual(asset.binary, before);
   const scene = await loadGeometryModel(new URL(`packages/home-scene/public/models/${name}.glb`, root));
   scene.updateMatrixWorld(true);

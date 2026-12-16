@@ -1,3 +1,4 @@
+import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
 import siteLayout from '../site-layout.json';
 import { PAVILION_ROOF_CORNERS } from './pavilionLayout';
 import { precipitationRatePerHour } from '../environment/precipitation';
@@ -17,7 +18,10 @@ const roofX = PAVILION_ROOF_CORNERS.map(([x]) => x);
 const roofZ = PAVILION_ROOF_CORNERS.map(([, , z]) => z);
 type RoofEnvelope = { minX: number; maxX: number; minZ: number; maxZ: number; height: number };
 const ROOF_ENVELOPES: readonly RoofEnvelope[] = [
-  { minX: -1.4, maxX: 18, minZ: -17.6, maxZ: 1.4, height: 7.95 },
+  // Extend the moving house envelope by 70 cm for overhang and 5 cm for roof clearance.
+  { minX: HOUSE_SCENE_BOUNDS.min[0] - 0.7, maxX: HOUSE_SCENE_BOUNDS.max[0] + 0.7,
+    minZ: HOUSE_SCENE_BOUNDS.min[2] - 0.7, maxZ: HOUSE_SCENE_BOUNDS.max[2] + 0.7,
+    height: HOUSE_SCENE_BOUNDS.max[1] + 0.05 },
   { minX: Math.min(...roofX), maxX: Math.max(...roofX), minZ: Math.min(...roofZ), maxZ: Math.max(...roofZ),
     height: PAVILION_ROOF_CORNERS[0][1] + 0.04 },
 ];

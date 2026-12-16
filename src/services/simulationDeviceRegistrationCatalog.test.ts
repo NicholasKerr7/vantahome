@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { AUTHORED_DEVICES, ROOMS } from '../../packages/home-scene/src/data';
+import { placementRoomBounds } from '../../packages/home-scene/src/placement/placementBounds';
 import {
   SIMULATION_DEVICE_TEMPLATES, buildRuntimeDeviceDefinitions, createDefaultDevicePlacement,
-  HOUSE_PLACEMENT_EXCLUSION_BOUNDS,
+  CURRENT_HOUSE_EXCLUSION_BOUNDS, HOUSE_PLACEMENT_EXCLUSION_BOUNDS,
 } from '../../packages/home-scene/src/devicePlacement';
 
 const migration = readFileSync(resolve(__dirname, '../../supabase/migrations/025_simulation_device_registration.sql'), 'utf8');
 const groundsMigration = readFileSync(resolve(__dirname, '../../supabase/migrations/026_simulation_grounds_placement.sql'), 'utf8');
+const revisedSiteMigration = readFileSync(resolve(__dirname, '../../supabase/migrations/034_rotated_house_placement.sql'), 'utf8');
 
 test('database templates use the exact supported kinds, mounts and standalone fixture footprints', () => {
   const fixtures = JSON.parse(migration.match(/\$templates\$([\s\S]*?)\$templates\$/)![1]) as Array<{ id: string }>;
@@ -23,12 +25,14 @@ test('database room bounds and ceiling anchors match the authored property used 
   const rooms = JSON.parse(migration.match(/\$placement_rooms\$([\s\S]*?)\$placement_rooms\$/)![1]);
   expect(rooms).toEqual(ROOMS.map((room) => {
     const ceiling = AUTHORED_DEVICES.find((device) => device.roomId === room.id && device.mount === 'ceiling');
-    return { id: room.id, outdoor: room.outdoor, bounds: room.bounds,
+    return { id: room.id, outdoor: room.outdoor, bounds: placementRoomBounds(room),
       ceiling: ceiling ? ceiling.position[1] + ceiling.dimensions[1] : 2.7 };
   }));
 });
 
-test('additive database guard uses the same conservative house exclusion as the placement editor', () => {
+test('database guards match both the saved v1 contract and the rotated envelope for new positions', () => {
   expect(JSON.parse(groundsMigration.match(/\$house_exclusion\$([\s\S]*?)\$house_exclusion\$/)![1]))
     .toEqual(HOUSE_PLACEMENT_EXCLUSION_BOUNDS);
+  const bounds = JSON.parse(revisedSiteMigration.match(/\$house_exclusion\$([\s\S]*?)\$house_exclusion\$/)![1]);
+  CURRENT_HOUSE_EXCLUSION_BOUNDS.forEach((edge, index) => expect(bounds[index]).toBeCloseTo(edge, 8));
 });

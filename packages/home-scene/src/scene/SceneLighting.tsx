@@ -1,3 +1,4 @@
+import { HOUSE_POSE, houseWorldPoint } from '../housePose';
 import { useInteriorView } from '../InteriorInspection';
 import { inDressingRoom } from './suiteViews';
 import { usePavilionPresentation } from '../PavilionInspection';
@@ -20,8 +21,9 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
   const room = ROOM_POSITIONS[roomId] ?? ROOM_POSITIONS.living;
   const focus: [number, number, number] = view === 'exterior' ? [10, 0, -7]
     : view === 'immersive' && roomId === 'utility' ? pavilionWorldPoint(PAVILION_CENTER, pavilionPose)
-    : view === 'immersive' ? [roomId === 'grounds' ? room.look[0] : room.center[0], room.floor === 'upper' ? UPPER_ELEVATION : 0, roomId === 'grounds' ? room.look[2] : room.center[1]]
-    : [8.2, 0, -8];
+    : view === 'immersive' && roomId === 'grounds' ? [room.look[0], 0, room.look[2]]
+    : view === 'immersive' ? houseWorldPoint([room.center[0], room.floor === 'upper' ? UPPER_ELEVATION : 0, room.center[1]])
+    : houseWorldPoint([8.2, 0, -8]);
   const shadowRadius = view === 'exterior' ? 50 : view === 'immersive' ? (roomId === 'grounds' ? 12 : 8) : 18;
   useEffect(() => {
     scene.add(shadowTarget);
@@ -87,6 +89,8 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     <directionalLight ref={key} position={[focus[0] - 12, focus[1] + (cinematic ? 18 : 26), focus[2] + 16]} target={shadowTarget} color="#fff0d4" intensity={3.8} castShadow shadow-camera-left={-shadowRadius} shadow-camera-right={shadowRadius} shadow-camera-top={shadowRadius} shadow-camera-bottom={-shadowRadius} shadow-camera-near={0.1} shadow-camera-far={110} shadow-bias={-0.0006} shadow-normalBias={0.04} />
     <directionalLight ref={fill} position={[20, 10, -18]} intensity={0.85} color="#bdccdf" />
     <directionalLight ref={rim} position={[-18, 15, -24]} intensity={1.15} color={cinematic ? '#dae5ed' : '#e4d5c4'} />
-    {!detail && roomFillLights({ deviceStates, view, floor, night }, inDressingRoom(suite), suite).map(({ id, ...light }) => <pointLight key={id} {...light} />)}
+    {!detail && <group {...HOUSE_POSE}>
+      {roomFillLights({ deviceStates, view, floor, night }, inDressingRoom(suite), suite).map(({ id, ...light }) => <pointLight key={id} {...light} />)}
+    </group>}
   </>;
 }

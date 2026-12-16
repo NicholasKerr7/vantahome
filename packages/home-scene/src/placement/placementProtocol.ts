@@ -1,4 +1,4 @@
-import { parseSimulationDevicePlacement, parseRuntimePlacedDevices, type RuntimePlacedDevice, type SimulationDevicePlacement } from '../devicePlacement';
+import { clearsCurrentHouse, parseSimulationDevicePlacement, parseRuntimePlacedDevices, type RuntimePlacedDevice, type SimulationDevicePlacement } from '../devicePlacement';
 
 export const PLACEMENT_CHANNEL = 'vantahome-placement';
 export type PlacementMessage =
@@ -17,7 +17,7 @@ export function parsePlacementMessage(input: unknown): PlacementMessage | null {
     if (['ready', 'rendered', 'error'].includes(String(value.type)) && keys === 'channel,type,version') return value as PlacementMessage;
     const placement = parseSimulationDevicePlacement(value.placement);
     if (!placement) return null;
-    if (value.type === 'change' && keys === 'channel,placement,type,version') return { channel: PLACEMENT_CHANNEL, version: 1, type: 'change', placement };
+    if (value.type === 'change' && keys === 'channel,placement,type,version' && clearsCurrentHouse(placement)) return { channel: PLACEMENT_CHANNEL, version: 1, type: 'change', placement };
     if (value.type !== 'configure' || keys !== 'channel,devices,disabled,placement,type,version' || typeof value.disabled !== 'boolean') return null;
     const devices = parseRuntimePlacedDevices(value.devices);
     return devices ? { channel: PLACEMENT_CHANNEL, version: 1, type: 'configure', placement, disabled: value.disabled, devices } : null;

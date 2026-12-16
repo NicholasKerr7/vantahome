@@ -2,6 +2,7 @@ import { Mesh, Raycaster, Vector3, type Object3D } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { getDevice, type FloorId } from '../data';
 import { ROOM_DOORS } from '../roomDoors';
+import { createHouseExterior, disposeHouseDetail } from './houseExterior';
 import { disposeInteriors, fitInteriors } from './interiorRooms';
 import { loadHouse, measure } from './interiorTestHelpers';
 import { createRoomDoorParts, roomDoorPartMatrix } from './roomDoorGeometry';
@@ -94,6 +95,40 @@ function surface(model: Object3D, name: string) {
 }
 
 describe('Seaview stair and outdoor clearances', () => {
+  it.each(['ground', 'exterior'] as const)('clears the driveway landing in the %s model without cutting upstairs', async (view) => {
+    const cached = await loadHouse(view);
+    const model = cached.clone(true);
+    const upper = model.getObjectByName('upper--bronze');
+    const original = surface(cached, 'ground--bronze').geometry;
+    const exterior = view === 'exterior' ? createHouseExterior(model) : undefined;
+    if (exterior) model.add(exterior);
+    else fitSharedSpaces(model, 'ground');
+    model.updateMatrixWorld(true);
+    const cut = surface(model, 'ground--bronze').geometry;
+    expect(cut).not.toBe(original);
+    const release = vi.spyOn(cut, 'dispose');
+    if (upper instanceof Mesh) expect(upper.geometry).toBe(surface(cached, 'upper--bronze').geometry);
+
+    const clear = new Raycaster(new Vector3(), new Vector3(-1, 0, 0), 0, 2.25);
+    const center = getDevice('kitchen-terrace-door')!.position[2];
+    const visible: Mesh[] = [];
+    model.traverseVisible(node => { if (node instanceof Mesh) visible.push(node); });
+    for (const z of [center - 0.49, center, center + 0.49]) {
+      for (const y of [0.08, 0.49, 0.74, 1.05, 1.65]) {
+        clear.ray.origin.set(16.89, y, z);
+        expect(clear.intersectObjects(visible, false).map(hit => hit.object.name)).toEqual([]);
+      }
+    }
+    // The two short timber caps remain on either side of the opening.
+    for (const z of [-9.8, -7.45]) {
+      clear.ray.origin.set(16.89, exterior ? 1.064 : 0.735, z);
+      expect(clear.intersectObjects(visible, false)[0].point.x).toBeCloseTo(16.6075, 4);
+    }
+    disposeInteriors(model);
+    disposeHouseDetail(exterior);
+    expect(release).toHaveBeenCalledOnce();
+  });
+
   it.each(['ground', 'upper', 'downstairs', 'upstairs'] as const)('fits the %s presentation and protects the model cache', async (profile) => {
     const plan = profile === 'ground' || profile === 'upper';
     const floor = profile === 'ground' || profile === 'downstairs' ? 'ground' : 'upper';

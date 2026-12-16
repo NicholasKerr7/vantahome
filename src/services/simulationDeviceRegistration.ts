@@ -1,4 +1,5 @@
 import {
+  clearsCurrentHouse,
   parseSimulationDevicePlacement,
   type SimulationDevicePlacement,
 } from '../../packages/home-scene/src/devicePlacement';
@@ -92,6 +93,9 @@ function validateDraft(state: HomeState, draft: SimulationDeviceRegistration, re
   const room = state.rooms.find((candidate) => candidate.id === draft.roomId);
   if (!placement || (requireRoom && (!room || room.modelRoomId !== placement.modelRoomId))) {
     throw new Error('Choose a connected 3D room and a valid position for this device.');
+  }
+  if (requireRoom && !clearsCurrentHouse(placement)) {
+    throw new Error('Move the light clear of the revised house before saving.');
   }
   return { ...draft, name, placement };
 }

@@ -51,6 +51,25 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Revised house orientation after Preview 131
+
+- Both floors turn 180° in Three.js. The terrace meets the existing court,
+  with a lower railing opening and a lit walk around to the front veranda.
+  The road, gates, pavilion, true compass and weather bearings stay fixed.
+  Placement is inferred from the existing geometry and the requested turn.
+  [Coordinate rules and name mapping](../packages/home-scene/README.md#revised-house-orientation)
+  supersede earlier compass names in these notes.
+- Bedroom/bath pairs 1–4 are now Southeast, Southwest, Northeast, Northwest.
+  Preserve original room, device, hinge and grant IDs. Placement stays local
+  indoors. Existing path lights are retained, with edit warnings for overlaps.
+  Default names map on sync. Migrations 033 and 034 have only run locally.
+- Builds passed for web and offline native scene `9418ca1f8043`. Checks passed
+  for 5,339 app tests, 2,338 scene tests, 69 script tests, TypeScript and 1,064
+  assertions across 22 local SQL suites. The existing React act and Expo Go
+  warnings remain. Browser checks covered 4 sizes, including all directional
+  suites and both floors. Captures and logs are in `work/half-turn`.
+  No new phone installation or hosted changes.
+
 ## December 16 — Preview 131 installed over Wi-Fi
 
 - Signed staging build 131 from `cf55042` is in `work/preview131/vantahome.app`.

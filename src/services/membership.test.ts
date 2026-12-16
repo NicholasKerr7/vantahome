@@ -105,6 +105,37 @@ test('a different authenticated identity cannot query the expected user’s hous
   expect(mockHomeReads).not.toHaveBeenCalled();
 });
 
+test('older simulation labels change in place without moving grants, overrides or devices', async () => {
+  mockRegistryRows = {
+    rooms: [
+      { id: 'r1', model_room_id: 'bedroom-1', name: 'Northwest suite' },
+      { id: 'r2', model_room_id: 'bath-2', name: 'Indigo bath' },
+      { id: 'r3', model_room_id: 'bedroom-3', name: 'Southwest suite' },
+      { id: 'r4', model_room_id: 'bedroom-4', name: 'Northwest suite' },
+    ],
+    devices: [
+      { id: 'hinge', room_id: 'r1', model_device_id: 'bedroom-1-door', name: 'Northwest suite door', kind: 'door', simulation_only: true },
+      { id: 'closet', room_id: 'r1', model_device_id: 'bedroom-1-closet-door', name: 'Northwest suite closet', kind: 'door', simulation_only: true },
+      { id: 'nickname', room_id: 'r2', model_device_id: 'bath-2-door', name: 'Northeast bathroom door (custom)', kind: 'door', simulation_only: true },
+      { id: 'physical', room_id: 'r3', model_device_id: 'bedroom-3-door', name: 'Southwest suite door', kind: 'door', simulation_only: false },
+      { id: 'updated', room_id: 'r4', model_device_id: 'bedroom-4-door', name: 'Northwest suite door', kind: 'door', simulation_only: true },
+    ],
+    room_members: [{ room_id: 'r1', user_id: 'guest' }],
+    member_permission_overrides: [{ user_id: 'guest', permission: 'light.control', allowed: false }],
+  };
+  const result = (await syncMembershipFromSupabase('alice'))!;
+  expect(applyMembershipSnapshot(result)).toBe(true);
+  const state = useHomeStore.getState();
+  expect(state.rooms.map(room => room.name)).toEqual(['Southeast suite', 'Indigo bath', 'Southwest suite', 'Northwest suite']);
+  expect(state.roomMembers).toEqual([{ memberId: 'guest', roomIds: ['r1'] }]);
+  expect(state.memberPermissionOverrides).toEqual([{ memberId: 'guest', permission: 'light.control', allowed: false }]);
+  expect(state.devices.map(({ id, roomId, name }) => [id, roomId, name])).toEqual([
+    ['hinge', 'r1', 'Southeast suite door'], ['closet', 'r1', 'Southeast suite closet'],
+    ['nickname', 'r2', 'Northeast bathroom door (custom)'], ['physical', 'r3', 'Southwest suite door'],
+    ['updated', 'r4', 'Northwest suite door'],
+  ]);
+});
+
 test('placed device identity and geometry survive fresh registry reads and overwrite stale local geometry', async () => {
   const id = '12500000-0000-4000-8000-000000000001';
   const placement = createDefaultDevicePlacement('master-bedside-left', 'living')!;

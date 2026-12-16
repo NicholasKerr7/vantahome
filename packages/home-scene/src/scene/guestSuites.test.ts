@@ -14,7 +14,7 @@ const pairs = [
   ['bedroom-4', 'bath-4'], ['bedroom-5', 'bath-6'], ['bath-7'],
 ] as const;
 
-/** Each fitted bedside lamp needs a real surface beneath it, including the raised southeast shelf. */
+/** Each fitted bedside lamp needs a real surface beneath it, including the raised northwest shelf. */
 function checkLampSupports(bedroom: Object3D, elevation: number) {
   for (const side of ['left', 'right']) {
     const id = bedroom.name + '-bedside-' + side;

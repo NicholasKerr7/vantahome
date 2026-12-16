@@ -22,10 +22,6 @@ const ROOM_ALIASES: Readonly<Record<string, readonly string[]>> = {
   living: ['living room', 'living', 'lounge'], kitchen: ['kitchen and dining', 'kitchen', 'dining', 'dining room'],
   master: ['primary bedroom', 'primary suite', 'master bedroom', 'master suite', 'master'],
   family: ['family room', 'family'], gym: ['exercise room', 'studio', 'gym'],
-  'bedroom-1': ['northwest bedroom', 'north west suite', 'north west bedroom'],
-  'bedroom-2': ['northeast bedroom', 'north east suite', 'north east bedroom'],
-  'bedroom-3': ['southwest bedroom', 'south west suite', 'south west bedroom'],
-  'bedroom-4': ['southeast bedroom', 'south east suite', 'south east bedroom'],
   'bedroom-5': ['upper guest bedroom'],
   'bath-5': ['primary bathroom', 'master bathroom'],
   grounds: ['grounds and entry', 'grounds', 'outside', 'outdoor', 'property'],
@@ -45,10 +41,21 @@ const NOT_FOUND = 'Device not found in your available rooms. Use its room and de
 const AMBIGUOUS = 'That name matches more than one device. Include the room, or say “all lights”.';
 type RoomMatch = { roomId: string; alias: string };
 
+/** Derive split compass words from the current display label so a moved room never retains its former direction. */
+function directionalRoomAliases(name: string): string[] {
+  const match = /^(north|south)(east|west) (suite|bathroom)$/i.exec(name);
+  if (!match) return [];
+  const [, vertical, horizontal, space] = match;
+  const split = `${vertical} ${horizontal}`;
+  return space.toLowerCase() === 'suite'
+    ? [`${split} suite`, `${split} bedroom`, `${vertical}${horizontal} bedroom`]
+    : [`${split} bathroom`];
+}
+
 /** Keep canonical names authoritative and reject aliases that could identify different available rooms. */
 function findRoom(target: string, rooms: NonNullable<HomeVoiceContext['rooms']>): RoomMatch | { error: string } | null {
   const matches = rooms.flatMap((room) => {
-    const aliases = new Set([room.name, room.id, ...(ROOM_ALIASES[room.id] ?? [])].map(normalizeVoiceText));
+    const aliases = new Set([room.name, room.id, ...directionalRoomAliases(room.name), ...(ROOM_ALIASES[room.id] ?? [])].map(normalizeVoiceText));
     return [...aliases].filter((alias) => hasVoicePhrase(target, alias)).map((alias) => ({ roomId: room.id, alias }));
   }).sort((a, b) => b.alias.length - a.alias.length);
   const best = matches[0];

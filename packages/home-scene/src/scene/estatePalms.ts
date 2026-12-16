@@ -1,13 +1,18 @@
 import {
-  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial,
-  Vector3, type Group, type Object3D,
+  Box2, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshStandardMaterial,
+  Vector2, Vector3, type Group, type Object3D,
 } from 'three';
 import site from '../site-layout.json';
 
 const grade = site.parcel.lawnElevation;
 const oldPlanting = new Set(['Site Trunk', 'Site Bark', 'Site Leaf dark', 'Site Leaf middle', 'Site Leaf light', 'Site Soil']);
 const goldenAngle = 2.399963;
-const palms = site.planting.palms.map(([x, north, height], index) => ({ x, z: -north, height, index }));
+// The two palms flanking the veranda walk retain their existing roots and crown heights.
+const [walk] = site.paths;
+const walkReach = new Box2().setFromPoints(walk.polygon.map(([x, north]) => new Vector2(x, -north))).expandByScalar(2);
+const palms = site.planting.palms.map(([x, north, height], index) => ({
+  x, z: -north, height, index, overWalk: walkReach.containsPoint(new Vector2(x, -north)),
+}));
 type Palm = typeof palms[number];
 
 /** Read only the triangles still drawn after the pavilion clearance pass, never retired GLB vertices. */
@@ -130,7 +135,9 @@ function growFrond(surface: Surface, crown: Vector3, palm: Palm, order: number) 
   const age = order / 14;
   const scale = palm.height / 3.8;
   const length = (1.51 - 0.86 * age ** 3) * scale;
-  const pitch = (-0.8 + 1.87 * age) * scale;
+  // Fan the oldest leaves outward over the walk, leaving headroom even as leaflet tips dip in the wind.
+  const lowPitch = palm.overWalk ? walk.elevation + 2.5 - crown.y : -0.8 * scale;
+  const pitch = lowPitch * (1 - age) + 1.07 * scale * age;
   const arch = (0.58 - 0.34 * age) * scale;
   const color = new Color('#175443').lerp(new Color('#7b9a3b'), age ** 1.7);
   color.multiplyScalar(0.89 + 0.12 * Math.sin(angle * 4.7));
