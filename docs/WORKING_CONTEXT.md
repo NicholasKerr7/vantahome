@@ -54,10 +54,13 @@ defects from ideas or untested risks.
 ## December 16 — Preview 130 brings signed-in routines into full controls
 
 - Signed staging Preview 130 from `0386413` is at `work/preview130/vantahome.app`.
-  Verified the signature, prior phone coverage, routine UI in both bundles,
+  Verified the signature, phone coverage, routine UI in both bundles,
   staging identity, absence of Lab assets, property hash and restored production
-  metadata. The profile expires December 23 at 05:58 UTC. Installation remains
-  deferred. Preview 125 is the last confirmed physical install.
+  metadata. The profile expires December 23 at 05:58 UTC. Updated the iPhone
+  from Preview 125 over Wi-Fi on December 16. Apple confirmed build 130 and the same
+  process after 16 seconds. See `work/preview130-installed-receipt.json`.
+  The user confirmed the clock and New action on their signed-in Owner/Admin
+  iPhone. No database changes or production deployment were needed.
 - Home → a modeled device → Full controls → clock and Devices → the same
   device → clock open one scoped workspace. Back returns to the same device.
   The main Routines collection uses the same editor and local save checks.
@@ -81,7 +84,12 @@ defects from ideas or untested risks.
   property time the simulator changed it to 30%. Browser tests used
   offline demo data and blocked external weather.
   The signed-in flow was tested with isolated membership and storage fixtures.
-  Physical sign-in and delivery of OS notifications remain unverified.
+  Follow-up checks passed in 13 suites (266 tests) with TypeScript. These
+  cover cancelling edits, blocking voice interruptions, revoking Member access,
+  larger text, and gate alerts including mute and queued-notification suppression.
+  Exiting a device routine permits wake listening to be enabled again. It does
+  not automatically restart the prior microphone session.
+  Physical delivery of OS notifications remains unverified.
 - Vite 7.3.8 (f89de21) resolved the build-tool audit failure. Lockfile
   dry run, dependency checks and tracked-file/history secret scan passed.
 

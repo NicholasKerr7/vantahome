@@ -5,10 +5,12 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Preview 130 — device routines, installation deferred
+## Preview 130 — device routines installed on iPhone December 16
 
-- When ready, recheck the signed staging build at `work/preview130/vantahome.app`
-  before installing. It supersedes 129. Check the phone and profile first.
+- The signed staging build is installed over Wi-Fi. The user confirmed the
+  device clock and New action with Owner/Admin access. Confirm the timed
+  pendant change and pause after reopening. Remove the temporary test
+  routine and restore the original light settings after verification.
 - Test a signed-in Member's eligible light via the Full controls clock. Adjust
   the suggested brightness, set the time a few minutes ahead in property time
   and save. Verify no immediate command, one change while the app stays open,
