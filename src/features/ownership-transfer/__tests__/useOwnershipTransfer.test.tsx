@@ -2,13 +2,15 @@ import { act, renderHook, cleanup } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import { useHomeStore } from '../../../store/useHomeStore';
 import { useOwnershipTransfer } from '../useOwnershipTransfer';
-import { readTransfer, changeTransfer, type TransferSnapshot } from '../ownershipTransferService';
+import { TransferVerification, TransferVerificationRequired } from '../transferVerification';
+import { readTransfer, changeTransfer, refreshTransferMembership, type TransferSnapshot } from '../ownershipTransferService';
 
 jest.mock('../../../services/supabaseClient', () => ({ supabase: {} }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => '00000000-0000-4000-8000-000000000030' }));
 jest.mock('../ownershipTransferService', () => ({
   ...jest.requireActual('../ownershipTransferService'),
   readTransfer: jest.fn(), changeTransfer: jest.fn(), refreshTransferMembership: jest.fn(),
+  sessionToken: jest.fn().mockResolvedValue("original"),
 }));
 
 const initial = useHomeStore.getState();
@@ -112,4 +114,78 @@ test('expiry refreshes the offer without a store event and blocks its old accept
   await act(async () => { await held(offerId, 'accept'); });
   expect(changeTransfer).not.toHaveBeenCalled();
   expect(screen.result.current.offer).toBeNull();
+});
+
+test('recent-password denial hides private choices, then reloads details without automatically sending', async () => {
+  const verify = jest.spyOn(TransferVerification.prototype, 'verify').mockResolvedValue({ kind: 'verified' });
+  const close = jest.spyOn(TransferVerification.prototype, 'close');
+  jest.mocked(changeTransfer).mockRejectedValueOnce(new TransferVerificationRequired(false));
+  const screen = renderHook(() => useOwnershipTransfer(true)); await settle();
+  const held = screen.result.current.send;
+  await act(async () => { await held(recipient); });
+  expect(screen.result.current.challenge).toEqual({ kind: 'password' });
+  expect(screen.result.current.candidates).toEqual([]);
+  await act(async () => { await screen.result.current.verify('password'); });
+  expect(verify).toHaveBeenCalledWith('original', 'password', undefined, expect.any(Function));
+  expect(refreshTransferMembership).toHaveBeenCalledTimes(1);
+  expect(readTransfer).toHaveBeenCalledTimes(2);
+  expect(screen.result.current.verified).toEqual({ action: 'offer', target: recipient });
+  await act(async () => { await held(recipient); });
+  expect(changeTransfer).toHaveBeenCalledTimes(1);
+  await act(async () => { await screen.result.current.send(recipient); });
+  expect(changeTransfer).toHaveBeenCalledTimes(2);
+  expect(jest.mocked(changeTransfer).mock.calls[1][3]).toBeInstanceOf(TransferVerification);
+  expect(close).toHaveBeenCalled();
+});
+
+test('an incoming offer remains unaccepted during password and MFA checks, including when the offer changes', async () => {
+  useHomeStore.setState({ authenticatedUserId: recipient, accountUserId: recipient, activeMemberId: recipient });
+  const offer = { id: offerId, homeName: 'Home', fromName: 'The current Owner', toName: 'member@example.invalid',
+    expiresAt: new Date(Date.now() + 60_000).toISOString(), direction: 'incoming' as const };
+  jest.mocked(readTransfer).mockResolvedValueOnce({ offer, candidates: [] })
+    .mockResolvedValue({ offer: { ...offer, homeName: 'Renamed home' }, candidates: [] });
+  jest.mocked(changeTransfer).mockRejectedValueOnce(new TransferVerificationRequired(true));
+  jest.spyOn(TransferVerification.prototype, 'verify')
+    .mockResolvedValueOnce({ kind: 'code', factors: [{ id: 'factor', label: 'Authenticator' }] })
+    .mockResolvedValue({ kind: 'verified' });
+  const close = jest.spyOn(TransferVerification.prototype, 'close');
+  const screen = renderHook(() => useOwnershipTransfer(true)); await settle();
+  await act(async () => { await screen.result.current.respond(offerId, 'accept'); });
+  await act(async () => { await screen.result.current.verify('password'); });
+  expect(screen.result.current.challenge?.kind).toBe('code');
+  expect(screen.result.current.offer).toBeNull();
+  await act(async () => { await screen.result.current.verify('123456', 'factor'); });
+  expect(screen.result.current.verified).toBeUndefined();
+  expect(screen.result.current.offer?.homeName).toBe('Renamed home');
+  expect(close).toHaveBeenCalled();
+  expect(changeTransfer).toHaveBeenCalledTimes(1);
+});
+
+test('a verification discarded while a reply is in flight cannot revive the old review', async () => {
+  let finish!: () => void;
+  jest.spyOn(TransferVerification.prototype, 'verify').mockImplementationOnce(() =>
+    new Promise((resolve) => { finish = () => resolve({ kind: 'verified' }); }));
+  const close = jest.spyOn(TransferVerification.prototype, 'close');
+  jest.mocked(changeTransfer).mockRejectedValueOnce(new TransferVerificationRequired(false));
+  const screen = renderHook(() => useOwnershipTransfer(true)); await settle();
+  await act(async () => { await screen.result.current.send(recipient); });
+  await act(async () => { void screen.result.current.verify('password'); });
+  act(() => visibility('background'));
+  expect(close).toHaveBeenCalled();
+  expect(screen.result.current.challenge).toBeUndefined();
+  await act(async () => { finish(); });
+  act(() => visibility('active')); await settle();
+  expect(screen.result.current.verified).toBeUndefined();
+  expect(changeTransfer).toHaveBeenCalledTimes(1);
+});
+
+test('a dormant verification expires and clears the protected review automatically', async () => {
+  const close = jest.spyOn(TransferVerification.prototype, 'close');
+  jest.mocked(changeTransfer).mockRejectedValueOnce(new TransferVerificationRequired(false));
+  const screen = renderHook(() => useOwnershipTransfer(true)); await settle();
+  await act(async () => { await screen.result.current.send(recipient); });
+  await act(async () => { jest.advanceTimersByTime(300_000); });
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(screen.result.current.challenge).toBeUndefined();
+  expect(changeTransfer).toHaveBeenCalledTimes(1);
 });

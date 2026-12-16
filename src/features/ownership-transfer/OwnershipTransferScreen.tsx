@@ -1,15 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../app/AppNavigator';
 import { openHomeFeature } from '../../app/homeNavigation';
-import { DeepAction, DeepCard, DeepPager, DeepScreen } from '../../components/deep/DeepScreen';
+import { DeepAction, DeepPager } from '../../components/deep/DeepScreen';
 import ScrollableCardPages from '../../components/ScrollableCardPages';
 import { formatGuestAccessDeadline as formatHouseholdDeadline } from '../../security/guestAccessExtension';
 import { householdStyles } from '../household/householdStyles';
 import { useControllerFocused } from '../three-d-home/useControllerFocused';
 import { theme } from '../../theme/theme';
+import { AuthAction } from '../auth-entry/AuthEntryFrame';
+import { entranceColors as colors } from '../entry-design/entranceColors';
+import { OwnershipFrame } from './OwnershipFrame';
+import { TransferVerificationPanel } from './TransferVerificationPanel';
 import { useOwnershipTransfer } from './useOwnershipTransfer';
 
 type Model = ReturnType<typeof useOwnershipTransfer>;
@@ -17,7 +21,15 @@ type Candidate = Model['candidates'][number];
 type Offer = NonNullable<Model['offer']>;
 type Decision = Parameters<Model['respond']>[1];
 
-const SIGN_IN_REMINDER = 'Sending or accepting an offer requires a password sign-in within the last five minutes.';
+/** Verification never changes ownership. A fresh review always needs a new decision. */
+function VerificationNote({ checked }: { checked: boolean }) {
+  return <View style={styles.note} accessibilityLiveRegion="polite">
+    <Ionicons accessible={false} name={checked ? 'shield-checkmark-outline' : 'lock-closed-outline'} size={16} color={colors.bronze} />
+    <Text style={styles.noteCopy}>{checked
+      ? 'Identity verified. Review these updated details before confirming.'
+      : 'You may need to verify your password and a second factor.'}</Text>
+  </View>;
+}
 
 /** Load ownership information only for the current foreground household. */
 export default function OwnershipTransferScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'OwnershipTransfer'>) {
@@ -28,32 +40,24 @@ export default function OwnershipTransferScreen({ navigation }: NativeStackScree
     if (navigation.canGoBack()) navigation.goBack();
     else openHomeFeature(navigation.dispatch, 'Home');
   }
-  return (
-    <DeepScreen title="Home ownership" eyebrow="HOUSEHOLD / ACCESS" onBack={goBack}>
-      {focused && <OwnershipTransferView key={model.scopeKey ?? 'unavailable'} model={model} />}
-    </DeepScreen>
-  );
+  return focused ? <OwnershipTransferView key={model.scopeKey ?? 'unavailable'} model={model} onBack={goBack} /> : null;
 }
 
-/** Present only the actions supported by the latest verified role and offer. */
-export function OwnershipTransferView({ model }: { model: Model }) {
+/** Keep role-change receipts separate from an offer awaiting someone else's decision. */
+export function OwnershipTransferView({ model, onBack }: { model: Model; onBack: () => void }) {
   const ready = Boolean(model.scopeKey && model.role);
-  return (
-    <View style={styles.viewport} testID="ownership-transfer-workspace">
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} bounces={false}
-        overScrollMode="never" nestedScrollEnabled directionalLockEnabled keyboardShouldPersistTaps="handled">
-        {ready && !!model.notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{model.notice}</Text>}
-        <DeepCard style={styles.panel}>
-          <View style={styles.emblem}>
-            <Ionicons accessible={false} name="home-outline" size={27} color={theme.colors.accentText} />
-          </View>
-          <TransferContent model={model} />
-        </DeepCard>
-        {ready && <DeepAction label="Refresh status" icon="refresh-outline"
-          disabled={model.busy || model.loading} onPress={() => void model.refresh()} />}
-      </ScrollView>
+  const confirmed = ready ? model.completedHome : null;
+  return <OwnershipFrame onBack={onBack} completed={!!confirmed} busy={model.busy || model.loading}
+    onRefresh={ready && !model.challenge ? () => void model.refresh() : undefined}>
+    <View style={styles.workspace} testID="ownership-transfer-workspace">
+      {ready && !confirmed && !!model.notice && <Text accessibilityLiveRegion="polite" style={styles.notice}>{model.notice}</Text>}
+      {confirmed ? <>
+        <Heading title="You own this home" detail="You can now manage household access and future transfers. The previous Owner is now an Admin." />
+        <HomeName name={confirmed} />
+        <AuthAction label="Return to household" icon="checkmark-outline" onPress={onBack} />
+      </> : <TransferContent model={model} />}
     </View>
-  );
+  </OwnershipFrame>;
 }
 
 /** A failed refresh removes private choices and requires a fresh read before another decision. */
@@ -63,6 +67,9 @@ function TransferContent({ model }: { model: Model }) {
   }
   if (model.loading) {
     return <Text accessibilityLiveRegion="polite" style={householdStyles.subtitle}>Checking home ownership…</Text>;
+  }
+  if (model.challenge) {
+    return <TransferVerificationPanel key={model.challenge.kind} model={model} challenge={model.challenge} />;
   }
   if (model.error) {
     return <><Heading title="Check ownership status" /><Text accessibilityRole="alert" style={styles.error}>{model.error}</Text></>;
@@ -87,27 +94,28 @@ function TransferContent({ model }: { model: Model }) {
 
 /** A recipient has to be displayed and reviewed by identity before an offer can be sent. */
 function ChooseRecipient({ model }: { model: Model }) {
-  const [page, setPage] = useState(0);
-  const [reviewId, setReviewId] = useState<string | null>(null);
+  const verified = model.verified?.action === 'offer' ? model.verified.target : null;
+  const [page, setPage] = useState(() => Math.max(0, model.candidates.findIndex((person) => person.id === verified)));
+  const [reviewId, setReviewId] = useState<string | null>(verified);
   const candidate = model.candidates[page];
   if (!candidate) return null;
   if (reviewId === candidate.id) {
     return <>
       <Heading eyebrow="REVIEW OFFER" title="Offer home ownership?"
         detail="They have 24 hours to accept in VantaHome. You can cancel a pending offer." />
-      <Text style={householdStyles.availabilityStatus}>{candidate.homeName}</Text>
+      <HomeName name={candidate.homeName} />
       <RoleChanges newOwner={candidate.name} previousOwner="You" />
-      <Text style={householdStyles.detail}>{SIGN_IN_REMINDER}</Text>
-      <DeepAction label={model.busy ? 'Sending offer…' : 'Send ownership offer'} primary disabled={model.busy}
+      <VerificationNote checked={!!model.verified} />
+      <AuthAction label={model.busy ? 'Sending offer…' : 'Send ownership offer'} busy={model.busy}
         onPress={() => void model.send(candidate.id)} />
-      <DeepAction label="Choose another person" disabled={model.busy} onPress={() => setReviewId(null)} />
+      <DeepAction label="Choose another person" disabled={model.busy} onPress={() => verified ? void model.refresh() : setReviewId(null)} />
     </>;
   }
   return <>
     <Heading eyebrow="OWNER CONTROLS" title="Choose the next Owner"
       detail="Offer this home to someone who already belongs to it. You remain Owner until they accept." />
     <RecipientPages candidates={model.candidates} page={page} onPage={setPage} />
-    <DeepAction label="Review offer" icon="arrow-forward-outline" primary disabled={model.busy}
+    <AuthAction label="Review offer" icon="arrow-forward-outline" disabled={model.busy}
       onPress={() => setReviewId(candidate.id)} />
   </>;
 }
@@ -136,7 +144,8 @@ function RecipientPages({ candidates, page, onPage }: { candidates: readonly Can
 
 /** Separate reading an offer from acting on it, including cancellation and decline. */
 function PendingOffer({ offer, model }: { offer: Offer; model: Model }) {
-  const [review, setReview] = useState<Decision | null>(null);
+  const verified = model.verified?.action === 'accept' && model.verified.target === offer.id;
+  const [review, setReview] = useState<Decision | null>(verified ? 'accept' : null);
   const incoming = offer.direction === 'incoming';
   const deadline = formatHouseholdDeadline(offer.expiresAt);
   if (review) {
@@ -147,56 +156,82 @@ function PendingOffer({ offer, model }: { offer: Offer; model: Model }) {
     }[review];
     return <>
       <Heading eyebrow="REVIEW DECISION" title={decision.title} detail={decision.detail} />
-      <Text style={householdStyles.availabilityStatus}>{offer.homeName}</Text>
+      <HomeName name={offer.homeName} />
       {review === 'accept' && <>
-        <RoleChanges newOwner="You" previousOwner={offer.fromName} />
-        <Text style={householdStyles.detail}>{SIGN_IN_REMINDER}</Text>
+        <RoleChanges newOwner="You" previousOwner={offer.fromName} recipient={offer.toName} />
+        <VerificationNote checked={!!model.verified} />
       </>}
-      <DeepAction label={model.busy ? 'Submitting…' : decision.label} primary disabled={model.busy}
+      <AuthAction label={model.busy ? 'Submitting…' : decision.label} busy={model.busy}
         onPress={() => void model.respond(offer.id, review)} />
-      <DeepAction label="Back to offer" disabled={model.busy} onPress={() => setReview(null)} />
+      <DeepAction label="Back to offer" disabled={model.busy} onPress={() => verified ? void model.refresh() : setReview(null)} />
     </>;
   }
   return <>
     <Heading eyebrow={incoming ? 'YOUR INVITATION' : 'PENDING OFFER'}
       title={incoming ? 'You have an ownership offer' : 'Awaiting acceptance'}
       detail={incoming ? `${offer.fromName} chose you to become the Owner of this home.` : `${offer.toName} can now review your offer in VantaHome.`} />
-    <Text style={householdStyles.rowText}>{offer.homeName}</Text>
-    <Text style={householdStyles.availabilityStatus}>Expires {deadline}</Text>
-    {incoming && <DeepAction label="Review ownership" icon="key-outline" primary disabled={model.busy} onPress={() => setReview('accept')} />}
+    <HomeName name={offer.homeName} />
+    <View style={styles.note}>
+      <Ionicons accessible={false} name="time-outline" size={18} color={colors.bronze} />
+      <Text style={styles.deadline}>Expires {deadline}</Text>
+    </View>
+    {incoming && <AuthAction label="Review ownership" icon="key-outline" disabled={model.busy} onPress={() => setReview('accept')} />}
     <DeepAction label={incoming ? 'Decline offer' : 'Cancel offer'} disabled={model.busy}
       onPress={() => setReview(incoming ? 'decline' : 'cancel')} />
   </>;
 }
 
+/** Keep the exact property visible and allow the full name to wrap during a review. */
+function HomeName({ name }: { name: string }) {
+  return <View style={styles.note}>
+    <Ionicons accessible={false} name="home-outline" size={18} color={colors.bronze} />
+    <Text style={styles.homeName}>{name}</Text>
+  </View>;
+}
+
 /** Spell out both resulting roles at the final decision point. */
-function RoleChanges({ newOwner, previousOwner }: { newOwner: string; previousOwner: string }) {
+function RoleChanges({ newOwner, previousOwner, recipient }: { newOwner: string; previousOwner: string; recipient?: string }) {
   return <View style={styles.roleSummary}>
-    <Text style={householdStyles.eyebrow}>AFTER ACCEPTANCE</Text>
-    <Text style={householdStyles.rowText}>{newOwner} · Owner</Text>
-    <Text style={householdStyles.rowText}>{previousOwner} · Admin</Text>
-    <Text style={householdStyles.detail}>The new Owner manages household access and future ownership changes.</Text>
+    <Text style={styles.section}>AFTER ACCEPTANCE</Text>
+    <View style={styles.note}>
+      <Ionicons accessible={false} name="key-outline" size={17} color={colors.bronze} />
+      <View style={householdStyles.heading}>
+        <Text style={styles.identity}>{newOwner} · Owner</Text>
+        {!!recipient && <Text style={[householdStyles.detail, styles.recipient]}>{recipient}</Text>}
+      </View>
+    </View>
+    <View style={styles.note}>
+      <Ionicons accessible={false} name="person-outline" size={17} color={colors.violet} />
+      <Text style={styles.homeName}>{previousOwner} · Admin</Text>
+    </View>
+    <Text style={householdStyles.detail}>The Admin keeps whole-home access.</Text>
   </View>;
 }
 
 /** Give each review step one accessible heading and a short explanation. */
 function Heading({ eyebrow, title, detail }: { eyebrow?: string; title: string; detail?: string }) {
   return <View style={styles.copy}>
-    {!!eyebrow && <Text style={householdStyles.eyebrow}>{eyebrow}</Text>}
+    {!!eyebrow && <Text style={styles.section}>{eyebrow}</Text>}
     <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={householdStyles.title}>{title}</Text>
-    {!!detail && <Text style={householdStyles.subtitle}>{detail}</Text>}
+    {!!detail && <Text style={[householdStyles.subtitle, styles.recipient]}>{detail}</Text>}
   </View>;
 }
 
+/** Long addresses need a real line break inside the card, even without spaces. */
+const addressWrap = Platform.select({ web: { overflowWrap: 'anywhere' as const } });
+
 const styles = StyleSheet.create({
-  viewport: { flex: 1, minHeight: 0, width: '100%', maxWidth: 620, alignSelf: 'center' },
-  scroll: { flex: 1, minHeight: 0, ...Platform.select({ web: { overscrollBehavior: 'contain' as const } }) },
-  content: { flexGrow: 1, justifyContent: 'center', gap: 12, paddingVertical: 4 },
-  panel: { gap: 14 },
+  workspace: { gap: 12 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  noteCopy: { flex: 1, color: colors.soft, fontSize: 13, lineHeight: 18 },
+  section: { color: colors.bronze, fontWeight: '600', fontSize: 11, letterSpacing: 1.6 },
+  homeName: { flex: 1, minWidth: 0, color: colors.title, fontWeight: '500', fontSize: 15, lineHeight: 21, ...addressWrap },
+  identity: { color: colors.title, fontWeight: '500', fontSize: 15, lineHeight: 21, ...addressWrap },
+  recipient: { color: colors.soft, ...addressWrap },
+  deadline: { flex: 1, color: colors.bronze, fontSize: 14, lineHeight: 20 },
   copy: { gap: 7 },
-  emblem: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.surfaceRaised },
-  person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 15, backgroundColor: theme.colors.surfaceRaised },
-  roleSummary: { borderRadius: 15, backgroundColor: theme.colors.surfaceRaised, padding: 14, gap: 7 },
-  error: { color: theme.colors.warningText, fontSize: 14, lineHeight: 20 },
-  notice: { color: theme.colors.accentText, fontSize: 14, lineHeight: 20, padding: 12, borderRadius: 14, backgroundColor: theme.colors.surfaceRaised },
+  person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 15, backgroundColor: colors.surface },
+  roleSummary: { borderWidth: 1, borderColor: colors.line, borderRadius: 17, backgroundColor: colors.surface, padding: 14, gap: 8 },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 20 },
+  notice: { color: theme.colors.accentText, fontSize: 14, lineHeight: 20, padding: 12, borderRadius: 14, backgroundColor: colors.surface },
 });

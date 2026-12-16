@@ -137,3 +137,56 @@ test('recovery sends a scoped callback and avoids claiming an email account exis
   expect(sendPasswordRecoveryEmail).toHaveBeenCalledWith({ version: 1 }, 'someone@example.com');
   expect(screen.getByText(/If an account uses this email/)).toBeTruthy();
 });
+
+test('switching to an invitation clears the password and its reveal state while keeping the email', async () => {
+  const screen = render(<AuthScreen />);
+  await settle();
+  fireEvent.changeText(screen.getByLabelText('Email'), 'person@example.com');
+  fireEvent.changeText(screen.getByLabelText('Password'), 'example-only');
+  fireEvent.press(screen.getByLabelText('Show password'));
+  expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(false);
+  screen.rerender(<AuthScreen initialMode="invite" />);
+  expect(screen.getByLabelText('Invitation code').props.value).toBe('');
+  expect(screen.queryByLabelText('Password')).toBeNull();
+  fireEvent.press(screen.getByRole('tab', { name: 'Sign in' }));
+  expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(true);
+  expect(screen.getByLabelText('Password').props.value).toBe('');
+  expect(screen.getByLabelText('Email').props.value).toBe('person@example.com');
+  expect(supabase!.auth.signInWithPassword).not.toHaveBeenCalled();
+});
+
+test('the keyboard respects form validation and a login response alone never opens the gate', async () => {
+  const screen = render(<AuthScreen />);
+  await settle();
+  const hidden = { includeHiddenElements: true };
+  const field = screen.getByLabelText('Password');
+  fireEvent(field, 'submitEditing');
+  expect(supabase!.auth.signInWithPassword).not.toHaveBeenCalled();
+  fireEvent.changeText(screen.getByLabelText('Email'), 'person@example.com');
+  fireEvent.changeText(field, 'example-only');
+  fireEvent.press(screen.getByRole('tab', { name: 'Sign in' }));
+  fireEvent(field, 'submitEditing');
+  fireEvent(field, 'submitEditing');
+  await settle();
+  expect(supabase!.auth.signInWithPassword).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId('entrance-closed', hidden)).toBeTruthy();
+  expect(screen.queryByTestId('entrance-open', hidden)).toBeNull();
+  expect(screen.queryByTestId('entrance-film', hidden)).toBeNull();
+});
+
+test('owner setup discards both passwords when the user edits their identity', async () => {
+  jest.mocked(fetchAuthProviderAvailability).mockResolvedValue({ apple: false, google: false, signupAllowed: true });
+  const screen = render(<AuthScreen />);
+  await settle();
+  fireEvent.press(screen.getByText('Set up a new home'));
+  fireEvent.changeText(screen.getByLabelText('Your name'), 'Resident');
+  fireEvent.changeText(screen.getByLabelText('Email'), 'person@example.com');
+  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  fireEvent.changeText(screen.getByLabelText('Create password'), 'example-only');
+  fireEvent.changeText(screen.getByLabelText('Confirm password'), 'example-only');
+  fireEvent.press(screen.getByText('Back to your details'));
+  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  expect(screen.getByLabelText('Create password').props.value).toBe('');
+  expect(screen.getByLabelText('Confirm password').props.value).toBe('');
+  expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+});

@@ -73,8 +73,19 @@ jest.mock('react-native-safe-area-context', () => {
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 59, right: 0, bottom: 34, left: 0 }) };
 });
 
-let onAppChange: (state: AppStateStatus) => void;
-let onMotionChange: (enabled: boolean) => void;
+const appListeners = new Set<(state: AppStateStatus) => void>();
+const motionListeners = new Set<(enabled: boolean) => void>();
+
+/** Notify both the outer privacy overlay and its independently mounted entrance. */
+function onAppChange(state: AppStateStatus) {
+  AppState.currentState = state;
+  appListeners.forEach((listener) => listener(state));
+}
+
+/** Mirror a system setting change across all active decorative layers. */
+function onMotionChange(enabled: boolean) {
+  motionListeners.forEach((listener) => listener(enabled));
+}
 let dimensions = { width: 430, height: 932, scale: 3, fontScale: 1 };
 
 /** Settle motion policy and queued local media replacement independently of animation duration. */
@@ -93,17 +104,24 @@ beforeEach(() => {
   dimensions = { width: 430, height: 932, scale: 3, fontScale: 1 };
   jest.spyOn(require('react-native') as typeof import('react-native'), 'useWindowDimensions').mockImplementation(() => dimensions);
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
-    onAppChange = listener;
-    return { remove: jest.fn() };
+    appListeners.add(listener);
+    return { remove: () => appListeners.delete(listener) };
   });
   jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((_event, listener) => {
-    onMotionChange = listener as unknown as (enabled: boolean) => void;
-    return { remove: jest.fn() } as unknown as ReturnType<typeof AccessibilityInfo.addEventListener>;
+    const onChange = listener as unknown as (enabled: boolean) => void;
+    motionListeners.add(onChange);
+    return { remove: () => motionListeners.delete(onChange) } as unknown as ReturnType<typeof AccessibilityInfo.addEventListener>;
   });
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 
-afterEach(() => { cleanup(); jest.restoreAllMocks(); jest.useRealTimers(); });
+afterEach(() => {
+  cleanup();
+  appListeners.clear();
+  motionListeners.clear();
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
 
 test('keeps one silent player across account, access, and rendering, then loops its hold', async () => {
   const screen = render(<CinematicArrival status="preparing" />);
@@ -392,4 +410,110 @@ test.each([{ width: 320, height: 568, fontScale: 2 }, { width: 1180, height: 820
   expect(screen.getByRole('button', { name: 'Retry' })).toHaveStyle({ minHeight: 48 });
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
   expect(screen.getByTestId('arrival-poster', { includeHiddenElements: true }).props.resizeMode).toBe('contain');
+});
+
+test('manual entry replaces the film, hands off at readiness and shields any interrupted opening', async () => {
+  const covered = jest.fn();
+  const hidden = { includeHiddenElements: true };
+  const screen = render(<CinematicArrival status="checking" entrance="checking" onCoveredChange={covered} />);
+  await settle();
+  expect(screen.getByTestId('entrance-closed', hidden)).toBeTruthy();
+  expect(screen.queryByTestId('entrance-film', hidden)).toBeNull();
+  expect(screen.getByRole('header', { name: 'Verifying home access…' })).toBeTruthy();
+  expect(screen.queryByTestId('arrival-poster', hidden)).toBeNull();
+  screen.rerender(<CinematicArrival status="rendering" entrance="admitted" onCoveredChange={covered} />);
+  expect(screen.getByTestId('entrance-film', hidden)).toBeTruthy();
+  expect(screen.getByText('Preparing your 3D view…')).toBeTruthy();
+  expect(covered).toHaveBeenLastCalledWith(true);
+  screen.rerender(<CinematicArrival status="ready" entrance="admitted" onCoveredChange={covered} />);
+  expect(covered).toHaveBeenLastCalledWith(false);
+  expect(screen.getByTestId('cinematic-arrival', hidden).props.pointerEvents).toBe('none');
+  const previousReveal = mockRevealCallbacks.at(-1);
+  screen.rerender(<CinematicArrival status="unavailable" entrance="unavailable" onCoveredChange={covered} />);
+  act(() => previousReveal?.(true));
+  expect(covered).toHaveBeenLastCalledWith(true);
+  expect(screen.getByTestId('entrance-closed', hidden)).toBeTruthy();
+  expect(screen.queryByTestId('entrance-open', hidden)).toBeNull();
+  expect(screen.queryByTestId('entrance-film', hidden)).toBeNull();
+  expect(screen.getByTestId('cinematic-arrival')).toHaveStyle({ opacity: 1 });
+  expect(mockPlayers).toHaveLength(1);
+});
+
+test('verified slow rendering offers device controls, while failed checks expose only account actions', async () => {
+  const controls = jest.fn();
+  const retry = jest.fn();
+  const security = jest.fn();
+  const screen = render(<CinematicArrival status="unavailable" entrance="unavailable"
+    onRetry={retry} onSignOut={jest.fn()} onOpenSecurity={security} onShowControls={controls} />);
+  await settle();
+  expect(screen.queryByText('Access verified')).toBeNull();
+  expect(screen.queryByText('Open device controls')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Security & sessions' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(security).toHaveBeenCalledTimes(1);
+  expect(retry).toHaveBeenCalledTimes(1);
+  screen.rerender(<CinematicArrival status="rendering" entrance="admitted" onShowControls={controls} />);
+  act(() => jest.advanceTimersByTime(ARRIVAL_SLOW_MS));
+  fireEvent.press(screen.getByRole('button', { name: 'Open device controls' }));
+  expect(controls).toHaveBeenCalledTimes(1);
+  expect(mockPlayers).toHaveLength(1);
+});
+
+test('motion preferences, recovery and backgrounding keep the entrance still without a timed delay', async () => {
+  const hidden = { includeHiddenElements: true };
+  const screen = render(<CinematicArrival status="rendering" entrance="still" />);
+  await settle();
+  expect(screen.getByTestId('entrance-open', hidden)).not.toHaveStyle({ opacity: 0 });
+  screen.rerender(<CinematicArrival status="checking" entrance="checking" />);
+  act(() => onAppChange('background'));
+  screen.rerender(<CinematicArrival status="rendering" entrance="admitted" />);
+  expect(screen.getByTestId('entrance-open', hidden)).not.toHaveStyle({ opacity: 0 });
+  act(() => { onMotionChange(true); onAppChange('active'); });
+  expect(screen.queryByTestId('entrance-film', hidden)).toBeNull();
+  screen.rerender(<CinematicArrival status="ready" entrance="admitted" />);
+  expect(screen.queryByTestId('cinematic-arrival', hidden)).toBeNull();
+  expect(mockPlayers).toHaveLength(0);
+});
+
+test('an immediate admission can animate once a pending system motion preference resolves', async () => {
+  let finishPreference!: (value: boolean) => void;
+  const preference = new Promise<boolean>((resolve) => { finishPreference = resolve; });
+  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockReturnValue(preference);
+  const hidden = { includeHiddenElements: true };
+  const screen = render(<CinematicArrival status="rendering" entrance="admitted" />);
+  expect(screen.queryByTestId('entrance-film', hidden)).toBeNull();
+  await act(async () => finishPreference(false));
+  expect(screen.getByTestId('entrance-film', hidden)).toBeTruthy();
+  expect(mockPlayers).toHaveLength(1);
+  act(() => mockPlayers[0].emit('statusChange', { status: 'error' }));
+  expect(screen.queryByTestId('entrance-film', hidden)).toBeNull();
+  expect(screen.getByTestId('entrance-open', hidden)).not.toHaveStyle({ opacity: 0 });
+  expect(screen.getByText('Access verified')).toBeTruthy();
+});
+
+test('backgrounding during an opening settles the verified still without replay on resume', async () => {
+  const hidden = { includeHiddenElements: true };
+  const screen = render(<CinematicArrival status="rendering" entrance="admitted" />);
+  await settle();
+  const player = mockPlayers[0];
+  expect(player.play).toHaveBeenCalledTimes(1);
+  fireEvent(screen.getByTestId('entrance-film', hidden), 'firstFrameRender');
+  act(() => onAppChange('background'));
+  expect(screen.queryByTestId('entrance-film', hidden)).toBeNull();
+  expect(screen.getByTestId('entrance-open', hidden)).not.toHaveStyle({ opacity: 0 });
+  act(() => onAppChange('active'));
+  await settle();
+  expect(screen.queryByTestId('entrance-film', hidden)).toBeNull();
+  expect(mockPlayers).toHaveLength(1);
+  expect(player.play).toHaveBeenCalledTimes(1);
+});
+
+test('a late membership check cannot play the admission film while signing out', async () => {
+  const screen = render(<CinematicArrival status="checking" entrance="checking" signingOut />);
+  await settle();
+  screen.rerender(<CinematicArrival status="rendering" entrance="admitted" signingOut />);
+  expect(screen.getByText('Signing out…')).toBeTruthy();
+  expect(screen.queryByText('Access verified')).toBeNull();
+  expect(screen.queryByTestId('entrance-open', { includeHiddenElements: true })).toBeNull();
+  expect(mockPlayers).toHaveLength(0);
 });

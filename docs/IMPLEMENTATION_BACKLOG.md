@@ -5,6 +5,18 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Preview 126 — VantaHome Arrival packaged, installation pending
+
+- [Cinematic account access](CINEMATIC_ACCESS_EXPERIENCE.md) covers sign-in,
+  verification, invitations, recovery, owner setup and ownership transfer.
+  Verify iPhone autofill, email link return, one-time codes and backgrounding
+  during admission. Test a slow and a fast Home load and reduced motion.
+- A hosted two-account ownership handover still needs an authorized disposable
+  test home. Check password freshness and an enrolled authenticator, cancel an
+  offer and verify the final role change on both accounts. Other factor types
+  stay blocked. The local tests used synthetic accounts.
+- Physical iPad and Android acceptance remain deferred.
+
 ## Preview 125 — pedestrian gate with the original driveway installed on December 16
 
 - Check independent operation on the phone through the walking-person marker
@@ -246,14 +258,8 @@ physical acceptance. Log: `work/flow-review-dec02-tests.log`.
   drove the completed review/repair flow above: deleted references used to hide
   whole scenes, and room-scoped scenes could retain moved targets. Preserved the
   existing control grants and separated repair visibility from execution access.
-- **Before MFA-dependent ownership transfer: in-app reauthentication (P1,
-  conditional on an enrolled factor).** Migration 028 requires a password within
-  five minutes and AAL2 for an account with verified MFA. The service currently
-  directs users to sign out/in or complete two-factor verification elsewhere;
-  Account Security has no MFA challenge UI. Add a same-account password/second-
-  factor verification step and a fresh transfer review. Keep server checks,
-  scope invalidation and uncertain-response reconciliation unchanged. Hosted
-  two-user transfer acceptance is still pending; this review did not transfer a home.
+- **In-app ownership verification** is implemented for password and verified
+  authenticator apps in Preview 126. See the hosted acceptance work above.
 - **Release/recovery improvement (P2, recommendation):** generalize the prior-
   release saved-home fixture checks added in Preview 118 to every catalog/schema
   change. Consider a versioned upgrade record and validated recovery checkpoint,
@@ -264,8 +270,7 @@ physical acceptance. Log: `work/flow-review-dec02-tests.log`.
   scene/routine/profile definitions and favorites remain local. New-phone and
   second-phone continuity need their own scoped recovery/sync design before
   being promised. Always-on routines and shared energy authority remain planned
-  hub/server work. Cinematic account arrival remains a design proposal, not a
-  missing authentication primitive. Do not enable any deferred scope from this review.
+  hub/server work. Do not enable any deferred scope from this review.
 
 ## Interactive room doors — dashboard recovery accepted, door checks pending
 
@@ -346,18 +351,6 @@ work after supported hardware is selected; existing app/hub deferrals are unchan
   and real-device timing as part of that work; no provider/API or hardware migration now.
   The pinned candidate exposes an iOS nonfinal-to-final mapping that must be resolved
   before migration. See [the dated assessment](VOICE_CONVERSATION.md#recognition-maintenance-assessment).
-
-## Cinematic account access: research complete, implementation pending
-
-The user requested research before building a cinematic gate/credential entrance.
-See [VantaHome Arrival](CINEMATIC_ACCESS_EXPERIENCE.md) for the proposed design,
-tool pipeline, current account-flow boundaries and execution/acceptance sequence.
-Next after design review: a phone/tablet storyboard, then the native access frame
-and state-linked entrance. Keep existing auth/membership authority, neutral recovery,
-explicit invitation acceptance and authenticated ownership transfer. Avoid another
-mandatory loader, pre-auth full-property rendering or private information leakage.
-No app changes, generation, deployment or native package are part of this research.
-Existing physical acceptance and hub/iPad deferrals remain unchanged.
 
 ## Latest delivery
 

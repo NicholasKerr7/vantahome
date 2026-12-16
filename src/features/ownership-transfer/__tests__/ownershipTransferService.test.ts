@@ -1,4 +1,5 @@
 import { useHomeStore, type HouseholdMember } from '../../../store/useHomeStore';
+import { TransferVerification, TransferVerificationRequired } from '../transferVerification';
 import { readTransfer, changeTransfer, transferScope } from '../ownershipTransferService';
 import { applyMembershipSnapshot, syncMembershipFromSupabase } from '../../../services/membership';
 
@@ -123,4 +124,29 @@ test('an old response cannot invalidate a replacement login', async () => {
   await changeTransfer(transferScope()!, { action: 'accept', offerId: offer }, active);
   expect(syncMembershipFromSupabase).not.toHaveBeenCalled();
   expect(useHomeStore.getState()).toMatchObject({ authenticatedUserId: owner, membershipReady: true });
+});
+
+test('only an explicit server challenge is recoverable as verification', async () => {
+  reply(null, { code: '42501', message: 'Verified second factor required' });
+  const command = { action: 'offer', candidateId: recipient, requestId: offer } as const;
+  const denied = changeTransfer(transferScope()!, command, active);
+  await expect(denied).rejects.toBeInstanceOf(TransferVerificationRequired);
+  await expect(denied).rejects.toMatchObject({ requiresFactor: true });
+  reply(null, { code: '42501', message: 'Home owner required' });
+  await expect(changeTransfer(transferScope()!, command, active)).rejects.not.toBeInstanceOf(TransferVerificationRequired);
+});
+
+test('a fresh credential is pinned to a single command after validating the primary account again', async () => {
+  const source = transferScope()!;
+  const proof = new TransferVerification(source, 'offer', recipient, false);
+  const consume = jest.spyOn(proof, 'consume').mockReturnValue('temporary-review-only');
+  const command = { action: 'offer', candidateId: recipient, requestId: offer } as const;
+  reply(offer);
+  await changeTransfer(source, command, active, proof);
+  expect(consume).toHaveBeenCalledWith(source, 'offer', recipient, active);
+  expect(mockHeader).toHaveBeenCalledWith('Authorization', 'Bearer temporary-review-only');
+  mockSession.mockResolvedValueOnce({ data: { session: null }, error: null });
+  await expect(changeTransfer(source, command, active, proof)).rejects.toThrow('changed');
+  expect(consume).toHaveBeenCalledTimes(1);
+  expect(mockRpc).toHaveBeenCalledTimes(1);
 });

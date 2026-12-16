@@ -1,12 +1,52 @@
 # VantaHome Arrival: cinematic account access
 
-Research and proposed design, November 13, 2026. **Not implemented.**
+Implemented December 16, 2026 for the staging preview. The November 13
+research and original design targets follow the implementation notes.
 
-The user requested research before execution: an immersive cinematic gate and
-credential panel for login, recovery, invitations, ownership transfer and related
-access states. This document records the recommended design and its boundaries.
-No app code, account behavior, media, provider settings or native package changed
-during this research. New media generation and implementation await the next phase.
+## What ships in Arrival
+
+The camera looks through a fictional tropical courtyard at blue hour.
+Higgsfield supplied a single empty entrance with no property assets or user data.
+Blender supplies a hinged cedar gate with bronze trim, the original VantaHome
+mark on an inset reader, and a moving reflection on the paving. A stationary
+camera and one physical hinge keep the crest, slats and handle together as the
+gate turns. The entrance and text fields remain separate layers.
+
+- `EntranceFrame` presents sign-in, recovery, credential setup, invitation review
+  and optional owner setup. In landscape on wide tablets the entrance stays on
+  the left. Small heights, keyboards and large text have a contained scroll area.
+- `EntranceStage` lights the reader briefly. The first interaction ends the
+  introduction. A rejected or unfinished action leaves the entrance closed.
+  No device or household identifier goes into the stage.
+- `useEntranceJourney` follows the existing identity and membership decision.
+  Manual entry with a verified home can play one silent 0.9-second reveal
+  while the renderer starts. Home readiness can cut the shot short. Returning
+  sessions keep their existing startup. Changed access, account replacement,
+  failed verification and sign-out interrupt the reveal. Reduced motion,
+  suspended playback or a failed decoder use the matching still.
+- A recipient reviews the home, role, room scope, invitation deadline and
+  separate guest deadline. Declining requires explicit confirmation.
+- Ownership remains inside the signed-in household. When the server requires
+  fresh credentials for an offer or acceptance, the panel verifies the same
+  account in an isolated temporary session. It can challenge a verified
+  authenticator app. Other second factors remain blocked. After verification
+  the app fetches membership and the transfer details again. Only another
+  explicit confirmation can use that one-purpose proof. The server checks the
+  role, recent password and factor requirements. No public signup policy,
+  provider settings or database permissions changed.
+
+## Runtime media
+
+The matching JPEGs and H.264 MP4 are in `assets/brand/entrance/`. Source
+frames are 1536 × 1020, 27 frames at 30 fps with no audio. The first and last
+frames supply the closed and open stills. Keep the three exports together
+when updating the shot. The editable, packed Blender file is delivered
+separately as `VantaHome-Arrival.blend`. The environment plate was generated
+by Higgsfield on December 16 with a generic, text-only brief for an empty
+tropical entry in indigo light. The brand artwork is from
+`assets/brand/vantahome-mark-256.png`. No hosted URLs are needed at runtime.
+
+## Original November 13 design study
 
 ## Design decision
 
@@ -137,7 +177,7 @@ Higgsfield's live read-only catalog on November 13 exposes
 and landscape ratios, silent output and 4–30-second source durations. Its minimum
 source duration is **not** an app loading-time requirement: select/retime a short
 usable interval offline. Recheck constraints and cost before any future generation.
-No model call, upload, costed estimate or generation job was submitted here.
+The November study used the catalog only. The December render is documented above.
 
 Candidate package budget: at most 3 MiB for runtime entrance media, one active
 decoder, posters available without network access and 30 fps source films.
@@ -170,7 +210,7 @@ Do not promise identical cinematic OS launch screens on iOS and Android. Preserv
 platform splash requirements and make the transition into this in-app entrance
 match cleanly. The full design targets the in-app access experience.
 
-## Execution sequence after design review
+## Original execution plan and acceptance criteria
 
 1. Produce one strong phone/tablet art direction and a four-frame storyboard:
    closed entrance, verification, admitted entrance and ownership review. Validate

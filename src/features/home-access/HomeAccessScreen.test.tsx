@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -21,8 +22,6 @@ jest.mock('../../services/supabaseClient', () => ({ supabase: { auth: {
   getUser: () => mockGetUser(), signOut: (...args: unknown[]) => mockSignOut(...args),
 } } }));
 jest.mock('../../services/authFlow', () => ({ cancelAuthFlow: jest.fn(async () => {}), waitForAuthExchange: jest.fn(async () => {}) }));
-jest.mock('../../components/CinematicSurface', () => ({ __esModule: true, default: require('react-native').View }));
-jest.mock('../../components/VantaHomeMark', () => () => null);
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 
 import HomeAccessScreen from './HomeAccessScreen';
@@ -54,8 +53,66 @@ test('new members see their inbox without automatically creating a household', a
   expect(mockList).toHaveBeenCalledWith('alice');
   expect(screen.getByText('alice@example.test')).toBeTruthy();
   expect(screen.getByText('Hopewell')).toBeTruthy();
+  expect(screen.getByText('Guest · No rooms assigned')).toBeTruthy();
   expect(mockBootstrap).not.toHaveBeenCalled();
   expect(useHomeStore.getState().membershipReady).toBe(false);
+});
+
+test('review shows only the invited role and scope, keeping guest access separate from invitation expiry', async () => {
+  mockList.mockResolvedValueOnce([{
+    ...invite, room_ids: ['private-room-id', 'second-room-id'], expires_at: '2099-01-07T12:00:00Z',
+    access_expires_at: '2099-01-08T12:00:00Z',
+  }]);
+  const screen = render(<HomeAccessScreen userId="alice" onComplete={jest.fn()} />);
+  expect(await screen.findByText('Guest · 2 assigned rooms')).toBeTruthy();
+  expect(screen.queryByText(/private-room-id|second-room-id/)).toBeNull();
+  expect(screen.getByText(/^Invitation expires /)).toBeTruthy();
+  expect(screen.getByText(/^Access ends /)).toBeTruthy();
+  expect(mockRespond).not.toHaveBeenCalled();
+  expect(mockSync).not.toHaveBeenCalled();
+});
+
+test('the selected home survives refresh and a decline prompt never follows a different invitation', async () => {
+  const second = { ...invite, id: 'invite-2', home_id: 'other-home', home_name: 'Seaview', role: 'member' };
+  mockList.mockResolvedValueOnce([invite, second]).mockResolvedValueOnce([second, invite]);
+  mockSync.mockResolvedValueOnce(null);
+  mockRespond.mockResolvedValueOnce({ status: 'accepted', inviteId: second.id });
+  const complete = jest.fn();
+  const screen = render(<HomeAccessScreen userId="alice" onComplete={complete} />);
+  expect(await screen.findByText('Invitation 1 of 2')).toBeTruthy();
+  expect(screen.getByLabelText('Previous invitation')).toBeDisabled();
+  fireEvent.press(screen.getByText('Decline'));
+  fireEvent.press(screen.getByLabelText('Next invitation'));
+  expect(screen.getByText('Member · Whole home')).toBeTruthy();
+  expect(screen.queryByText('Confirm decline')).toBeNull();
+  expect(screen.getByLabelText('Next invitation')).toBeDisabled();
+  fireEvent.press(screen.getByLabelText('Check home access and refresh invitations'));
+  expect(await screen.findByText('Invitation 1 of 2')).toBeTruthy();
+  expect(screen.getByText('Seaview')).toBeTruthy();
+  expect(mockRespond).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByLabelText('Accept invitation to Seaview'));
+  await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+  expect(mockRespond).toHaveBeenCalledWith(second.id, 'accept', 'alice');
+  expect(mockSync).toHaveBeenLastCalledWith('alice', second.home_id);
+});
+
+test('the open review disables acceptance when the guest window ends before the invitation', async () => {
+  jest.useFakeTimers();
+  try {
+    mockList.mockResolvedValueOnce([{
+      ...invite, expires_at: new Date(Date.now() + 900_000).toISOString(),
+      access_expires_at: new Date(Date.now() + 60_000).toISOString(),
+    }]);
+    const screen = render(<HomeAccessScreen userId="alice" onComplete={jest.fn()} />);
+    expect(await screen.findByLabelText('Accept invitation to Hopewell')).toBeEnabled();
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(screen.getByText(/^Access ended /)).toBeTruthy();
+    expect(screen.getByText('Ask the owner for a new invitation.')).toBeTruthy();
+    expect(screen.getByLabelText('Accept invitation to Hopewell')).toBeDisabled();
+    expect(screen.getByLabelText('Decline invitation to Hopewell')).toBeEnabled();
+    expect(mockRespond).not.toHaveBeenCalled();
+    screen.unmount();
+  } finally { jest.useRealTimers(); }
 });
 
 test('offers account security without granting a home or requiring the invitation read to succeed', async () => {
@@ -158,7 +215,7 @@ test('a known expired invitation displays its deadline and disables acceptance',
   mockList.mockResolvedValueOnce([{ ...invite, expires_at: '2000-01-01T12:00:00Z' }]);
   const screen = render(<HomeAccessScreen userId="alice" onComplete={jest.fn()} />);
   await waitFor(() => expect(screen.getByLabelText('Accept invitation to Hopewell')).toBeTruthy());
-  expect(screen.getByText(/^Expired /)).toBeTruthy();
+  expect(screen.getByText(/^Invitation expired /)).toBeTruthy();
   expect(screen.getByLabelText('Accept invitation to Hopewell')).toBeDisabled();
   expect(screen.getByLabelText('Decline invitation to Hopewell')).not.toBeDisabled();
   fireEvent.press(screen.getByLabelText('Accept invitation to Hopewell'));
@@ -171,6 +228,12 @@ test('declining removes only that invitation and keeps the person outside the ho
   const screen = render(<HomeAccessScreen userId="alice" onComplete={complete} />);
   await waitFor(() => expect(screen.getByText('Decline')).toBeTruthy());
   fireEvent.press(screen.getByText('Decline'));
+  expect(mockRespond).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByLabelText('Cancel decline for Hopewell'));
+  expect(screen.getByText('Accept invitation')).toBeTruthy();
+  expect(mockRespond).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText('Decline'));
+  fireEvent.press(screen.getByLabelText('Confirm decline for Hopewell'));
   await waitFor(() => expect(screen.getByText('Invitation declined.')).toBeTruthy());
   expect(screen.queryByText('Accept invitation')).toBeNull();
   expect(mockRespond).toHaveBeenCalledWith(invite.id, 'decline', 'alice');
@@ -209,6 +272,10 @@ test('owner setup requires an explicit home name and verified identity', async (
   await waitFor(() => expect(screen.queryByText('Checking your invitations…')).toBeNull());
   fireEvent.press(screen.getByText('Set up my home'));
   expect(screen.getByText('Create my home')).toBeDisabled();
+  fireEvent.changeText(screen.getByLabelText('Home name'), '    ');
+  fireEvent(screen.getByLabelText('Home name'), 'submitEditing');
+  expect(screen.getByText('Create my home')).toBeDisabled();
+  expect(mockBootstrap).not.toHaveBeenCalled();
   fireEvent.changeText(screen.getByLabelText('Home name'), '  Hopewell  ');
   fireEvent.press(screen.getByText('Create my home'));
   await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
@@ -233,6 +300,11 @@ test.each(['bob', 'alice'])('a late acceptance cannot restore data after a new %
   await waitFor(() => expect(screen.getByText('Accept invitation')).toBeTruthy());
   fireEvent.press(screen.getByText('Accept invitation'));
   await waitFor(() => expect(mockRespond).toHaveBeenCalled());
+  expect(screen.getByLabelText('Accept invitation to Hopewell')).toBeDisabled();
+  expect(screen.getByLabelText('Decline invitation to Hopewell')).toBeDisabled();
+  expect(screen.getByLabelText('Set up my home')).toBeDisabled();
+  fireEvent.press(screen.getByLabelText('Accept invitation to Hopewell'));
+  expect(mockRespond).toHaveBeenCalledTimes(1);
   await act(async () => { await hydrateHomeAccount(null); await hydrateHomeAccount(nextUser); });
   await act(async () => { finish({ status: 'accepted', inviteId: invite.id }); });
   expect(mockSync).not.toHaveBeenCalled();
@@ -312,17 +384,20 @@ test('owner creation errors remain visible alongside the form and allow an expli
   await waitFor(() => expect(mockBootstrap).toHaveBeenCalledTimes(2));
 });
 
-test('small-phone creation uses compact typography while retaining touch targets and readable text', async () => {
+test.each([[375, 667], [820, 1180], [1180, 820]])('setup at %i × %i keeps headings readable and back reachable', async (width, height) => {
   const dimensions = jest.spyOn(require('react-native') as typeof import('react-native'), 'useWindowDimensions')
-    .mockReturnValue({ width: 375, height: 667, scale: 2, fontScale: 1 });
+    .mockReturnValue({ width, height, scale: 2, fontScale: 1 });
   try {
     const screen = render(<HomeAccessScreen userId="alice" onComplete={jest.fn()} />);
     await waitFor(() => expect(screen.getByText('Accept invitation')).toBeTruthy());
-    expect(screen.getByText('A home that knows you.')).toHaveStyle({ fontSize: 24, lineHeight: 30 });
+    const heading = screen.getByRole('header', { name: 'Your invitations' });
+    expect(heading.props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(heading.props.style).fontSize).toBeGreaterThanOrEqual(24);
     fireEvent.press(screen.getByText('Set up my home'));
-    expect(screen.getByText('Make it your home')).toHaveStyle({ fontSize: 24, lineHeight: 30 });
-    expect(screen.getByLabelText('Home name')).toHaveStyle({ minHeight: 50 });
+    expect(screen.getByRole('header', { name: 'Name your home' }).props.numberOfLines).toBeUndefined();
+    const name = screen.getByLabelText('Home name');
+    expect(name.props.maxLength).toBe(80);
+    expect(StyleSheet.flatten(name.props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(screen.getByLabelText('Back to invitations')).toHaveStyle({ minHeight: 44 });
-    expect(screen.getByText('Make it your home').props.numberOfLines).toBeUndefined();
   } finally { dimensions.mockRestore(); }
 });

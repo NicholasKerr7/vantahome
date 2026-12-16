@@ -41,14 +41,24 @@ export function useAuthEntry({ initialMode = 'login', preview = false, onInvitat
     if (configured) void fetchAuthProviderAvailability().then((next) => { if (mounted.current) setProviders(next); });
     return () => { mounted.current = false; };
   }, [configured]);
-  useEffect(() => { if (initialMode === 'invite' && !operation.current) setMode('invite'); }, [initialMode]);
+  // An invitation link can arrive over a typed sign-in. Never carry its secret fields across.
+  useEffect(() => {
+    if (initialMode !== 'invite' || operation.current) return;
+    clearCredentials();
+    setMode('invite');
+  }, [initialMode]);
+
+  /** Preserve only the non-sensitive fields useful in the next step. */
+  function clearCredentials() {
+    setOwnerPasswordStep(false);
+    setPassword(''); setConfirm(''); setCode(''); setNotice(null);
+  }
 
   /** Move between intentional entry paths without retaining passwords or invitation codes. */
   function chooseMode(next: EntryMode) {
     if (operation.current || (next === 'owner' && !providers.signupAllowed)) return;
     setMode(next);
-    setOwnerPasswordStep(false);
-    setPassword(''); setConfirm(''); setCode(''); setNotice(null);
+    clearCredentials();
     if (next === 'invite') onInvitationRequested?.();
   }
 
@@ -131,5 +141,5 @@ export function useAuthEntry({ initialMode = 'login', preview = false, onInvitat
     }
   }
 
-  return { mode, chooseMode, ownerPasswordStep, setOwnerPasswordStep, continueOwnerSetup, name, setName, email, setEmail, password, setPassword, confirm, setConfirm, code, setCode, busy, configured, detailsValid, canSubmit, notice, providers, submit, signInWithProvider };
+  return { mode, chooseMode, ownerPasswordStep, continueOwnerSetup, name, setName, email, setEmail, password, setPassword, confirm, setConfirm, code, setCode, busy, configured, detailsValid, canSubmit, notice, providers, submit, signInWithProvider };
 }

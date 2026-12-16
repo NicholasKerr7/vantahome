@@ -51,6 +51,25 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Preview 126 cinematic account entrance
+
+- [VantaHome Arrival](CINEMATIC_ACCESS_EXPERIENCE.md) now uses a fictional
+  twilight gate through sign-in, recovery, invitations and ownership review.
+  A verified manual home admission can open the gate while 3D loads. It has
+  no control of either property gate. Keep the matching media exports together.
+- Ownership stays under authenticated Household management. The server can ask
+  for recent password authentication and an enrolled authenticator code. The
+  transfer panel rechecks the original account and refreshes the exact review
+  before a new confirmation. No live transfer, provider change or migration.
+- Packaged and verified signed Preview 126. The native bundle contains
+  both posters and the silent film (2,113,321 bytes total). The 32,787,911-byte
+  property matches the previous scene hash. Production metadata was restored.
+  No phone installation. Preview 125 was the last confirmed install.
+- 684 tests across 49 suites, TypeScript and the local phone/tablet browser
+  checks passed. Browser checks used fixtures and the staging app with no
+  real credential submission. Hosted transfer and physical acceptance remain
+  open. See the local work folder under `arrival126/` for receipts and artwork.
+
 ## December 16 — Preview 125 restores the original driveway
 
 - The user chose to remove the new pedestrian pathway. The right-hand gate
@@ -725,7 +744,7 @@ septic locations in the app and the physical system are unchanged.
   degrees”, then a scene draft (no change before Run). Check Stop/background and verify
   unsupported entry commands do not execute. Current build status must be checked live.
 
-## Cinematic account access — November 13 / research only
+## Cinematic account access — November 13 study, implemented in Preview 126
 
 - User requested research before execution for a cinematic gate and credential
   panel covering sign-in, recovery, invitations and ownership transfer. The
@@ -736,9 +755,7 @@ septic locations in the app and the physical system are unchanged.
   transitions. Do not mount the full property before auth, reveal private home
   information, open the decorative gate before verified admission, or command a
   real gate. Ownership handover stays authenticated and separately reviewed.
-- Next after design review: create the phone/tablet storyboard, then build the
-  shared access frame with current auth hooks and arrival coordinator. No app code,
-  media generation, account/provider changes, build or installation in this phase.
+- The November study preceded the December implementation above.
   Preview 112 was subsequently installed at the user's request; see below. Prior
   deferrals remain unchanged.
 

@@ -44,7 +44,8 @@ import CommandFeedbackProvider from "../components/command-feedback/CommandFeedb
 import ModelHomeSync from '../features/three-d-home/ModelHomeSync';
 import { SimulationLoadError } from '../features/three-d-home/simulationPersistence';
 import HomeAccessScreen from '../features/home-access/HomeAccessScreen';
-import CinematicArrival from '../features/arrival/CinematicArrival';
+import CinematicArrival, { type ArrivalStatus } from '../features/arrival/CinematicArrival';
+import { useEntranceJourney, type EntrancePresentation } from '../features/arrival/useEntranceJourney';
 import { ArrivalContext, useArrivalCoordinator } from '../features/arrival/ArrivalContext';
 import { hideNativeLaunch } from '../features/arrival/nativeLaunch';
 import ArrivalInteractionShield from '../features/arrival/ArrivalInteractionShield';
@@ -110,8 +111,9 @@ function DeviceHealthRoute(props: NativeStackScreenProps<RootStackParamList, 'De
 }
 
 /** Keep verification actions local to this account and discard results after the gate closes. */
-function MembershipVerificationGate({ status, onRetry, returning, canSignOut, busy, statusMessage, statusDescription, onCoveredChange, onShowControls, onOpenSecurity }: {
-  status: 'preparing' | 'checking' | 'rendering' | 'ready' | 'inactive' | 'unavailable';
+function MembershipVerificationGate({ status, entrance, onRetry, returning, canSignOut, busy, statusMessage, statusDescription, onCoveredChange, onShowControls, onOpenSecurity }: {
+  status: ArrivalStatus;
+  entrance?: EntrancePresentation;
   onRetry?: () => void;
   returning: boolean;
   canSignOut: boolean;
@@ -155,6 +157,7 @@ function MembershipVerificationGate({ status, onRetry, returning, canSignOut, bu
 
   return <CinematicArrival
     status={status}
+    entrance={entrance}
     returning={returning}
     onCoveredChange={onCoveredChange}
     onPosterReady={hideNativeLaunch}
@@ -552,9 +555,17 @@ export default function AppNavigator() {
     && (!arrival.scene || arrival.scene.status === 'loading');
   const arrivalStatus = accountSecurity.isOpen ? 'inactive' : !authReady
     ? startupError && !startupRetrying ? 'unavailable' : 'preparing'
-    : checkingMembership ? verification === 'failed' ? 'unavailable' : 'checking'
+    : checkingMembership ? verification === 'failed' || verification === 'blocked' ? 'unavailable' : 'checking'
     : awaitingScene ? 'rendering'
     : homeReady && homeRouteVisible && arrival.scene?.status === 'ready' ? 'ready' : 'inactive';
+  const entrance = useEntranceJourney({
+    status: arrivalStatus,
+    userId: session?.user.id ?? null,
+    scope: navigationScope,
+    entryVisible: authReady && !accountSecurity.isOpen && (authExperience === 'sign-in'
+      || Boolean(session && (passwordRecovery || (needsHomeAccess && !checkingMembership)))),
+    verifiedHome: homeReady && homeRouteVisible && membershipReady && authExperience === 'authenticated',
+  });
   // Privacy never waits for an animation callback; fades only affect presentation.
   // Only the isolated account route bypasses this shield; its branch contains no home screens.
   const shieldNavigation = !accountSecurity.isOpen && (checkingMembership || arrivalCovered);
@@ -667,6 +678,7 @@ export default function AppNavigator() {
       </ArrivalContext.Provider>
         <MembershipVerificationGate
           status={arrivalStatus}
+          entrance={entrance}
           onCoveredChange={setArrivalCovered}
           onShowControls={homeReady && awaitingScene && arrival.scene ? arrival.showControls : undefined}
           statusMessage={!authReady && startupError && !startupRetrying ? startupError : undefined}

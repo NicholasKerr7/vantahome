@@ -3,7 +3,7 @@ import { AppState, StyleSheet, Text } from 'react-native';
 import Pressable from '../components/Pressable';
 import { AuthAction, AuthEntryFrame, AuthField, AuthMessage } from '../features/auth-entry/AuthEntryFrame';
 import { supabase } from '../services/supabaseClient';
-import { theme } from '../theme/theme';
+import { entranceColors as colors } from '../features/entry-design/entranceColors';
 import { completeInvitationPasswordSetup, waitForAuthExchange } from '../services/authFlow';
 import { signOutAccount } from '../features/account/accountSession';
 import { useHomeStore } from '../store/useHomeStore';
@@ -137,7 +137,8 @@ export default function PasswordRecoveryScreen({ onComplete, purpose = 'recovery
     } finally { operation.current = false; if (mounted.current) setSaving(false); }
   }
 
-  return <AuthEntryFrame title={purpose === 'invitation' ? 'Make yourself at home.' : 'Set a new password'} subtitle={purpose === 'invitation' ? 'Your email is verified. Choose a password, then review the home you were invited to join.' : 'Choose at least eight characters. Your home stays protected while you reset your password.'}>
+  return <AuthEntryFrame busy={saving} eyebrow={purpose === 'invitation' ? 'Invitation' : 'Account recovery'}
+    title={purpose === 'invitation' ? 'Make yourself at home.' : 'Set a new password'} subtitle={purpose === 'invitation' ? 'Email verified. Choose a password with at least eight characters, then review your invitation.' : 'Choose a password with at least eight characters.'}>
     {!savedPassword && <><AuthField label="New password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" editable={!saving} />
     <AuthField label="Confirm new password" value={confirm} onChangeText={setConfirm} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="new-password" editable={!saving} /></>}
     {error && <AuthMessage message={error} error />}
@@ -149,5 +150,5 @@ export default function PasswordRecoveryScreen({ onComplete, purpose = 'recovery
 
 const styles = StyleSheet.create({
   return: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  returnText: { color: theme.colors.accentText, fontSize: 12 },
+  returnText: { color: colors.violet, fontSize: 14 },
 });

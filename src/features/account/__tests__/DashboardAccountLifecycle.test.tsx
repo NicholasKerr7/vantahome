@@ -42,6 +42,8 @@ jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'), useIsFocused: () => true,
   useNavigation: () => ({ navigate: mockNavigate, dispatch: jest.fn() }),
 }));
+// The account lifecycle never starts dictation. Keep the native microphone out of this navigation test.
+jest.mock('@react-native-voice/voice', () => ({ stop: jest.fn(), destroy: jest.fn(), removeAllListeners: jest.fn() }));
 jest.mock('../../../services/supabaseClient', () => ({ supabase: null }));
 jest.mock('../../../config/runtimeMode', () => ({ runtimePolicy: { allowUnauthenticatedDemo: true } }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: require('react-native').View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));

@@ -7,6 +7,8 @@ import Pressable from '../../components/Pressable';
 import { useDecorativeMotionState } from '../../components/useDecorativeMotion';
 import { theme } from '../../theme/theme';
 import ArrivalFilm from './ArrivalFilm';
+import { EntranceHandoff } from './EntranceHandoff';
+import type { EntrancePresentation } from './useEntranceJourney';
 import { ARRIVAL_BACKGROUND, arrivalStyles as styles } from './arrivalStyles';
 
 const POSTER = require('../../../assets/brand/motion/vantahome-arrival-poster.png');
@@ -18,6 +20,7 @@ const POSTER_FALLBACK_MS = 1_500;
 export type ArrivalStatus = 'preparing' | 'checking' | 'rendering' | 'ready' | 'inactive' | 'unavailable';
 export type CinematicArrivalProps = {
   status: ArrivalStatus;
+  entrance?: EntrancePresentation;
   returning?: boolean;
   onRetry?: () => void;
   onSignOut?: () => void;
@@ -61,7 +64,7 @@ function ArrivalStageBlend() {
 
 /** Carry launch, verification, and rendering through one interruptible cinematic surface. */
 export default function CinematicArrival({
-  status, returning = false, onRetry, onSignOut, signingOut = false, retrying = false,
+  status, entrance, returning = false, onRetry, onSignOut, signingOut = false, retrying = false,
   signOutError, statusMessage, statusDescription, onShowControls, onOpenSecurity, onCoveredChange, onPosterReady,
 }: CinematicArrivalProps) {
   const blocking = status !== 'ready' && status !== 'inactive';
@@ -71,8 +74,10 @@ export default function CinematicArrival({
   const [stillArrival, setStillArrival] = useState(returning);
   const [filmStarted, setFilmStarted] = useState(false);
   const previouslyBlocking = useRef(blocking);
-  const staticArrival = returning || stillArrival;
+  const staticArrival = entrance ? entrance === 'still' : returning || stillArrival;
   const visible = status !== 'inactive' && (blocking || retained);
+  // Once the verified renderer is ready the entrance dissolve becomes decorative only.
+  const covered = visible && !(entrance && status === 'ready');
   const motion = useDecorativeMotionState(visible && status !== 'unavailable' && !signingOut);
   const motionAllowed = motion.allowed;
   // Initial launch matches the stationary shell. A known still presentation
@@ -90,13 +95,14 @@ export default function CinematicArrival({
   const wide = width >= 900 && width > height;
   const fitArtworkByHeight = width / height > 4 / 3;
   const glowId = `arrival-reveal-${useId().replace(/:/g, '')}`;
-  const fadingStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  // Subscribe explicitly so a remounted web overlay also leaves its previous zero opacity.
+  const fadingStyle = useAnimatedStyle(() => ({ opacity: opacity.value }), [opacity]);
   // The same readiness progress produces a soft violet release; no timer,
   // source replacement, or additional wait is introduced by the decoration.
   const glowStyle = useAnimatedStyle(() => ({
     opacity: Math.sin((1 - opacity.value) * Math.PI) * 0.34,
     transform: [{ scale: 1 + (1 - opacity.value) * 0.035 }],
-  }));
+  }), [opacity]);
 
   // Keep the return policy for this entire arrival, even when verification
   // clears the host's returning flag before the final ready render.
@@ -105,9 +111,9 @@ export default function CinematicArrival({
     previouslyBlocking.current = blocking;
   }, [blocking, returning]);
   useEffect(() => {
-    if (!visible) setFilmStarted(false);
+    if (!visible || entrance) setFilmStarted(false);
     else if (motionAllowed && !staticArrival) setFilmStarted(true);
-  }, [motionAllowed, staticArrival, visible]);
+  }, [entrance, motionAllowed, staticArrival, visible]);
 
   /** A completed or superseded reveal can never dismiss a newly required access check. */
   const finishReveal = useCallback((revision: number) => {
@@ -134,8 +140,8 @@ export default function CinematicArrival({
   useLayoutEffect(() => {
     coveredCallback.current = onCoveredChange;
     posterCallback.current = onPosterReady;
-    onCoveredChange?.(visible);
-  }, [onCoveredChange, onPosterReady, visible]);
+    onCoveredChange?.(covered);
+  }, [onCoveredChange, onPosterReady, covered]);
   useEffect(() => () => { coveredCallback.current?.(false); }, []);
 
   /** Hide the native splash once local artwork settles; media is never a startup dependency. */
@@ -145,10 +151,10 @@ export default function CinematicArrival({
     posterCallback.current?.();
   }, []);
   useEffect(() => {
-    if (!visible) { acknowledgePoster(); return; }
+    if (!visible || entrance) { acknowledgePoster(); return; }
     const timeout = setTimeout(acknowledgePoster, POSTER_FALLBACK_MS);
     return () => clearTimeout(timeout);
-  }, [acknowledgePoster, visible]);
+  }, [acknowledgePoster, entrance, visible]);
 
   useEffect(() => {
     setSlow(false);
@@ -162,25 +168,34 @@ export default function CinematicArrival({
   const canShowControls = status === 'rendering' && slow && Boolean(onShowControls);
   const disabled = signingOut || retrying;
   const copy = COPY[status];
+  const entranceWide = Boolean(entrance && wide);
 
   return <Animated.View
     testID="cinematic-arrival"
-    style={[styles.root, fadingStyle, blocking && styles.opaque]}
-    accessibilityViewIsModal
-    importantForAccessibility="yes"
+    style={[styles.root, entrance && styles.entranceRoot, fadingStyle, blocking && styles.opaque]}
+    pointerEvents={covered ? 'auto' : 'none'}
+    accessibilityViewIsModal={covered}
+    accessibilityElementsHidden={!covered}
+    importantForAccessibility={covered ? 'yes' : 'no-hide-descendants'}
   >
-    <View style={[styles.media, detailed && styles.mediaDimmed]} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    {entrance ? <EntranceHandoff
+      presentation={entrance}
+      signingOut={signingOut}
+      wide={entranceWide}
+      message={status === 'rendering' ? 'Preparing your 3D view…' : statusMessage ?? copy.title}
+      detailed={detailed}
+    /> : <View style={[styles.media, detailed && styles.mediaDimmed]} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Image testID="arrival-poster" source={poster} style={styles.media} resizeMode="contain" accessible={false} onLoad={acknowledgePoster} onError={acknowledgePoster} />
       {!staticArrival && (motionAllowed || filmStarted) && <ArrivalFilm motionAllowed={motionAllowed} />}
       <ArrivalStageBlend />
-    </View>
-    {status === 'ready' && motionAllowed && !staticArrival && <Animated.View testID="arrival-reveal-glow" style={[styles.media, glowStyle]} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    </View>}
+    {!entrance && status === 'ready' && motionAllowed && !staticArrival && <Animated.View testID="arrival-reveal-glow" style={[styles.media, glowStyle]} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width="100%" height="100%" viewBox="0 0 1024 768" preserveAspectRatio="xMidYMid meet">
         <Defs><RadialGradient id={glowId}><Stop offset="0" stopColor={theme.colors.accent} stopOpacity="0.6" /><Stop offset="0.48" stopColor={theme.colors.accent2} stopOpacity="0.2" /><Stop offset="1" stopColor={theme.colors.accent2} stopOpacity="0" /></RadialGradient></Defs>
         <Ellipse cx="512" cy="361" rx="330" ry="270" fill={`url(#${glowId})`} />
       </Svg>
     </Animated.View>}
-    {!detailed ? <>
+    {!detailed && !entrance && <>
       <View style={styles.brandStage} pointerEvents="none">
         <View testID="arrival-artwork-frame" style={fitArtworkByHeight ? styles.artworkFrameByHeight : styles.artworkFrameByWidth}>
           <View style={styles.wordmarkDock}>
@@ -189,8 +204,9 @@ export default function CinematicArrival({
         </View>
       </View>
       <Text testID="arrival-accessible-status" style={styles.screenReaderStatus} accessibilityLiveRegion="polite">{statusMessage ?? copy.title}</Text>
-    </> : <SafeAreaView style={styles.safeArea}>
-      <ScrollView style={styles.fill} contentContainerStyle={[styles.content, compact && styles.contentCompact, wide && styles.contentWide]} showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never" decelerationRate="normal">
+    </>}
+    {detailed && <SafeAreaView style={[styles.safeArea, entranceWide && styles.entranceRecoveryWide]}>
+      <ScrollView style={styles.fill} contentContainerStyle={[styles.content, compact && styles.contentCompact, wide && styles.contentWide, entranceWide && styles.entranceRecoveryContent]} showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never" decelerationRate="normal">
         <View style={[styles.footer, wide && styles.footerWide]}>
           <View style={[styles.recovery, compact && styles.recoveryCompact]}>
             <View accessibilityLiveRegion="polite">
@@ -208,7 +224,7 @@ export default function CinematicArrival({
               {onSignOut && <Pressable onPress={onSignOut} disabled={disabled} style={[styles.button, styles.buttonSecondary, largeText && styles.buttonLargeText, disabled && styles.disabled]}>
                 <Text style={styles.buttonText}>{signingOut ? 'Signing out…' : 'Sign out'}</Text>
               </Pressable>}
-              {onOpenSecurity && <Pressable onPress={onOpenSecurity} disabled={disabled} style={[styles.button, styles.buttonSecondary, largeText && styles.buttonLargeText, disabled && styles.disabled]}>
+              {onOpenSecurity && <Pressable onPress={onOpenSecurity} disabled={disabled} style={[styles.button, styles.buttonSecondary, styles.buttonSecurity, largeText && styles.buttonLargeText, disabled && styles.disabled]}>
                 <Text style={styles.buttonText}>Security & sessions</Text>
               </Pressable>}
             </View>}

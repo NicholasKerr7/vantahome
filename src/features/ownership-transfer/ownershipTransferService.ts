@@ -1,3 +1,4 @@
+import { TransferVerificationRequired, type TransferVerification } from './transferVerification';
 import { supabase } from '../../services/supabaseClient';
 import { applyMembershipSnapshot, syncMembershipFromSupabase } from '../../services/membership';
 import { withMembershipMutation } from '../../services/membershipRevision';
@@ -42,7 +43,7 @@ function requireScope(scope: TransferScope, current: () => boolean): void {
 }
 
 /** Pin the RPC to the reviewed account's JWT; a concurrent login cannot substitute credentials. */
-async function sessionToken(scope: TransferScope, current: () => boolean): Promise<string> {
+export async function sessionToken(scope: TransferScope, current: () => boolean): Promise<string> {
   requireScope(scope, current);
   const { data, error } = await supabase!.auth.getSession();
   requireScope(scope, current);
@@ -53,11 +54,11 @@ async function sessionToken(scope: TransferScope, current: () => boolean): Promi
 /** Keep database and connection diagnostics private while giving an actionable recovery step. */
 function handleRpcError(error: { message: string; code?: string } | null): void {
   if (!error) return;
-  if (error.code === '42501' && /recent password sign-in required/i.test(error.message)) {
-    throw new Error('Sign out and sign back in with your password. Return here within five minutes and review the transfer again.');
+  if (error.code === '42501' && error.message === 'Recent password sign-in required') {
+    throw new TransferVerificationRequired(false);
   }
-  if (error.code === '42501' && /second factor|multi.factor|aal2/i.test(error.message)) {
-    throw new Error('Complete two-factor verification for your account, then return here to review the transfer.');
+  if (error.code === '42501' && error.message === 'Verified second factor required') {
+    throw new TransferVerificationRequired(true);
   }
   if (error.code === '42501') throw new Error('Your current session or household role does not permit this action. Refresh your access.');
   throw new Error('The server could not confirm the current offer. Refresh before trying again.');
@@ -134,15 +135,19 @@ export async function refreshTransferMembership(scope: TransferScope): Promise<v
 }
 
 /** Submit exactly the reviewed intent; ambiguous acceptance also reconciles roles before controls resume. */
-export async function changeTransfer(scope: TransferScope, command: TransferCommand, current: () => boolean): Promise<void> {
+export async function changeTransfer(scope: TransferScope, command: TransferCommand, current: () => boolean,
+  verification?: TransferVerification): Promise<void> {
   const offering = command.action === 'offer';
   if ((offering || command.action === 'cancel') !== (scope.role === 'Owner')) throw new Error(SCOPE_CHANGED);
   if (offering ? !UUID.test(command.candidateId) || !UUID.test(command.requestId) || command.candidateId === scope.user
     : !UUID.test(command.offerId)) throw new Error(BAD_RESPONSE);
-  const token = await sessionToken(scope, current);
+  const primary = await sessionToken(scope, current);
   try {
     const result = await withMembershipMutation(async () => {
       requireScope(scope, current);
+      const token = verification
+        ? verification.consume(scope, command.action, offering ? command.candidateId : command.offerId, current)
+        : primary;
       const rpc = offering
         ? supabase!.rpc('offer_home_ownership', { target_home_id: scope.home, target_user_id: command.candidateId, request_id: command.requestId })
         : supabase!.rpc('respond_home_ownership', { target_home_id: scope.home, target_offer_id: command.offerId, requested_action: command.action });

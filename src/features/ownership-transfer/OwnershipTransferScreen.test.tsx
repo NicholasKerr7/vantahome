@@ -6,7 +6,7 @@ import { useControllerFocused } from '../three-d-home/useControllerFocused';
 
 jest.mock('./useOwnershipTransfer', () => ({ useOwnershipTransfer: jest.fn() }));
 jest.mock('../three-d-home/useControllerFocused', () => ({ useControllerFocused: jest.fn() }));
-jest.mock('../../components/CinematicSurface', () => require('react-native').View);
+jest.mock('../entry-design/EntranceStage', () => ({ EntranceStage: require('react-native').View }));
 jest.mock('@expo/vector-icons/Ionicons', () => require('react-native').View);
 jest.mock('../../components/ScrollableCardPages', () => (
   { page, renderPage }: { page: number; renderPage: (value: number) => React.ReactNode }
@@ -29,6 +29,7 @@ const model: Model = {
   busy: false,
   error: null,
   notice: null,
+  challenge: undefined, verified: undefined, completedHome: null, verify: jest.fn(),
   send, respond, refresh,
 };
 const offer: NonNullable<Model['offer']> = {
@@ -82,6 +83,7 @@ test('the recipient reviews the home and both roles before accepting', () => {
   fireEvent.press(result.getByLabelText('Review ownership'));
   expect(result.getByText('Test house')).toBeTruthy();
   expect(result.getByText('You · Owner')).toBeTruthy();
+  expect(result.getByText(offer.toName)).toBeTruthy();
   expect(result.getByText('The current Owner · Admin')).toBeTruthy();
   expect(respond).not.toHaveBeenCalled();
   fireEvent.press(result.getByLabelText('Accept ownership'));
@@ -140,4 +142,42 @@ test('a mismatched offer or missing identity cannot display recipient details or
   expect(screen.queryByText('Private status')).toBeNull();
   expect(screen.queryByLabelText('Refresh status')).toBeNull();
   expect(screen.queryByLabelText('Review ownership')).toBeNull();
+});
+
+test('the password and authenticator never submit a transfer or reveal the old selection', () => {
+  const screen = openScreen({ challenge: { kind: 'password' } });
+  expect(screen.queryByText('first@example.com')).toBeNull();
+  const password = screen.getByLabelText('Current password');
+  expect(password.props.secureTextEntry).toBe(true);
+  fireEvent.changeText(password, 'existing password');
+  fireEvent.press(screen.getByLabelText('Verify password'));
+  expect(model.verify).toHaveBeenCalledWith('existing password', undefined);
+  expect(screen.getByLabelText('Current password').props.value).toBe('');
+  jest.mocked(useOwnershipTransfer).mockReturnValue({ ...model, challenge: {
+    kind: 'code', factors: [{ id: 'active', label: 'Authenticator' }],
+  } });
+  screen.rerender(<OwnershipTransferScreen {...screenProps} />);
+  fireEvent.changeText(screen.getByLabelText('Authenticator code'), '123 456');
+  fireEvent.press(screen.getByLabelText('Verify code'));
+  expect(model.verify).toHaveBeenCalledWith('123456', 'active');
+  expect(send).not.toHaveBeenCalled();
+  expect(respond).not.toHaveBeenCalled();
+});
+
+test('an identity check returns to the exact recipient for fresh manual confirmation', () => {
+  const screen = openScreen({ verified: { action: 'offer', target: 'second' } });
+  expect(screen.getByText('second@example.com · Owner')).toBeTruthy();
+  expect(screen.getByLabelText('Send ownership offer')).toBeTruthy();
+  expect(send).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByLabelText('Choose another person'));
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+test('only the confirmed new owner sees the final receipt instead of another transfer action', () => {
+  const screen = openScreen({ completedHome: 'Test house', notice: 'Transfer accepted.' });
+  expect(screen.getByText('TRANSFER CONFIRMED')).toBeTruthy();
+  expect(screen.getByText('Test house')).toBeTruthy();
+  expect(screen.queryByLabelText('Review offer')).toBeNull();
+  fireEvent.press(screen.getByLabelText('Return to household'));
+  expect(screenProps.navigation.goBack).toHaveBeenCalled();
 });
