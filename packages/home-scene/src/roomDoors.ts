@@ -14,6 +14,9 @@ export interface RoomDoor {
   height: number;
   hinge: -1 | 1;
   swing: -1 | 1;
+  /** Measured stop for a nearby wall, projecting handle or window trim. */
+  stopDegrees?: number;
+  /** Original baked leaf coordinates, retained for GLB validation even when A101 corrects the opening. */
   sourceName: string;
   sourceBounds: [[number, number, number], [number, number, number]];
 }
@@ -36,6 +39,6 @@ export function roomDoorAngle(door: RoomDoor, percent: number, hinge = door.hing
   const fraction = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) / 100 : 0;
   if (fraction === 0) return 0;
   // Folding leaves stop just short of parallel to avoid coplanar surfaces at full opening.
-  const sweep = door.layout === 'bifold' ? Math.PI * 0.48 : Math.PI / 2;
+  const sweep = door.layout === 'bifold' ? Math.PI * 0.48 : (door.stopDegrees ?? 90) * Math.PI / 180;
   return -hinge * door.swing * sweep * fraction;
 }

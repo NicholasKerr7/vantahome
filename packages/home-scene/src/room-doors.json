@@ -38,15 +38,15 @@
     "security": "interior",
     "layout": "hinged",
     "position": [
-      10.02,
+      8.69,
       0.02,
-      -11.568
+      -12.174
     ],
-    "yaw": 0,
+    "yaw": 1.5707963267948966,
     "width": 0.733,
     "height": 1.992,
     "hinge": -1,
-    "swing": 1,
+    "swing": -1,
     "sourceName": "NE bed south restored_D07 retained entry parked leaf",
     "sourceBounds": [
       [
@@ -162,11 +162,11 @@
     "security": "interior",
     "layout": "hinged",
     "position": [
-      3.32,
+      3.956,
       0.02,
-      -11.568
+      -12.174
     ],
-    "yaw": 0,
+    "yaw": 1.5707963267948966,
     "width": 0.733,
     "height": 1.992,
     "hinge": -1,
@@ -200,8 +200,8 @@
     "yaw": 1.5707963267948966,
     "width": 0.733,
     "height": 1.992,
-    "hinge": -1,
-    "swing": 1,
+    "hinge": 1,
+    "swing": -1,
     "sourceName": "NW ensuite division teak door",
     "sourceBounds": [
       [
@@ -293,7 +293,7 @@
     "yaw": 0,
     "width": 0.733,
     "height": 1.992,
-    "hinge": -1,
+    "hinge": 1,
     "swing": 1,
     "sourceName": "Dining south teak door",
     "sourceBounds": [
@@ -386,7 +386,7 @@
     "yaw": 1.5707963267948966,
     "width": 0.682,
     "height": 1.992,
-    "hinge": -1,
+    "hinge": 1,
     "swing": -1,
     "sourceName": "SW east teak door",
     "sourceBounds": [
@@ -418,7 +418,7 @@
     "width": 0.733,
     "height": 1.992,
     "hinge": -1,
-    "swing": 1,
+    "swing": -1,
     "sourceName": "SW east teak door.001",
     "sourceBounds": [
       [
@@ -448,7 +448,7 @@
     "yaw": 1.5707963267948966,
     "width": 0.733,
     "height": 1.992,
-    "hinge": -1,
+    "hinge": 1,
     "swing": 1,
     "sourceName": "SW east teak door.002",
     "sourceBounds": [
@@ -479,7 +479,7 @@
     "yaw": 0,
     "width": 0.72,
     "height": 1.992,
-    "hinge": 1,
+    "hinge": -1,
     "swing": 1,
     "sourceName": "South closets top teak door",
     "sourceBounds": [
@@ -510,7 +510,7 @@
     "yaw": 1.5707963267948966,
     "width": 0.771,
     "height": 1.992,
-    "hinge": -1,
+    "hinge": 1,
     "swing": 1,
     "sourceName": "master_west teak door",
     "sourceBounds": [
@@ -665,7 +665,7 @@
     "yaw": 1.5707963267948966,
     "width": 0.771,
     "height": 1.992,
-    "hinge": -1,
+    "hinge": 1,
     "swing": 1,
     "sourceName": "southwest_bedroom_east teak door",
     "sourceBounds": [
@@ -697,7 +697,7 @@
     "width": 0.631,
     "height": 1.992,
     "hinge": -1,
-    "swing": 1,
+    "swing": -1,
     "sourceName": "southwest_bedroom_east teak door.001",
     "sourceBounds": [
       [
@@ -710,7 +710,8 @@
         4.9584,
         -2.0245
       ]
-    ]
+    ],
+    "stopDegrees": 85
   },
   {
     "id": "bath-6-door",
@@ -727,7 +728,7 @@
     "yaw": 1.5707963267948966,
     "width": 0.771,
     "height": 1.992,
-    "hinge": -1,
+    "hinge": 1,
     "swing": -1,
     "sourceName": "southwest_bedroom_east teak door.002",
     "sourceBounds": [
@@ -741,7 +742,8 @@
         4.9584,
         -1.0285
       ]
-    ]
+    ],
+    "stopDegrees": 85
   },
   {
     "id": "upper-storage-door",
@@ -758,8 +760,8 @@
     "yaw": 0,
     "width": 0.682,
     "height": 1.992,
-    "hinge": -1,
-    "swing": -1,
+    "hinge": 1,
+    "swing": 1,
     "sourceName": "southwest_closet_north teak door",
     "sourceBounds": [
       [
@@ -834,6 +836,7 @@
         4.9584,
         -7.041
       ]
-    ]
+    ],
+    "stopDegrees": 75
   }
 ]

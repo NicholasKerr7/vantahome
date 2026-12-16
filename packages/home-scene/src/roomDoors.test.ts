@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { Box3, Group, Mesh, Vector3 } from 'three';
 import { AUTHORED_DEVICES, getDevice, getRoom } from './data';
-import { getRoomDoor, isInteriorRoomDoor, ROOM_DOORS, roomDoorAngle } from './roomDoors';
+import { getRoomDoor, isInteriorRoomDoor, ROOM_DOORS, roomDoorAngle, type RoomDoor } from './roomDoors';
 import { FULL_SCENE_ACCESS, type SceneAccess } from './sceneAccess';
 import { createRoomDoorParts, DOOR_SURFACES, roomDoorPartMatrix } from './scene/roomDoorGeometry';
 import { hideBakedRoomDoors, visibleRoomDoors } from './scene/roomDoorPresentation';
@@ -35,10 +35,18 @@ describe('architectural room doors', () => {
     expect(openingControllerLabels('door', 'family-terrace-door')).toEqual({ title: 'ENTRY', mechanism: 'Paired hinged doors' });
   });
 
-  it('keeps closed panels inside the exact source openings and adds upper elevation only in complete-house views', () => {
+  it('keeps closed panels inside the planned openings and adds elevation only in complete-house views', () => {
+    // Only D02 and D07 moved from the original baked openings to face the two ends of the hall.
+    const corrected: Record<string, RoomDoor['sourceBounds']> = {
+      'bedroom-1-door': [[3.931, 0.02, -12.5405], [3.981, 2.012, -11.8075]],
+      'bedroom-2-door': [[8.665, 0.02, -12.5405], [8.715, 2.012, -11.8075]],
+    };
     for (const part of createRoomDoorParts(ROOM_DOORS).filter((part) => part.surface === 'edge')) {
       const box = new Box3(new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5)).applyMatrix4(roomDoorPartMatrix(part, 0, true));
-      const [low, high] = part.door.sourceBounds;
+      const [low, high] = corrected[part.door.id] ?? part.door.sourceBounds;
+      const device = getDevice(part.door.id)!;
+      expect(device.position).toEqual(part.door.position);
+      expect(device.rotation[1]).toBeCloseTo(part.door.yaw);
       for (let axis = 0; axis < 3; axis++) {
         expect(box.min.getComponent(axis)).toBeGreaterThanOrEqual(low[axis] - 0.0001);
         expect(box.max.getComponent(axis)).toBeLessThanOrEqual(high[axis] + 0.0001);
@@ -59,6 +67,25 @@ describe('architectural room doors', () => {
       if (door.layout !== 'hinged') expect(roomDoorAngle(door, 100, -1)).toBe(-roomDoorAngle(door, 100, 1));
     }
     expect(Object.keys(DOOR_SURFACES)).toHaveLength(4);
+  });
+
+  it('leaves room to pass D15 and keeps the north hall clear with both suite doors open', () => {
+    const parts = createRoomDoorParts(ROOM_DOORS).filter(part => part.surface === 'edge');
+    // D02 and D07 park inside their suites. D15 parks west of the approach to D14.
+    for (const [id, limit, direction] of [
+      ['bedroom-1-door', 3.956, -1], ['bedroom-2-door', 8.69, 1], ['hall-storage-door', 9.35, -1],
+    ] as const) {
+      const leaf = parts.find(part => part.door.id === id)!;
+      const centre = new Vector3().setFromMatrixPosition(roomDoorPartMatrix(leaf, 100, true));
+      expect((centre.x - limit) * direction, id).toBeGreaterThan(0);
+    }
+  });
+
+  it('maps fully open to each measured stop without changing the stored percentage', () => {
+    for (const [id, degrees] of [['bath-6-door', 85], ['bedroom-5-closet-door', 85], ['gym-terrace-door', 75]] as const) {
+      const door = getRoomDoor(id)!;
+      expect(Math.abs(roomDoorAngle(door, 100))).toBeCloseTo(degrees * Math.PI / 180, 8);
+    }
   });
 
   it('cuts floor-plan leaves at the wall height without changing their hinges or footprints', () => {

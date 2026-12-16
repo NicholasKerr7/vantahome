@@ -51,6 +51,17 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Both corridors and upstairs landing after Preview 130
+
+- A101 and A102 review corrected the two north suite entrances, closet returns,
+  independent hall linen storage and door swings. The northeast bedroom floor
+  now reaches its south wall. Keep D05 as a fixed panel. See
+  [room door geometry](ROOM_DOOR_CONTROLS.md) for the rendered stops and
+  original asset coordinates. Keep the 780 mm cut and the 27 door identities.
+- Full and cutaway renders, room-only access, 21 sampled positions for each
+  door and four browser sizes checked. Captures in `work/all-storage.5RxSDM`.
+  The signed phone preview still needs this update.
+
 ## December 16 — Southeast corridor and wardrobe after Preview 130
 
 - Ground plan A101 separates dining storage (D09) from Bedroom 4's folding

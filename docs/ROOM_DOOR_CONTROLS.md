@@ -7,7 +7,7 @@ Delivered November 28, 2026. Simulation only; Three.js remains the main renderer
 The original front entry had a device control, while 27 other door openings were
 fixed architectural panels. Those measured openings now have independent devices:
 room and bathroom doors, paired terrace/balcony doors, folding closets and storage
-doors. The catalog contains 20 spaces and 119 authored devices, with the existing
+doors. The current catalog contains 20 spaces and 136 authored devices, with the existing
 allowance of 32 household-added fixtures. Open passages are not converted to doors.
 
 Existing opening controls provide Open, Close, partial position and More settings.
@@ -33,7 +33,22 @@ motor, lock, door contact or obstruction sensor is inferred from this simulation
   `upper--teak` batches. Asset tests prove their vertices belong to the 27 source
   openings; furniture, cabinetry and other wood geometry remain intact.
 
-The Northeast suite doorway was overlapped by the original hallway return.
+### December 16 corridor corrections
+
+A101 places D02 and D07 at opposite ends of the north hall. The coordinates and
+yaw in the door catalog and device manifest now match those two openings. Keep
+`sourceBounds` and `sourceName` aligned to the baked leaves for asset validation.
+`groundPartitions.ts` corrects copies of the wall runs before finishing the
+shared model or extracting a private perimeter. D05 is a fixed hall linen panel
+and has no smart device. The other 27 door identities and grants remain intact.
+
+A102 clearance checks use the rendered handles and trim. The upper guest
+bath and wardrobe stop at 85 degrees and the gym terrace pair at 75 degrees.
+These are simulation choices based on the model. Saved positions remain 0–100%.
+
+### Original asset preparation
+
+The original hallway return overlapped the exported Northeast suite doorway.
 `scripts/repair-room-doorway.mjs` moves precisely 60 end-cap/bevel vertices of that
 wall back to its x=9.5 m junction. The existing asset pipeline applies this
 idempotent repair before appending/revalidating the gas fixtures. A changed export

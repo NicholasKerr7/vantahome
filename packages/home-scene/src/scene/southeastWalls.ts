@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { InteriorBuilder } from './interiorBuilder';
+import { WALL_IVORY } from './interiorMaterials';
 import { PLAN_WALL_HEIGHT } from './planSection';
 
 /** Match an exported end face and its 5 mm bevel, allowing for float rounding in both house meshes. */
@@ -38,7 +39,7 @@ export function alignSoutheastWalls(geometry: BufferGeometry) {
 /** Close the two independent cupboards without crossing the dining or bedroom door openings. */
 export function addSoutheastPartitions(builder: InteriorBuilder) {
   const height = builder.cutaway ? PLAN_WALL_HEIGHT : 2.7964;
-  const plaster = builder.cutaway ? '#ffffff' : '#f6f1ea';
+  const plaster = builder.cutaway ? '#ffffff' : WALL_IVORY;
   // D09 opens to dining on the west. The D12 bifold opens into the bedroom on the east.
   builder.box('matte', plaster, [11.5, height / 2, -6.648], [0.152, height, 0.544]);
   // Lap the offsets behind both hall cupboard jambs, outside the door sweeps.

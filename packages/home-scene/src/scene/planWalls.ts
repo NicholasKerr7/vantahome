@@ -3,7 +3,7 @@ import { AUTHORED_DEVICES, getRoom, type DeviceDefinition, type FloorId } from '
 import { curtainTracks } from './bedroomCurtains';
 import { disposeHouseDetail } from './houseExterior';
 import { InteriorBuilder } from './interiorBuilder';
-import { addSoutheastPartitions, alignSoutheastWalls } from './southeastWalls';
+import { addGroundPartitions, alignGroundWalls } from './groundPartitions';
 import { planCorners } from './planCorners';
 import { roomPerimeter } from './planPerimeter';
 import { PLAN_BLIND_RAIL, PLAN_SASH_HEIGHT, PLAN_TRACK, PLAN_WALL_HEIGHT, sectionSill } from './planSection';
@@ -64,9 +64,12 @@ export function finishPlanWalls(model: Object3D, floor: FloorId, isolatedRoom: s
     const room = getRoom(isolatedRoom);
     const original = source.getObjectByName(floor + '--ivory');
     if (room.id === isolatedRoom && room.floor === floor && original instanceof Mesh) {
-      // Clip the corrected bedroom edge to the grant. Neither storage recess belongs in the private model.
-      const adjusted = room.id === 'bedroom-4' ? original.geometry.clone() : undefined;
-      if (adjusted) alignSoutheastWalls(adjusted);
+      // Take only the permitted room's outline from the corrected wall ends.
+      const adjusted = floor === 'ground' ? original.geometry.clone() : undefined;
+      if (adjusted) {
+        alignGroundWalls(adjusted);
+        addGroundPartitions(builder, isolatedRoom);
+      }
       for (const { x, z, width, depth } of roomPerimeter(adjusted ?? original.geometry, room)) {
         builder.box('matte', '#ffffff', [x, PLAN_WALL_HEIGHT / 2, z], [width, PLAN_WALL_HEIGHT, depth]);
       }
@@ -75,8 +78,8 @@ export function finishPlanWalls(model: Object3D, floor: FloorId, isolatedRoom: s
   } else if (wall instanceof Mesh && wall.visible && wall.material instanceof MeshStandardMaterial) {
     wall.geometry = wall.geometry.clone();
     if (floor === 'ground') {
-      alignSoutheastWalls(wall.geometry);
-      addSoutheastPartitions(builder);
+      alignGroundWalls(wall.geometry);
+      addGroundPartitions(builder);
     }
     for (const { x, z, width, depth } of planCorners(wall.geometry)) {
       builder.box('matte', '#ffffff', [x, PLAN_WALL_HEIGHT / 2, z], [width, PLAN_WALL_HEIGHT, depth]);

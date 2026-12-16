@@ -101,15 +101,24 @@ function arrivalConsole(b: InteriorBuilder) {
   });
 }
 
-/** Finish both passages around the living room, keeping the full stairwell overhead open. */
-function groundHalls(b: InteriorBuilder) {
+/** Continue the same paving and border through a suite's open door on a shared tour. */
+export function passageFloor(b: InteriorBuilder, end: 'north' | 'south') {
+  if (end === 'north') {
+    paving(b, 3.956, 8.69, -12.704, -11.644);
+    paving(b, 6.165, 7.715, -11.644, -11.492);
+    floorInlay(b, 6.323, -12.174, 4.208, 0.742);
+    return;
+  }
   paving(b, 7.711, 10.2, -7.072, -4.648);
   paving(b, 9.35, 10.2, -4.648, -4.496);
   paving(b, 7.611, 10.2, -4.496, -3.226);
-  paving(b, 3.956, 9.5, -12.704, -11.644);
-  paving(b, 6.165, 7.715, -11.644, -11.492);
   floorInlay(b, 8.847, -5.989, 1.846, 1.656);
-  floorInlay(b, 6.724, -12.174, 5.023, 0.742);
+}
+
+/** Finish both passages around the living room, keeping the full stairwell overhead open. */
+function groundHalls(b: InteriorBuilder) {
+  passageFloor(b, 'north');
+  passageFloor(b, 'south');
   arrivalConsole(b);
   if (b.cutaway) return;
   casing(b, 9.635, -3.226, Math.PI, 0.72);
@@ -119,11 +128,12 @@ function groundHalls(b: InteriorBuilder) {
     featureWall(b, 1.526, 2.795, '#ac967c');
     b.local(0, 0.055, 0, () => b.art([0, 1.43, 0], 1.027, 1.527, 0, 1));
   });
-  b.local(8.179, -12.704, 0, () => {
-    featureWall(b, 2.597, 2.795, '#bda68f');
+  // Keep the triptych between the linen door and the northeast suite jamb.
+  b.local(7.738, -12.704, 0, () => {
+    featureWall(b, 1.746, 2.795, '#bda68f');
     b.local(0, 0.055, 0, () => galleryArt(b, 'arcade'));
     for (const side of [-1, 1]) {
-      sconce(b, side * 0.983, 1.507);
+      sconce(b, side * 0.759, 1.507);
       b.box('metal', bronze, [side * 0.466, 2.287, 0.105], [0.022, 0.024, 0.12]);
     }
     b.box('metal', dark, [0, 2.287, 0.163], [1.221, 0.042, 0.056], 0.009);
@@ -135,7 +145,7 @@ function groundHalls(b: InteriorBuilder) {
   });
   ceilingSlot(b, 9.704, -5.849, 2.796, 1.99, Math.PI / 2);
   ceilingSlot(b, 8.895, -3.864, 2.796, 1.977);
-  ceilingSlot(b, 6.781, -12.168, 2.796, 4.776);
+  ceilingSlot(b, 6.323, -12.168, 2.796, 4.15);
 }
 
 /** A floating leather perch between the two doors keeps a metre clear in front of the wall. */

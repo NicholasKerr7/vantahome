@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { Mesh, MeshStandardMaterial, Raycaster, Texture, Vector3, type Object3D } from 'three';
+import { Box3, Mesh, MeshStandardMaterial, Raycaster, Texture, Triangle, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { expect } from 'vitest';
 import { getRoom, type FloorId } from '../data';
@@ -31,6 +31,47 @@ export function checkDoorSweeps(interior: Object3D, suite: readonly string[]) {
         expect(hits, part.door.id + ' at ' + percent + '%').toEqual([]);
       }
     }
+  }
+}
+
+/**
+ * Sweep each panel and projecting handle through the finished space. Collect nearby triangles
+ * once per mesh and test in the moving part's local coordinates to catch grazing corners.
+ */
+export function checkStorageDoors(surfaces: Object3D[], plan: boolean, ids: readonly string[]) {
+  const doors = ROOM_DOORS.filter(door => ids.includes(door.id));
+  expect(doors).toHaveLength(ids.length);
+  const parts = createRoomDoorParts(doors, plan).filter(part => part.surface === 'edge' || part.surface === 'metal');
+  // Leave 0.1% for float precision where finishes merely touch.
+  const unit = new Box3(new Vector3(-0.499, -0.499, -0.499), new Vector3(0.499, 0.499, 0.499));
+  const poses = parts.flatMap(part => Array.from({ length: 21 }, (_, step) => {
+    const pose = roomDoorPartMatrix(part, step * 5, !plan);
+    const bounds = unit.clone().applyMatrix4(pose);
+    return { bounds, inverse: pose.invert(), label: part.door.id + ' ' + part.surface + ' at ' + step * 5 + '%' };
+  }));
+  const world = new Triangle(), local = new Triangle(), bounds = new Box3();
+  const vertices = [world.a, world.b, world.c];
+  for (const surface of surfaces) {
+    surface.traverseVisible(mesh => {
+      if (!(mesh instanceof Mesh)) return;
+      const area = new Box3().setFromObject(mesh);
+      const nearby = poses.filter(pose => pose.bounds.intersectsBox(area));
+      if (!nearby.length) return;
+      const position = mesh.geometry.getAttribute('position'), index = mesh.geometry.getIndex();
+      for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+        for (let j = 0; j < 3; j++) {
+          vertices[j].fromBufferAttribute(position, index?.getX(i + j) ?? i + j).applyMatrix4(mesh.matrixWorld);
+        }
+        bounds.setFromPoints(vertices);
+        for (const pose of nearby) {
+          if (!pose.bounds.intersectsBox(bounds)) continue;
+          local.a.copy(world.a).applyMatrix4(pose.inverse);
+          local.b.copy(world.b).applyMatrix4(pose.inverse);
+          local.c.copy(world.c).applyMatrix4(pose.inverse);
+          if (unit.intersectsTriangle(local)) throw new Error(pose.label + ' intersects ' + mesh.name);
+        }
+      }
+    });
   }
 }
 

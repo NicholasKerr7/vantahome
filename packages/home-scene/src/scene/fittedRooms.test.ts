@@ -122,7 +122,7 @@ describe('Seaview fitted rooms', () => {
     model.updateMatrixWorld(true);
     const detail = model.getObjectByName(INTERIOR)!;
     const rooms = ['family', 'gym'];
-    expect(detail.children.map((room) => room.name)).toEqual(rooms);
+    expect(detail.children.map((room) => room.name)).toEqual(['upper-storage', ...rooms]);
     for (const room of detail.children) checkBudget(room, false);
     checkForLeftovers(model, 'upper', rooms, false);
     checkRetiredPart(model, cached, 'upper--sage');

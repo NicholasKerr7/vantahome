@@ -63,9 +63,9 @@ function sunset(b: InteriorBuilder) {
 
 /** Three linked arches fit the shallow north passage, leaving room to pass beneath the picture light. */
 function arcade(b: InteriorBuilder) {
-  frame(b, 1.757, 1.233, linen);
-  for (const [x, y, r, tint] of [[-0.41, 1.64, 0.364, clay], [0.031, 1.38, 0.337, green],
-    [0.482, 1.535, 0.266, '#b68e59']] as const) {
+  frame(b, 1.272, 1.233, linen);
+  for (const [x, y, r, tint] of [[-0.304, 1.64, 0.267, clay], [0.023, 1.38, 0.252, green],
+    [0.359, 1.535, 0.199, '#b68e59']] as const) {
     const arch = new Shape();
     arch.moveTo(x - r, 0.981);
     arch.lineTo(x - r, y);

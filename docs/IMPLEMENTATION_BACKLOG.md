@@ -5,12 +5,16 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Next iPhone preview — southeast corridor visual check
+## Next iPhone preview — corridors and fitted storage
 
-- In Ground → Southeast suite, inspect the corridor wall with the closet
-  closed and open. In Immersive, check that the bifold reveals the rail and
-  drawers. The dining cupboard should open separately from Kitchen & dining.
-  Browser and model checks passed. The signed phone build is pending.
+- In the ground plan, open both north suite doors and wardrobes. Check the
+  doors face across the hall and the fixed linen panel stays separate. In
+  Immersive, look through the northeast bifold and northwest walk-in.
+- Open the south hall cupboard with Southeast suite open. Check both bedroom
+  wardrobes, the separate dining cupboard and the upstairs guest and landing
+  cupboards. Confirm no tall cabinets protrude above the plan or into a passage.
+  Browser and model checks passed. A signed phone build and on-device check
+  are pending.
 
 ## Switch home — implemented in source after Preview 130
 

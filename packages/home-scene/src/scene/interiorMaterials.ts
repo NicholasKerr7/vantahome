@@ -2,6 +2,9 @@ import { DoubleSide, MeshStandardMaterial } from 'three';
 import { surfaceFunctions } from './cinematicMaterials';
 import type { Finish } from './interiorBuilder';
 
+// Average tint of the exported Ivory walls, used where a new partition meets the original plaster.
+export const WALL_IVORY = '#e4dfce';
+
 const finishSettings: Record<Finish, [roughness: number, metalness: number]> = {
   wood: [0.41, 0.02], stone: [0.34, 0.03], fabric: [0.89, 0], rug: [0.95, 0], floor: [0.53, 0.02],
   water: [0.155, 0.14], mirror: [0.27, 0.19],
