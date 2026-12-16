@@ -7,6 +7,8 @@ type Bounds = NonNullable<RoomDefinition['bounds']>;
 const thickness = 2 * halfWidth;
 // The upper rooms allow an extra 22 mm for plaster, and dining stops 28 mm shy of the front wall.
 const finishAllowance = 0.03;
+// Single-precision end faces can land a few microns inside a room after the bevel is subtracted.
+const endpointTolerance = 0.00001;
 
 /** Keep the two arms of the open kitchen separate so the neighbouring rooms stay excluded. */
 export function planFootprints(room: RoomDefinition): Bounds[] {
@@ -40,8 +42,8 @@ export function roomPerimeter(geometry: BufferGeometry, room: RoomDefinition) {
       const start = (horizontal ? cap.left : cap.back) - bevel;
       const end = (horizontal ? cap.right : cap.front) + bevel;
       if (end <= min || start >= max) continue;
-      const from = horizontal && start <= min ? min - thickness - allowance : Math.max(start, min - allowance);
-      const to = horizontal && end >= max ? max + thickness + allowance : Math.min(end, max + allowance);
+      const from = horizontal && start <= min + endpointTolerance ? min - thickness - allowance : Math.max(start, min - allowance);
+      const to = horizontal && end >= max - endpointTolerance ? max + thickness + allowance : Math.min(end, max + allowance);
       const middle = (from + to) / 2;
       runs.push(horizontal
         ? { x: middle, z: centre, width: to - from, depth: thickness }

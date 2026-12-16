@@ -25,10 +25,11 @@ describe('Architectural floor sections', () => {
     const original = walls(source, floor);
     const scene = source.clone(true);
     const wall = walls(scene, floor);
-    const corners = planCorners(wall.geometry);
-    expect(corners).toHaveLength(floor === 'ground' ? 14 : 10);
-    expect(new Set(corners.map(({ x, z }) => [x.toFixed(3), z.toFixed(3)].join(','))).size).toBe(corners.length);
     finishPlanWalls(scene, floor, '', source);
+    const corners = planCorners(wall.geometry);
+    // The corrected D14 doorway no longer has an exposed masonry corner inside the opening.
+    expect(corners).toHaveLength(floor === 'ground' ? 13 : 10);
+    expect(new Set(corners.map(({ x, z }) => [x.toFixed(3), z.toFixed(3)].join(','))).size).toBe(corners.length);
     expect(wall.material).not.toBe(original.material);
     expect(wall.material.vertexColors).toBe(true);
     expect(wall.geometry.getAttribute('color').count).toEqual(wall.geometry.getAttribute('position').count);

@@ -1,4 +1,5 @@
-import { BufferGeometry, Float32BufferAttribute, Shape, ShapeGeometry } from 'three';
+import { Shape, ShapeGeometry } from 'three';
+import { hangingGarment } from './hangingGarment';
 import type { Finish, InteriorBuilder } from './interiorBuilder';
 
 const centre = 6.215;
@@ -92,33 +93,6 @@ function doubleVanity(b: InteriorBuilder) {
   }
 }
 
-/** Shape the collar, shoulders and slightly flared hem around a hanger, with shallow folds down the cloth. */
-function garment(b: InteriorBuilder, x: number, colour: string, hem: number) {
-  const z = -15.65;
-  const positions: number[] = [], indices: number[] = [];
-  const rings = [[1.969, 0.031, 0.068], [1.916, 0.033, 0.081], [1.846, 0.048, 0.226],
-    [1.688, 0.044, 0.231], [hem + 0.12, 0.049, 0.207], [hem, 0.056, 0.218]];
-  const steps = 16;
-  for (const [row, [y, width, depth]] of rings.entries()) {
-    for (let i = 0; i < steps; i++) {
-      const angle = Math.PI * 2 * i / steps;
-      const fold = 0.009 * Math.sin(angle * 5) * row / rings.length;
-      positions.push(x + (width + fold) * Math.cos(angle), y + fold, z + depth * Math.sin(angle));
-      if (row === 0) continue;
-      const a = row * steps + i, next = row * steps + (i + 1) % steps;
-      indices.push(a - steps, next - steps, a, next - steps, next, a);
-    }
-  }
-  const cloth = new BufferGeometry();
-  cloth.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  cloth.setIndex(indices);
-  b.mesh('fabric', colour, cloth);
-  b.tube('metal', champagne, [
-    [x, 1.936, z], [x, 1.998, z], [x, 2.024, z + 0.022],
-    [x, 2.049, z], [x, 2.024, z - 0.022],
-  ], 0.004);
-}
-
 /** Neatly folded linen and paired leather valets in the two open towers. */
 function shelfContents(b: InteriorBuilder, x: number, y: number, towels: boolean) {
   if (towels) {
@@ -183,7 +157,7 @@ function wardrobe(b: InteriorBuilder) {
   }
   b.rod('metal', champagne, [5.725, 2.025, -15.65], [6.705, 2.025, -15.65], 0.014, 12);
   const clothes = [ivory, '#bdb29e', '#a66e4e', '#b8b798', evergreen, '#364946', '#29292b'];
-  clothes.forEach((colour, i) => garment(b, 5.819 + i * 0.132, colour, [0.793, 0.83, 0.996, 0.863][i % 4]));
+  clothes.forEach((colour, i) => hangingGarment(b, 5.819 + i * 0.132, -15.65, colour, [0.793, 0.83, 0.996, 0.863][i % 4]));
   b.box('wood', espresso, [centre, 2.366, -15.655], [2.06, 0.424, 0.583]);
   b.box('lamp', diffuser, [centre, 2.151, -15.399], [1.987, 0.008, 0.017]);
   for (let i = 0; i < 4; i++) {

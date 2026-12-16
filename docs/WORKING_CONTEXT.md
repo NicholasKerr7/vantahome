@@ -51,6 +51,18 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Southeast corridor and wardrobe after Preview 130
+
+- Ground plan A101 separates dining storage (D09) from Bedroom 4's folding
+  wardrobe (D12). The shared Three.js views now complete the corridor wall,
+  separate both recesses and clear the D14/D15 jambs. Keep the 780 mm cut,
+  original door anchors and isolated-room boundaries. The corrections act on
+  exported mesh copies. Recheck the measured ends if the GLBs change.
+- All 2,294 scene tests passed. Web and offline scenes rebuilt. Inspected
+  the four doors open in a browser, the suite and dining close-ups and the
+  isolated floor plan. Local captures are in `work/corridor.W09zzK`.
+  Preview 130 on the phone predates this correction.
+
 ## December 16 — Switch home and keep local scenes and routines
 
 - Source update after Preview 130. Account → Switch home appears for two or

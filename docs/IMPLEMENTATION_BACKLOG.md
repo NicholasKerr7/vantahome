@@ -5,6 +5,13 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Next iPhone preview — southeast corridor visual check
+
+- In Ground → Southeast suite, inspect the corridor wall with the closet
+  closed and open. In Immersive, check that the bifold reveals the rail and
+  drawers. The dining cupboard should open separately from Kitchen & dining.
+  Browser and model checks passed. The signed phone build is pending.
+
 ## Switch home — implemented in source after Preview 130
 
 - Include in the next signed staging build. Use one authorized test account

@@ -27,6 +27,7 @@ import { planHardwareBounds } from './planHardware';
 import { addPrimarySuite, finishSuiteCeiling } from './primarySuite';
 import { addPrimaryDressing } from './primaryDressing';
 import { addPrimarySpa } from './primarySpa';
+import { fitSoutheastStorage } from './southeastStorage';
 import { SHARED_SPACES } from './sharedSpaces';
 import { finishSuiteMirrors } from './suiteReflections';
 import { readDevice, UPPER_ELEVATION } from './types';
@@ -58,8 +59,13 @@ const zones = [
 type Zone = typeof zones[number];
 
 /** Filter complete triangles in the old furniture batches without touching adjacent rooms or the source. */
-function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: FloorId, cutaway: boolean) {
+function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: FloorId, cutaway: boolean, replaceWardrobe = false) {
   const footprint = active.map(({ id }) => interiorBounds[id]);
+  // The old cabinets sit outside the bedroom bounds on either side of the hall cupboard.
+  if (replaceWardrobe) {
+    footprint.push([11.74, 14.06, -6.91, -6.41]);
+    if (cutaway) footprint.push([8.76, 9.26, -2.95, -2.03]);
+  }
   const ceilingFootprint = active.filter(({ id }) => isGuestRoom(id) || isFittedRoom(id) || id === 'master' || id === 'spa')
     .map(({ id }) => interiorBounds[id]);
   const wallHardware = cutaway ? planHardwareBounds(new Set(active.map(({ room }) => room))) : [];
@@ -162,7 +168,9 @@ export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '
     return cutaway || interiorGroup(zone.id) === group || (group === 'laundry' && zone.id === 'kitchen');
   });
   if (!active.length || !model.getObjectByName(floor + '--furniture-linen')) return;
-  cutOriginalBatches(model, active, floor, cutaway);
+  const sharedGround = !isolatedRoom && floor === 'ground';
+  const showCabinets = sharedGround && active.some(({ id }) => id === 'bedroom-4' || id === 'dining');
+  cutOriginalBatches(model, active, floor, cutaway, showCabinets);
   // The return flight looks directly into the exercise room above the dining area.
   if (stairOpen && !cutaway && !isolatedRoom && floor === 'ground') {
     const outlook = zones.filter((zone) => zone.id === 'gym');
@@ -171,6 +179,7 @@ export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '
   }
   const detail = new Group();
   detail.name = INTERIOR;
+  if (sharedGround) detail.add(fitSoutheastStorage(model, cutaway, showCabinets));
   // The complete house uses world elevation. The two plan exports use floor-local coordinates.
   if (floor === 'upper' && !cutaway) detail.position.y = UPPER_ELEVATION;
   for (const zone of active) {
