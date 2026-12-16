@@ -27,6 +27,7 @@ describe("release scene command boundary", () => {
       authenticatedUserId: "owner-a", accountUserId: "owner-a", activeHomeId: "home-a", sessionEpoch: 10,
       membershipReady: true, activeMemberId: "owner-a", activeSceneId: null, lastSceneRun: null,
       household: [{ id: "owner-a", userId: "owner-a", name: "Owner", role: "Owner", status: "home" }],
+      rooms: [{ id: "room-a", name: "Living room" }],
       roomMembers: [], memberPermissionOverrides: [],
       devices: [
         { id: "light-a", name: "Light A", roomId: "room-a", kind: "light", isOn: false },
@@ -46,8 +47,11 @@ describe("release scene command boundary", () => {
   });
 
   test("rejects an already-forbidden scene before sending its allowed first action", async () => {
-    useHomeStore.setState({ scenes: [{ ...scene, actions: [scene.actions[0], { type: "toggle", deviceId: "foreign-device", on: true }] }] });
-    await expect(useHomeStore.getState().runScene(scene.id)).rejects.toMatchObject({ reason: "device_not_found" });
+    const actions: Scene["actions"] = [scene.actions[0], { type: "toggle", deviceId: "foreign-device", on: true }];
+    useHomeStore.setState({ scenes: [{ ...scene, actions }] });
+    // The editor catches missing dependencies first. The transport must still reject a direct call.
+    await expect(useHomeStore.getState().runScene(scene.id)).rejects.toThrow("This scene needs review");
+    await expect(executeSceneCommands(actions, captureSceneScope())).rejects.toMatchObject({ reason: "device_not_found" });
     expect(deviceClient.sendCommand).not.toHaveBeenCalled();
     expect(useHomeStore.getState().activeSceneId).toBeNull();
   });

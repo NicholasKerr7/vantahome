@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferAttribute, BufferGeometry, Group, InstancedMesh, MathUtils, Object3D, type ShaderMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Object3D, type ShaderMaterial } from 'three';
 import type { DeviceDefinition } from '../data';
 import type { DeviceState } from '../state';
 import { readDeviceSetting } from '../deviceCapabilities';

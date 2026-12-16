@@ -24,7 +24,6 @@ html, body, #root { width: 100%; height: 100%; overflow: hidden; overscroll-beha
 .dashboard-shell .viewport-top h1 { font-size: clamp(26px, 3cqw, 40px); font-weight: 500; letter-spacing: -1.5px; line-height: 1.15; margin: 5px 0 0; }
 .dashboard-shell .viewport-top p { display: none; }
 .dashboard-shell .viewport-top .eyebrow { font-size: 9px; letter-spacing: 2px; }
-.dashboard-shell .view-tag { margin: 0; font-size: 8px; padding: 7px; letter-spacing: .8px; background: rgb(var(--accent-rgb) / 40%); }
 .dashboard-shell .scene-container { inset: 70px 0 64px; }
 .dashboard-shell .viewport-bottom { position: absolute; inset: auto 14px 14px; height: auto; padding: 0; display: flex; justify-content: center; flex-direction: column; gap: 8px; background: transparent; }
 .dashboard-shell .scene-instruction { display: none; }
@@ -119,7 +118,6 @@ html, body, #root { width: 100%; height: 100%; overflow: hidden; overscroll-beha
   .dashboard-address-weather { display: none; }
   .dashboard-shell .view-controls button { padding-inline: 9px; font-size: 10px; }
   .dashboard-shell .viewport-top { left: 20px; right: 20px; }
-  .dashboard-shell .view-tag { display: none; }
 }
 @container app-viewport (max-width: 599px) {
   [data-layout='mobile-portrait'] .dashboard-shell { grid-template-rows: 60px 50px minmax(0, 1fr) 50px; gap: 8px; padding: 0 12px 8px; }

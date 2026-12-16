@@ -306,8 +306,6 @@ const styles = StyleSheet.create({
     borderRadius: 180,
     backgroundColor: "rgba(180,107,255,0.25)",
   },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  brandRowPortrait: { justifyContent: "center" },
   logoWrap: {
     width: 70,
     height: 70,

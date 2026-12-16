@@ -1,8 +1,13 @@
 # Dependency Security Notes
 
-Last reviewed: 2026-10-12
+## December 16, 2026 cleanup comparison
 
-## Current baseline
+Running the same npm audit against 05ae308 and the cleaned lockfile returned
+the same 50 findings (1 critical, 7 high, 42 moderate). The dependency gate
+still requires review of the published node-forge release. See the
+[implementation backlog](IMPLEMENTATION_BACKLOG.md) for the outstanding review.
+
+## Historical baseline from October 12, 2026
 
 - The npm registry currently flags `braces@3.0.3` and `node-forge@1.4.0` with
   advisories for which no fixed release is published. Both installed sources

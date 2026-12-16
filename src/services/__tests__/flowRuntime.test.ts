@@ -2,7 +2,6 @@ import { startFlowRuntime as startRuntime } from "../flowRuntime";
 import {
   useHomeStore,
   type AutomationFlow,
-  type AutomationRule,
   type Device,
   type Room,
   type Scene,
@@ -34,14 +33,6 @@ function cloneRooms(rooms: Room[]) {
 
 function cloneDevices(devices: Device[]) {
   return devices.map((device) => ({ ...device }));
-}
-
-function cloneRules(rules: AutomationRule[]) {
-  return rules.map((rule) => ({
-    ...rule,
-    trigger: { ...rule.trigger },
-    action: { ...(rule.action as any) },
-  }));
 }
 
 function cloneFlows(flows: AutomationFlow[]) {

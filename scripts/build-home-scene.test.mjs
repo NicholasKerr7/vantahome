@@ -28,16 +28,23 @@ function jpegBoundary(bytes = 32) {
   return buffer;
 }
 
+test('requires the published model metadata to match the same layout used by the renderer', async () => {
+  await withWebBuild(async (root) => {
+    await writeFile(join(root, 'models/site-layout.json'), 'stale');
+    await assert.rejects(validateWebBuild(root, 'fixture'), /does not match the scene layout/u);
+  });
+});
+
 test('packages bounded card references while rejecting unrelated or malformed image output', async () => {
   await withWebBuild(async (root) => {
     const path = join(root, 'assets/device-tv-abcd.jpg');
     await writeFile(path, jpegBoundary());
-    assert.equal((await validateWebBuild(root))['assets/device-tv-abcd.jpg'].bytes, 32);
+    assert.equal((await validateWebBuild(root, 'fixture'))['assets/device-tv-abcd.jpg'].bytes, 32);
     await writeFile(path, '<svg>not a JPEG</svg>');
-    await assert.rejects(validateWebBuild(root), /complete JPEG/u);
+    await assert.rejects(validateWebBuild(root, 'fixture'), /complete JPEG/u);
     await rm(path);
     await writeFile(join(root, 'assets/unrelated.jpg'), jpegBoundary());
-    await assert.rejects(validateWebBuild(root), /Unexpected generated web asset/u);
+    await assert.rejects(validateWebBuild(root, 'fixture'), /Unexpected generated web asset/u);
   });
 });
 
@@ -45,12 +52,12 @@ test('rejects oversized individual and combined card artwork payloads', async ()
   await withWebBuild(async (root) => {
     const path = join(root, 'assets/room-living-abcd.jpg');
     await writeFile(path, jpegBoundary(128 * 1024 + 1));
-    await assert.rejects(validateWebBuild(root), /128 KiB/u);
+    await assert.rejects(validateWebBuild(root, 'fixture'), /128 KiB/u);
     await rm(path);
     for (let index = 0; index < 17; index += 1) {
       await writeFile(join(root, `assets/device-${index}-abcd.jpg`), jpegBoundary(128 * 1024));
     }
-    await assert.rejects(validateWebBuild(root), /2 MiB combined/u);
+    await assert.rejects(validateWebBuild(root, 'fixture'), /2 MiB combined/u);
   });
 });
 

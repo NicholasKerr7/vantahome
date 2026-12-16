@@ -25,7 +25,6 @@ jest.mock('../three-d-home/useSimulationControls', () => ({ useSimulationControl
 } }));
 
 jest.mock("../../components/useDecorativeMotion", () => ({ useDecorativeMotion: () => mockMotionAllowed }));
-jest.mock("@react-native-community/slider", () => require("react-native").View);
 jest.mock("./WebLabSurface", () => ({ __esModule: true, default: (props: LabSurfaceProps) => {
   mockWebProps = props;
   const Text = require("react-native").Text;
@@ -159,10 +158,17 @@ test("respects reduced motion while keeping device controls and model selection 
   expect(screen.getByText("Bedroom lighting")).toBeTruthy();
   fireEvent.press(screen.getByLabelText("Lights"));
   expect(mockWebProps.settings.lights).toBe(false);
-  fireEvent.press(screen.getByLabelText("Blinds full controls"));
+  openAdvancedControls(screen, 'Blinds');
   expect(screen.getByLabelText("Close device controls")).toBeTruthy();
   expect(screen.getByRole('tab', { name: 'Routines' })).toBeTruthy();
 });
+
+/** Each full-control console keeps its exact settings and routines behind More. */
+function openAdvancedControls(screen: ReturnType<typeof render>, device: 'Blinds' | 'Lights' | 'Gate'): void {
+  const name = { Blinds: 'blinds', Lights: 'lighting', Gate: 'gate' }[device];
+  fireEvent.press(screen.getByLabelText(`${device} full controls`));
+  fireEvent.press(screen.getByLabelText(`More ${name} controls`));
+}
 
 /** Follow visible pagination so integration checks work before or after native layout measurement. */
 function advanceControlPagesUntil(screen: ReturnType<typeof render>, isVisible: () => boolean): void {
@@ -178,7 +184,7 @@ function advanceControlPagesUntil(screen: ReturnType<typeof render>, isVisible: 
 test('full controls change one fixture and both engines receive its brightness and color', () => {
   const screen = render(<RendererLab active />);
   const left = mockWebProps.settings.lightStates?.left;
-  fireEvent.press(screen.getByLabelText('Lights full controls'));
+  openAdvancedControls(screen, 'Lights');
   fireEvent(screen.getByLabelText('Brightness'), 'valueChange', 25);
   expect(mockWebProps.settings.lightStates?.ceiling?.brightness).toBe(24);
   expect(mockWebProps.settings.lightStates?.left).toEqual(left);
@@ -196,9 +202,9 @@ test('full controls change one fixture and both engines receive its brightness a
 test('native controls keep device preferences while opening the shared routine collection', () => {
   const screen = render(<RendererLab active />);
   fireEvent.press(screen.getByLabelText('Property'));
-  fireEvent.press(screen.getByLabelText('Gate full controls'));
+  openAdvancedControls(screen, 'Gate');
   fireEvent.press(screen.getByRole('tab', { name: 'Modes' }));
-  for (let page = 0; page < 8 && !screen.queryByLabelText('Auto-open preference'); page++) fireEvent.press(screen.getByLabelText('Next controls page'));
+  advanceControlPagesUntil(screen, () => Boolean(screen.queryByLabelText('Auto-open preference')));
   fireEvent.press(screen.getByLabelText('Auto-open preference'));
   fireEvent.press(screen.getByRole('tab', { name: 'Routines' }));
   expect(screen.queryByLabelText('Save schedule preference')).toBeNull();
@@ -247,7 +253,7 @@ test('the shared routine entry stays available after rotation and unlinked devic
   mockDimensions = { width: 320, height: 562, scale: 1, fontScale: 1 };
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const screen = render(<RendererLab active />);
-  fireEvent.press(screen.getByLabelText('Blinds full controls'));
+  openAdvancedControls(screen, 'Blinds');
   fireEvent.press(screen.getByRole('tab', { name: 'Routines' }));
   expect(screen.getByText('1 / 1')).toBeTruthy();
   mockDimensions = { width: 1194, height: 834, scale: 1, fontScale: 1 };

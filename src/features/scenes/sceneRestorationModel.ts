@@ -21,7 +21,6 @@ export interface SceneRestorationDescriptor {
   sceneName: string;
   createdAt: number;
 }
-export type SceneReceiptDescriptor = SceneRestorationDescriptor;
 export interface SceneRestorationField {
   field: string;
   /** Null restores an absent setting, retaining the catalog's default semantics. */

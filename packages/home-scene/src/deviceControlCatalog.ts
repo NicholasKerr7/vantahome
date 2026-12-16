@@ -219,7 +219,6 @@ export const supplementalCapabilities: Partial<Record<DeviceKind, DeviceCapabili
 };
 
 const scheduledKinds: readonly DeviceKind[] = ['light', 'ac', 'fan', 'tv', 'coffee', 'vacuum', 'washer', 'dryer', 'dishwasher', 'water-heater', 'sprinkler', 'blinds', 'gate', 'garage', 'window', 'door', 'speaker'];
-export const SIMULATION_SCHEDULE_NOTE = 'Stored locally for simulation; does not run automations.';
 
 /** A single bounded schedule preference avoids pretending to run a background automation. */
 export function scheduleCapabilities(kind: DeviceKind): DeviceCapability[] {

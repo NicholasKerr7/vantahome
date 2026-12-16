@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { HouseholdSyncPanel } from './HouseholdSyncPanel';
 import { useHouseholdSync } from './useHouseholdSync';
 
-jest.mock('./useHouseholdSync', () => ({ useHouseholdSync: jest.fn() }), { virtual: true });
+jest.mock('./useHouseholdSync', () => ({ useHouseholdSync: jest.fn() }));
 jest.mock('../../components/useDecorativeMotion', () => ({ useDecorativeMotion: () => false }));
 jest.mock('@expo/vector-icons/Ionicons', () => require('react-native').View);
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -19,6 +19,11 @@ function localOwner(): SyncModel {
     reviewEnable: jest.fn().mockResolvedValue(undefined), cancelReview: jest.fn(),
     enable: jest.fn().mockResolvedValue(undefined), refresh: jest.fn().mockResolvedValue(undefined),
   };
+}
+
+/** Keep the reviewed baseline intact as the current sync or account state changes. */
+function captureReview() {
+  model.review = { homeName: model.homeName, deviceCount: model.deviceCount };
 }
 
 beforeEach(() => {
@@ -53,7 +58,7 @@ test('reviews the exact home and saved device count before the separate enable a
 });
 
 test('lets the Owner leave review without starting sharing', () => {
-  model.review = { homeName: model.homeName, deviceCount: model.deviceCount };
+  captureReview();
   render(<HouseholdSyncPanel />);
   fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
   expect(model.cancelReview).toHaveBeenCalledTimes(1);
@@ -61,8 +66,8 @@ test('lets the Owner leave review without starting sharing', () => {
 });
 
 test('offers other household members a refresh but no seeding action or retained review', () => {
+  captureReview();
   model.owner = false;
-  model.review = { homeName: model.homeName, deviceCount: model.deviceCount };
   render(<HouseholdSyncPanel />);
   expect(screen.getByText(/Only the home’s Owner can enable sharing/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Review sharing' })).toBeNull();
@@ -116,8 +121,8 @@ test('keeps failures actionable through reconnect and clears stale live presenta
 });
 
 test('blocks baseline review and confirmation after a verification error', () => {
+  captureReview();
   model.error = 'Refresh your household access before continuing.';
-  model.review = { homeName: model.homeName, deviceCount: model.deviceCount };
   render(<HouseholdSyncPanel />);
   expect(screen.queryByRole('button', { name: 'Review sharing' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Enable sharing' })).toBeDisabled();
@@ -125,7 +130,7 @@ test('blocks baseline review and confirmation after a verification error', () =>
 
 test.each(['connecting', 'live', 'offline', 'conflict', 'unavailable'] as const)(
   'cannot confirm a retained local review after the shared home becomes %s', status => {
-    model.review = { homeName: model.homeName, deviceCount: model.deviceCount };
+    captureReview();
     const view = render(<HouseholdSyncPanel />);
     model = { ...model, status };
     view.rerender(<HouseholdSyncPanel />);
@@ -136,15 +141,15 @@ test.each(['connecting', 'live', 'offline', 'conflict', 'unavailable'] as const)
 );
 
 test('disables repeated mutations while an enable request is pending', () => {
+  captureReview();
   model.busy = true;
-  model.review = { homeName: model.homeName, deviceCount: model.deviceCount };
   render(<HouseholdSyncPanel />);
   expect(screen.getByRole('button', { name: 'Enabling…' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Not now' })).toBeDisabled();
 });
 
 test('immediately hides home identity, errors and retained review when account scope disappears', () => {
-  model.review = { homeName: model.homeName, deviceCount: model.deviceCount };
+  captureReview();
   const view = render(<HouseholdSyncPanel />);
   model = { ...model, scopeKey: null, error: 'Private previous household error' };
   view.rerender(<HouseholdSyncPanel />);

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import siteLayout from '../site-layout.json';
-import publicSiteLayout from '../../public/models/site-layout.json';
 import { geographicBearingDirection, windTravelDirection } from './propertyGeography';
 
 describe('official property geography', () => {
@@ -12,7 +11,6 @@ describe('official property geography', () => {
     const direction = geographicBearingDirection(siteLayout.orientation.frontageTrueBearingDegrees);
     expect(direction[0]).toBeCloseTo(dx / length, 10);
     expect(direction[1]).toBeCloseTo(dz / length, 10);
-    expect(publicSiteLayout).toEqual(siteLayout);
   });
 
   it.each([0, 45, 90, 135, 180, 225, 270, 315])('moves wind FROM %s degrees toward the opposite compass marker', (bearing) => {

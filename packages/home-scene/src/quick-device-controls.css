@@ -14,8 +14,6 @@
   touch-action: manipulation;
 }
 
-.return-to-house { display: none; }
-
 .quick-device-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .quick-device-icon { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border: 1px solid var(--line); border-radius: 12px; color: var(--text-soft); background: var(--surface-raised); }
 [data-device-active='true'] .quick-device-icon { color: var(--device-status-accent, var(--accent-text)); border-color: var(--accent-border); }
@@ -48,12 +46,6 @@
 
 @container app-viewport (max-width: 1250px) {
   .quick-device-controls { bottom: 122px; }
-}
-
-@container app-viewport (max-width: 1000px) {
-  .return-to-house { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 8px; color: var(--accent-text); background: transparent; border-radius: 8px; font-size: 11px; }
-  .return-to-house:hover { background: var(--surface-raised); }
-  .inspector-heading:has(.return-to-house) > svg { display: none; }
 }
 
 @container app-viewport (max-width: 599px) {

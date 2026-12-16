@@ -28,7 +28,7 @@
       "versionCode": 1,
       "icon": "./assets/release/icon.png",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/release/adaptive-icon.png",
+        "foregroundImage": "./assets/release/icon.png",
         "backgroundColor": "#050612"
       },
       "permissions": [

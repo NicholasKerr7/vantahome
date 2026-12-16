@@ -3,15 +3,14 @@
 The approved app-icon source is `assets/brand/vantahome-icon-master.png`.
 Release icons live in `assets/release/` and are referenced by `app.json`.
 
-- `icon.png`: opaque, full-bleed 1024x1024 app icon.
-- `adaptive-icon.png`: opaque 1024x1024 copy of the approved icon for Android's
-  system-provided adaptive mask.
+- `icon.png` is the opaque 1024×1024 app icon and the foreground for Android's
+  system-provided adaptive mask. Both settings point to the same PNG.
 - `splash-icon.png`: transparent 1024x1024 image with a padded mark for Android's
   system splash, on the configured `#050612` background.
 - `favicon.png`: 48x48 web icon.
 
-The iOS launch image is `assets/brand/motion/vantahome-arrival-poster.png`: a
-1024x768 first-frame export of the bundled cinematic entrance. It is displayed
+The iOS launch image is `assets/release/arrival-native-poster.png`. It combines
+the 1024×768 opening frame with the in-app shading. It is displayed
 with full-view `scaleAspectFit` on the same `#050612` background as the in-app
 poster and video. The three checked-in iOS splash image scales are exact copies
 of this frame; the native app icon remains an exact copy of the release icon.

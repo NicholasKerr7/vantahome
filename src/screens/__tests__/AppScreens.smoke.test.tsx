@@ -54,6 +54,7 @@ let mockReplace: jest.Mock;
 let mockCanGoBack: jest.Mock;
 
 jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
   useIsFocused: () => true,
   CommonActions: { navigate: (payload: unknown) => ({ type: "NAVIGATE", payload }) },
   useNavigation: () => ({
@@ -135,14 +136,6 @@ jest.mock("expo-web-browser", () => ({
 jest.mock("../../services/authProviderAvailability", () => ({
   fetchAuthProviderAvailability: jest.fn(() => new Promise(() => {})),
 }));
-
-jest.mock("@react-native-masked-view/masked-view", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return function MockMaskedView({ children, ...props }: any) {
-    return <View {...props}>{children}</View>;
-  };
-});
 
 jest.mock("expo-image-picker", () => ({
   requestMediaLibraryPermissionsAsync: jest.fn(() =>

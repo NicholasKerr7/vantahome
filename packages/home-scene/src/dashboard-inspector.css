@@ -21,7 +21,6 @@
 
 .dashboard-inspector-heading { display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 0; }
 .dashboard-inspector-heading h2 { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 18px/22px 'Manrope', system-ui, sans-serif; letter-spacing: -.5px; color: var(--text); }
-.dashboard-room-mark { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / 4.7%); }
 .dashboard-selected-device { min-width: 0; flex-shrink: 0; }
 .dashboard-selected-heading { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .dashboard-device-icon { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
@@ -29,7 +28,6 @@
 .dashboard-selected-copy { min-width: 0; }
 .dashboard-selected-copy h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--text); letter-spacing: -.2px; }
 .dashboard-selected-copy p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 16px; color: var(--device-status-accent, var(--text-soft)); }
-.dashboard-primary-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-top: 8px; }
 .dashboard-primary-action,
 .dashboard-full-controls { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 44px; padding: 6px; border: 1px solid var(--line); border-radius: 9px; font-size: 11px; line-height: 15px; color: var(--text); background: var(--surface-raised); }
 .dashboard-primary-action[aria-checked='true'] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }

@@ -38,7 +38,6 @@ function digest(buffer) {
 function validateReleaseAssets({ expoConfig, assets, native }) {
   const errors = [];
   const icon = assets.icon;
-  const adaptive = assets.adaptive;
   const splash = assets.splash;
   const androidSplash = assets.androidSplash;
   const favicon = assets.favicon;
@@ -51,16 +50,6 @@ function validateReleaseAssets({ expoConfig, assets, native }) {
   }
   if (icon.width !== 1024 || icon.height !== 1024 || icon.hasAlpha) {
     errors.push("App icon must be an opaque 1024x1024 PNG.");
-  }
-  if (
-    adaptive.width !== 1024 ||
-    adaptive.height !== 1024 ||
-    adaptive.hasAlpha ||
-    assets.adaptiveDigest !== assets.iconDigest
-  ) {
-    errors.push(
-      "Adaptive foreground must be an opaque 1024x1024 PNG matching the app icon.",
-    );
   }
   if (splash.width !== 1024 || splash.height !== 768) {
     errors.push("Native arrival composite must be a 1024x768 PNG matching the runtime frame.");
@@ -82,13 +71,12 @@ function validateReleaseAssets({ expoConfig, assets, native }) {
   if (
     expoConfig.icon !== "./assets/release/icon.png" ||
     expoConfig.ios?.icon !== expoConfig.icon ||
-    expoConfig.android?.icon !== expoConfig.icon
+    expoConfig.android?.icon !== expoConfig.icon ||
+    expoConfig.android?.adaptiveIcon?.foregroundImage !== expoConfig.icon
   ) {
     errors.push("Expo platform icons must use the validated release icon.");
   }
   if (
-    expoConfig.android?.adaptiveIcon?.foregroundImage !==
-      "./assets/release/adaptive-icon.png" ||
     expoConfig.web?.favicon !== "./assets/release/favicon.png" ||
     expoConfig.splash?.image !== NATIVE_ARRIVAL_POSTER ||
     expoConfig.android?.splash?.image !== ANDROID_SPLASH
@@ -274,9 +262,6 @@ function loadNativeSplashPresentation() {
 function main() {
   const expoConfig = require("../app.json").expo;
   const icon = loadPng(configuredPath(expoConfig.icon));
-  const adaptive = loadPng(
-    configuredPath(expoConfig.android.adaptiveIcon.foregroundImage),
-  );
   const splash = loadPng(configuredPath(expoConfig.splash.image));
   const androidSplash = loadPng(configuredPath(expoConfig.android.splash.image));
   const favicon = loadPng(configuredPath(expoConfig.web.favicon));
@@ -295,12 +280,10 @@ function main() {
     expoConfig,
     assets: {
       icon,
-      adaptive,
       splash,
       androidSplash,
       favicon,
       iconDigest: icon.digest,
-      adaptiveDigest: adaptive.digest,
       splashDigest: splash.digest,
     },
     native: {

@@ -10,7 +10,6 @@ export const WEATHER_POLL_MS = 15 * 60_000;
 export const WEATHER_FRESH_MS = 2 * WEATHER_POLL_MS;
 export const WEATHER_CACHE_MAX_AGE_MS = 6 * 60 * 60_000;
 export const WEATHER_REQUEST_TIMEOUT_MS = 12_000;
-export const WEATHER_CREDIT_URL = 'https://open-meteo.com/';
 
 const WEATHER_CODES = new Set([0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]);
 

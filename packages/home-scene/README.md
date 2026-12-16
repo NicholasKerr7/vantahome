@@ -36,7 +36,8 @@ automatically replace it.
 | `src/` | UI, scene rendering, device simulation, and environment logic |
 | `src/house-manifest.json` | Stable simulation IDs, rooms, and device placement |
 | `src/device-geometry.json` | Device geometry and material definitions |
-| `public/models/` | Five GLB exports and site layout metadata |
+| `src/site-layout.json` | Site geometry shared by the renderer and the published `models/site-layout.json` URL |
+| `public/models/` | Five GLB exports |
 | `../../scripts/build-home-scene.mjs` | Validated web/native packaging |
 | `../../public/home-scene/index.html` | Standalone production web scene |
 | `../../public/home-scene/embedded.html` | Self-contained sandboxed web scene |

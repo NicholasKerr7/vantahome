@@ -21,11 +21,10 @@ The mark is built around three ideas:
 
 `app.json` points to these generated PNG files:
 
-- `assets/release/icon.png`
-- `assets/release/adaptive-icon.png`
+- `assets/release/icon.png` for the app icon and Android adaptive foreground
 - `assets/release/splash-icon.png`
 - `assets/release/favicon.png`
-- `assets/brand/motion/vantahome-arrival-poster.png`
+- `assets/release/arrival-native-poster.png`
 
 Use the approved icon artwork for release icons and the approved film’s opening
 frame for the arrival poster.
@@ -33,9 +32,8 @@ frame for the arrival poster.
 Recommended sizes:
 
 - App icon: `1024x1024`
-- Adaptive icon foreground: `1024x1024`, centered with safe padding
 - Android system splash icon: `1024x1024`, centered with padding
-- iOS arrival poster: `1024x768`, the exact first frame of the bundled entrance
+- iOS launch image uses the `1024x768` opening frame with the native overlay baked in
 - Favicon: `48x48` or `32x32`
 
 Keep `vantahome-icon-master.png` unchanged as the single source of truth. The

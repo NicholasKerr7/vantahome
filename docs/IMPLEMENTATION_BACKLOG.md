@@ -22,9 +22,6 @@ simulation-only staging scope. Recheck volatile external state before changing i
 - Check independent operation on the phone through the walking-person marker
   and Devices. After saving, reopen and confirm a partial position is retained
   independently of the driveway gate. Browser checks passed on both form factors.
-- Separate test maintenance remains for six pre-existing native suites. The
-  36 failures and one suite import error also reproduced on 8b70e13. See
-  pedestrian-native-baseline.log in the work folder.
 
 ## Preview 123 — floor plan walls installed on December 16
 
@@ -339,12 +336,13 @@ work after supported hardware is selected; existing app/hub deferrals are unchan
   pass. New scene execution remains separate. Physical follow-up/choice acceptance,
   latency, noise/accent accuracy, interruptions and energy remain pending. Preview
   113 basic wake Off/On was accepted by the user. See working context for receipts.
-- **P1 dependency review:** live `security:dependencies` now rejects node-forge release
-  metadata (1.4.3 published vs reviewed 1.4.0). Installed source backports still pass
-  their exact hashes. Review official releases, replace/retire the backport if compatible,
-  and rerun the full audit; do not merely update the expected catalog or bypass the gate.
-  Rechecked November 20; the release-review gate still fails. Evidence:
-  `work/voice-followup-dependencies.log` and earlier registry evidence.
+- **P1 dependency review.** On December 16, `security:dependencies` blocked both
+  05ae308 and the cleanup on node-forge release metadata (1.4.5 published,
+  1.4.0 reviewed). Installed source backports still passed their hash checks.
+  Review upstream fixes and compatibility before retiring the backport. Triage
+  the raw audit starting with cross-spawn and the seven high findings. Rerun
+  the gate and full audit after remediation. See `work/cleanup126/` for the
+  original and current reports.
 - **Opportunity after physical voice acceptance:** replace archived Voice 3.2.4 with a
   maintained native recognition library, preserving final-only execution, consent,
   microphone/TTS ownership and permission scopes. Evaluate Android vocabulary adaptation

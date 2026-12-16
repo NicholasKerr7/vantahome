@@ -56,3 +56,21 @@ test('backgrounding and live reduced-motion preferences stop the active animatio
   act(() => motionChange(false));
   expect(withRepeat).toHaveBeenCalledTimes(2);
 });
+
+test('a late initial preference cannot override a newer reduced-motion event', async () => {
+  let resolvePreference: (enabled: boolean) => void = () => undefined;
+  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockReturnValue(
+    new Promise(resolve => { resolvePreference = resolve; }),
+  );
+  render(<CinematicSurface variant="orbit" active />);
+  act(() => motionChange(true));
+  await act(async () => { resolvePreference(false); });
+  expect(withRepeat).not.toHaveBeenCalled();
+});
+
+test('the active surface stays still when the system preference is unavailable', async () => {
+  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockRejectedValue(new Error('Unavailable'));
+  render(<CinematicSurface variant="orbit" active />);
+  await settle();
+  expect(withRepeat).not.toHaveBeenCalled();
+});

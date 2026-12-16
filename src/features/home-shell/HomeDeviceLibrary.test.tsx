@@ -7,6 +7,11 @@ import { DeviceControlsSheet } from "../three-d-home/DeviceControlsSheet";
 import { SimulationControlClient } from "../three-d-home/simulationControlClient";
 import HomeDeviceLibrary from "./HomeDeviceLibrary";
 
+// Camera navigation is supplied by the host when the device library is mounted.
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => ({ dispatch: jest.fn() }),
+}));
 jest.mock("../../config/runtimeMode", () => ({
   runtimePolicy: { mode: "demo", allowUnauthenticatedDemo: true },
 }));

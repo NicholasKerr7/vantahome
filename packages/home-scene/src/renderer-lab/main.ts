@@ -1,7 +1,7 @@
 import {
   ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight, Mesh,
   MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera, PointLight,
-  Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type Group, type Object3D,
+  Raycaster, Scene, Vector2, WebGLRenderer, type Group, type Object3D,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { INITIAL_STATE, parseLabState, postLabMessage, type LabDevice, type ModelName } from './contracts';

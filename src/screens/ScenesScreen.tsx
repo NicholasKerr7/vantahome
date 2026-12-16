@@ -289,10 +289,6 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
   const frameWidth = isTablet
     ? undefined
     : Math.max(0, contentWidth - outerGutter * 2);
-  const frameInnerWidth = Math.max(
-    0,
-    (frameWidth ?? contentWidth) - (frameEnabled ? framePad * 2 : 0),
-  );
   const columnCount = useMemo(() => {
     if (!isWide) return 1;
     const availableWidth = width - outerGutter * 2 - innerGutter * 2;

@@ -72,7 +72,7 @@ async function listFiles(directory, prefix = '') {
 /** Validate the closed source-asset inventory and enforce an explicit first-release budget. */
 async function readModels(sceneRoot) {
   const publicRoot = join(sceneRoot, 'public');
-  const expected = new Set([...MODEL_NAMES.map((name) => `models/${name}.glb`), 'models/site-layout.json']);
+  const expected = new Set(MODEL_NAMES.map((name) => `models/${name}.glb`));
   const files = await listFiles(publicRoot);
   if (files.length !== expected.size || files.some((file) => !expected.has(file))) {
     throw new Error(`Unexpected or missing public scene assets: ${files.join(', ')}`);
@@ -88,7 +88,6 @@ async function readModels(sceneRoot) {
     totalBytes += content.length;
   }
   if (totalBytes > ALL_MODELS_SIZE_LIMIT) throw new Error('The scene exceeds its 25 MiB combined model budget.');
-  JSON.parse(await readFile(join(publicRoot, 'models/site-layout.json'), 'utf8'));
   return models;
 }
 
@@ -136,7 +135,7 @@ export function createNativeHtml(javascript, css, models) {
 }
 
 /** Constrain the web build to known models, code, and small generated card references. */
-export async function validateWebBuild(webRoot) {
+export async function validateWebBuild(webRoot, layout) {
   const files = await listFiles(webRoot);
   const known = new Set(['index.html', 'embedded.html', 'models/site-layout.json', ...MODEL_NAMES.map((name) => `models/${name}.glb`)]);
   const hashes = {};
@@ -162,6 +161,9 @@ export async function validateWebBuild(webRoot) {
   }
   for (const file of known) {
     if (!hashes[file]) throw new Error(`Missing generated web asset: ${file}`);
+  }
+  if (hashes['models/site-layout.json'].sha256 !== sha256(layout)) {
+    throw new Error('Web model metadata does not match the scene layout.');
   }
   return hashes;
 }
@@ -200,7 +202,7 @@ export async function buildHomeScene(projectRoot = PROJECT_ROOT) {
       formatVersion: 1,
       native: { file: 'scene.vhscene', bytes: nativeBytes, sha256: sha256(html) },
       models: Object.fromEntries(MODEL_NAMES.map((name) => [name, { bytes: models[name].length, sha256: sha256(models[name]) }])),
-      web: await validateWebBuild(webRoot),
+      web: await validateWebBuild(webRoot, await readFile(join(sceneRoot, 'src/site-layout.json'))),
     };
     const nativeOutput = join(projectRoot, 'assets/home-scene');
     const generatedOutput = join(projectRoot, 'src/features/three-d-home/generated');

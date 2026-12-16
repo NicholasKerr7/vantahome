@@ -2310,25 +2310,9 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     utilityHeroCardStyle,
     isLandscape && { flex: 1, alignSelf: "stretch" },
   ];
-  const fanHeroCardStyle: StyleProp<ViewStyle> = [
+  const applianceHeroCardStyle: StyleProp<ViewStyle> = [
     utilityHeroCardStyle,
-    isLandscapeSplit && styles.fanHeroCardFill,
-  ];
-  const fridgeHeroCardStyle: StyleProp<ViewStyle> = [
-    utilityHeroCardStyle,
-    isLandscapeSplit && styles.fanHeroCardFill,
-  ];
-  const microwaveHeroCardStyle: StyleProp<ViewStyle> = [
-    utilityHeroCardStyle,
-    isLandscapeSplit && styles.fanHeroCardFill,
-  ];
-  const sprinklerHeroCardStyle: StyleProp<ViewStyle> = [
-    utilityHeroCardStyle,
-    isLandscapeSplit && styles.fanHeroCardFill,
-  ];
-  const fanHeroBodyStyle: StyleProp<ViewStyle> = [
-    utilityHeroBodyStyle,
-    isLandscapeSplit && styles.fanHeroBodyFill,
+    isLandscapeSplit && styles.applianceHeroCardFill,
   ];
   const waterHeroBodyStyle: StyleProp<ViewStyle> = [
     styles.utilityHeroBody,
@@ -2419,7 +2403,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
       alignItems: "center",
     },
   ];
-  const acHeroInfoStyle: StyleProp<ViewStyle> = [
+  const climateHeroInfoStyle: StyleProp<ViewStyle> = [
     styles.utilityHeroInfo,
     {
       alignItems: isLandscape ? "center" : isTablet ? "flex-start" : "center",
@@ -2434,7 +2418,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     },
     !isTablet && { width: "100%" },
   ];
-  const fanHeroBodyLayoutStyle: StyleProp<ViewStyle> = isPortrait
+  const stretchHeroBodyStyle: StyleProp<ViewStyle> = isPortrait
     ? [
         styles.utilityHeroBody,
         {
@@ -2451,14 +2435,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           gap: utilityHeroGap,
         },
       ];
-  const fanHeroInfoLayoutStyle: StyleProp<ViewStyle> = [
-    styles.utilityHeroInfo,
-    {
-      alignItems: isLandscape ? "center" : isTablet ? "flex-start" : "center",
-      alignSelf: isLandscape ? "stretch" : isTablet ? "auto" : "stretch",
-    },
-  ];
-  const fridgeDialWrapStyle: StyleProp<ViewStyle> = [
+  const applianceDialWrapStyle: StyleProp<ViewStyle> = [
     styles.acDialWrap,
     isPortrait && isTablet && {
       flex: 1,
@@ -2466,44 +2443,11 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     },
     isPortrait && !isTablet && { width: "100%" },
   ];
-  const microwaveDialWrapStyle: StyleProp<ViewStyle> = [
-    styles.acDialWrap,
-    isPortrait && isTablet && {
-      flex: 1,
-      justifyContent: "center",
-    },
-    isPortrait && !isTablet && { width: "100%" },
-  ];
-  const sprinklerDialWrapStyle: StyleProp<ViewStyle> = [
-    styles.acDialWrap,
-    isPortrait && isTablet && {
-      flex: 1,
-      justifyContent: "center",
-    },
-    isPortrait && !isTablet && { width: "100%" },
-  ];
-  const fridgeHeroBodyLayoutStyle: StyleProp<ViewStyle> = isPortrait
-    ? [
-        styles.utilityHeroBody,
-        {
-          flexDirection: isTablet ? "row" : "column",
-          alignItems: "stretch",
-          gap: utilityHeroGap,
-        },
-      ]
-    : [
-        styles.utilityHeroBody,
-        {
-          flexDirection: "column",
-          alignItems: "center",
-          gap: utilityHeroGap,
-        },
-      ];
   const fridgeHeroLandscapeInfoStyle: StyleProp<ViewStyle> = [
     styles.utilityHeroInfo,
     { alignItems: "center", alignSelf: "stretch" },
   ];
-  const microwaveHeroBodyLayoutStyle: StyleProp<ViewStyle> = isLandscape
+  const stackedHeroBodyStyle: StyleProp<ViewStyle> = isLandscape
     ? [
         styles.utilityHeroBody,
         {
@@ -2513,33 +2457,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
         },
       ]
     : utilityHeroBodyStyle;
-  const microwaveHeroInfoStyle: StyleProp<ViewStyle> = isLandscape
-    ? [styles.utilityHeroInfo, { alignItems: "center", alignSelf: "stretch" }]
-    : utilityHeroInfoStyle;
-  const sprinklerHeroBodyLayoutStyle: StyleProp<ViewStyle> = isLandscape
-    ? [
-        styles.utilityHeroBody,
-        {
-          flexDirection: "column",
-          alignItems: "center",
-          gap: utilityHeroGap,
-        },
-      ]
-    : utilityHeroBodyStyle;
-  const sprinklerHeroInfoStyle: StyleProp<ViewStyle> = isLandscape
-    ? [styles.utilityHeroInfo, { alignItems: "center", alignSelf: "stretch" }]
-    : utilityHeroInfoStyle;
-  const stoveHeroBodyLayoutStyle: StyleProp<ViewStyle> = isLandscape
-    ? [
-        styles.utilityHeroBody,
-        {
-          flexDirection: "column",
-          alignItems: "center",
-          gap: utilityHeroGap,
-        },
-      ]
-    : utilityHeroBodyStyle;
-  const stoveHeroInfoStyle: StyleProp<ViewStyle> = isLandscape
+  const stackedHeroInfoStyle: StyleProp<ViewStyle> = isLandscape
     ? [styles.utilityHeroInfo, { alignItems: "center", alignSelf: "stretch" }]
     : utilityHeroInfoStyle;
   const vacuumHeroBodyStyle: StyleProp<ViewStyle> = [
@@ -2589,15 +2507,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     utilityHeroMetricRowStyle,
     !isPortrait && { alignSelf: "stretch", width: "100%" },
   ];
-  const fridgeHeroMetricRowStyle: StyleProp<ViewStyle> = [
-    utilityHeroMetricRowStyle,
-    !isPortrait && { justifyContent: "center", width: "100%" },
-  ];
-  const microwaveHeroMetricRowStyle: StyleProp<ViewStyle> = [
-    utilityHeroMetricRowStyle,
-    !isPortrait && { justifyContent: "center", width: "100%" },
-  ];
-  const sprinklerHeroMetricRowStyle: StyleProp<ViewStyle> = [
+  const applianceHeroMetricRowStyle: StyleProp<ViewStyle> = [
     utilityHeroMetricRowStyle,
     !isPortrait && { justifyContent: "center", width: "100%" },
   ];
@@ -2605,17 +2515,12 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     styles.alertRow,
     { alignSelf: "center" },
   ];
-  const garageActionRowStyle: StyleProp<ViewStyle> = [
+  const openActionRowStyle: StyleProp<ViewStyle> = [
     styles.actionRow,
     styles.utilityHeroActionRow,
     { marginTop: 0, paddingHorizontal: 0, justifyContent: "center" },
   ];
-  const doorActionRowStyle: StyleProp<ViewStyle> = [
-    styles.actionRow,
-    styles.utilityHeroActionRow,
-    { marginTop: 0, paddingHorizontal: 0, justifyContent: "center" },
-  ];
-  const garageHeroBodyStyle: StyleProp<ViewStyle> = [
+  const openHeroBodyStyle: StyleProp<ViewStyle> = [
     utilityHeroBodyStyle,
     isLandscapeSplit && { flex: 1, justifyContent: "center" },
   ];
@@ -2659,10 +2564,6 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
       justifyContent: isTablet ? "flex-start" : "center",
       gap: openActionTileGap,
     },
-  ];
-  const doorHeroBodyStyle: StyleProp<ViewStyle> = [
-    utilityHeroBodyStyle,
-    isLandscapeSplit && { flex: 1, justifyContent: "center" },
   ];
   const gateHeroBodyStyle: StyleProp<ViewStyle> = [
     utilityHeroBodyStyle,
@@ -4227,7 +4128,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
       colors={[theme.colors.card, theme.colors.card2, theme.colors.bg1]}
       start={{ x: 0.1, y: 0.05 }}
       end={{ x: 1, y: 1 }}
-      style={fanHeroCardStyle}
+      style={applianceHeroCardStyle}
     >
       <View style={styles.utilityHeroHeader}>
         <View style={styles.utilityHeroTitleWrap}>
@@ -4282,7 +4183,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
             renderDeviceLottie(AC_LOTTIE_SOURCE, dialSize)
           )}
         </View>
-        <View style={acHeroInfoStyle}>
+        <View style={climateHeroInfoStyle}>
           <Text style={moodLabelStyle}>Mood</Text>
           <Text style={moodValueStyle}>{acModeLabel}</Text>
           <ModeTiles
@@ -5852,10 +5753,10 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
   const garageActionCard = (
     <View style={compactControlCardStyle}>
       <Text style={styles.cardLabel}>Controls</Text>
-      <View style={garageActionRowStyle}>{garageActionButtons}</View>
+      <View style={openActionRowStyle}>{garageActionButtons}</View>
     </View>
   );
-  const garageStatusCard = (
+  const openStatusCard = (
     <View style={openStatusCardStyle}>
       <Text style={styles.cardLabel}>Status</Text>
       <Text style={styles.metricValue}>{openStatusLabel}</Text>
@@ -5940,7 +5841,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
       ) : (
-        <View style={garageHeroBodyStyle}>
+        <View style={openHeroBodyStyle}>
           {garageHeroOrb}
           {!isLandscapeSplit && (
             <View style={utilityHeroInfoStyle}>{garageActionRow}</View>
@@ -6011,25 +5912,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
   const doorActionCard = (
     <View style={compactControlCardStyle}>
       <Text style={styles.cardLabel}>Controls</Text>
-      <View style={doorActionRowStyle}>{doorActionButtons}</View>
-    </View>
-  );
-  const doorStatusCard = (
-    <View style={openStatusCardStyle}>
-      <Text style={styles.cardLabel}>Status</Text>
-      <Text style={styles.metricValue}>{openStatusLabel}</Text>
-      <View style={openStatusProgressTrackStyle}>
-        <View style={openStatusProgressFillStyle} />
-      </View>
-      <Text style={styles.statusMetaText}>
-        {isSampleDevice ? "Last activity" : "Last device report"}: {openLastActivityLabel}
-      </Text>
-      <Text style={styles.statusMetaText}>
-        Last activity by: {openLastActorLabel}
-      </Text>
-      <Text style={styles.statusMetaText}>
-        Battery: {openBatteryLabel}
-      </Text>
+      <View style={openActionRowStyle}>{doorActionButtons}</View>
     </View>
   );
   const doorHeroOrb = (
@@ -6099,7 +5982,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
       ) : (
-        <View style={doorHeroBodyStyle}>
+        <View style={openHeroBodyStyle}>
           {doorHeroOrb}
           {!isLandscapeSplit && (
             <View style={utilityHeroInfoStyle}>{doorActionRow}</View>
@@ -6236,7 +6119,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
   const gateActionCard = (
     <View style={compactControlCardStyle}>
       <Text style={styles.cardLabel}>Controls</Text>
-      <View style={doorActionRowStyle}>{gateActionButtons}</View>
+      <View style={openActionRowStyle}>{gateActionButtons}</View>
     </View>
   );
   const gateAutoOpenCard = (
@@ -6255,24 +6138,6 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           </Text>
         </Pressable>
       </View>
-    </View>
-  );
-  const gateStatusCard = (
-    <View style={openStatusCardStyle}>
-      <Text style={styles.cardLabel}>Status</Text>
-      <Text style={styles.metricValue}>{openStatusLabel}</Text>
-      <View style={openStatusProgressTrackStyle}>
-        <View style={openStatusProgressFillStyle} />
-      </View>
-      <Text style={styles.statusMetaText}>
-        {isSampleDevice ? "Last activity" : "Last device report"}: {openLastActivityLabel}
-      </Text>
-      <Text style={styles.statusMetaText}>
-        Last activity by: {openLastActorLabel}
-      </Text>
-      <Text style={styles.statusMetaText}>
-        Battery: {openBatteryLabel}
-      </Text>
     </View>
   );
   const smokeMetricsRow = (
@@ -6568,7 +6433,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     </>
   );
   const fridgeHeroMetrics = (
-    <View style={fridgeHeroMetricRowStyle}>
+    <View style={applianceHeroMetricRowStyle}>
       <View style={styles.metricCard}>
         <Text style={styles.metricValue}>{freezerTemp}°C</Text>
         <Text style={styles.metricLabel}>Freezer</Text>
@@ -6594,7 +6459,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
       colors={[theme.colors.card, theme.colors.card2, theme.colors.bg1]}
       start={{ x: 0.1, y: 0.05 }}
       end={{ x: 1, y: 1 }}
-      style={fridgeHeroCardStyle}
+      style={applianceHeroCardStyle}
     >
       <View style={styles.utilityHeroHeader}>
         <View style={styles.utilityHeroTitleWrap}>
@@ -6634,8 +6499,8 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
       </View>
-      <View style={fridgeHeroBodyLayoutStyle}>
-        <View style={fridgeDialWrapStyle}>
+      <View style={stretchHeroBodyStyle}>
+        <View style={applianceDialWrapStyle}>
           <RadialDial
             size={fridgeDialSize}
             value={fridgeTemp}
@@ -6884,7 +6749,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
       colors={[theme.colors.card, theme.colors.card2, theme.colors.bg1]}
       start={{ x: 0.1, y: 0.05 }}
       end={{ x: 1, y: 1 }}
-      style={fanHeroCardStyle}
+      style={applianceHeroCardStyle}
     >
       <View style={styles.utilityHeroHeader}>
         <View style={styles.utilityHeroTitleWrap}>
@@ -6916,7 +6781,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
       </View>
-      <View style={fanHeroBodyLayoutStyle}>
+      <View style={stretchHeroBodyStyle}>
         <View style={fanDialWrapStyle}>
           <RadialDial
             size={fanDialSize}
@@ -6943,7 +6808,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
             }
           />
         </View>
-        <View style={fanHeroInfoLayoutStyle}>
+        <View style={climateHeroInfoStyle}>
           {fanHeroModes}
           {fanHeroMetrics}
         </View>
@@ -6955,7 +6820,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
       colors={[theme.colors.card, theme.colors.card2, theme.colors.bg1]}
       start={{ x: 0.1, y: 0.05 }}
       end={{ x: 1, y: 1 }}
-      style={fanHeroCardStyle}
+      style={applianceHeroCardStyle}
     >
       <View style={styles.utilityHeroHeader}>
         <View style={styles.utilityHeroTitleWrap}>
@@ -7064,7 +6929,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
       </View>
-      <View style={stoveHeroBodyLayoutStyle}>
+      <View style={stackedHeroBodyStyle}>
         {device.isOn ? (
           <RadialDial
             size={compactDialSize}
@@ -7096,7 +6961,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
         ) : (
           renderDeviceLottie(STOVE_LOTTIE_SOURCE, compactDialSize)
         )}
-        <View style={stoveHeroInfoStyle}>
+        <View style={stackedHeroInfoStyle}>
           {stovePresetsRow}
           <View style={utilityHeroMetricRowStyle}>
             <View style={styles.metricCard}>
@@ -7123,7 +6988,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     </LinearGradient>
   );
   const microwaveHeroMetrics = (
-    <View style={microwaveHeroMetricRowStyle}>
+    <View style={applianceHeroMetricRowStyle}>
       <View style={styles.metricCard}>
         <Text style={styles.metricValue}>{microwaveMode}</Text>
         <Text style={styles.metricLabel}>Mode</Text>
@@ -7173,7 +7038,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
       colors={[theme.colors.card, theme.colors.card2, theme.colors.bg1]}
       start={{ x: 0.1, y: 0.05 }}
       end={{ x: 1, y: 1 }}
-      style={microwaveHeroCardStyle}
+      style={applianceHeroCardStyle}
     >
       <View style={styles.utilityHeroHeader}>
         <View style={styles.utilityHeroTitleWrap}>
@@ -7209,8 +7074,8 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
       </View>
-      <View style={microwaveHeroBodyLayoutStyle}>
-        <View style={microwaveDialWrapStyle}>
+      <View style={stackedHeroBodyStyle}>
+        <View style={applianceDialWrapStyle}>
           <RadialDial
             size={microwaveDialSize}
             value={Math.round(microwaveSeconds)}
@@ -7235,7 +7100,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
             }
           />
         </View>
-        <View style={microwaveHeroInfoStyle}>
+        <View style={stackedHeroInfoStyle}>
           {microwaveHeroMetrics}
           <View style={utilityHeroActionRowStyle}>
             <Pressable
@@ -7326,7 +7191,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
     </View>
   );
   const sprinklerHeroMetrics = (
-    <View style={sprinklerHeroMetricRowStyle}>
+    <View style={applianceHeroMetricRowStyle}>
       <View style={styles.metricCard}>
         <Text style={styles.metricValue}>{sprinklerZoneLabel}</Text>
         <Text style={styles.metricLabel}>Zone</Text>
@@ -7350,7 +7215,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
       colors={[theme.colors.card, theme.colors.card2, theme.colors.bg1]}
       start={{ x: 0.1, y: 0.05 }}
       end={{ x: 1, y: 1 }}
-      style={sprinklerHeroCardStyle}
+      style={applianceHeroCardStyle}
     >
       <View style={styles.utilityHeroHeader}>
         <View style={styles.utilityHeroTitleWrap}>
@@ -7394,8 +7259,8 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
       </View>
-      <View style={sprinklerHeroBodyLayoutStyle}>
-        <View style={sprinklerDialWrapStyle}>
+      <View style={stackedHeroBodyStyle}>
+        <View style={applianceDialWrapStyle}>
           <RadialDial
             size={sprinklerDialSize}
             value={sprinklerDuration}
@@ -7417,7 +7282,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
             }
           />
         </View>
-        <View style={sprinklerHeroInfoStyle}>
+        <View style={stackedHeroInfoStyle}>
           {sprinklerHeroMetrics}
           <View style={utilityHeroActionRowStyle}>
             <Pressable
@@ -8574,7 +8439,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
                         landscapeColumnPrimaryStyle={landscapeColumnPrimaryStyle}
                         landscapeColumnSecondaryStyle={landscapeColumnSecondaryStyle}
                         garageHeroCard={garageHeroCard}
-                        garageStatusCard={garageStatusCard}
+                        garageStatusCard={openStatusCard}
                         garageActionCard={garageActionCard}
                       />
                     )}
@@ -8588,7 +8453,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
                         landscapeColumnPrimaryStyle={landscapeColumnPrimaryStyle}
                         landscapeColumnSecondaryStyle={landscapeColumnSecondaryStyle}
                         doorHeroCard={doorHeroCard}
-                        doorStatusCard={doorStatusCard}
+                        doorStatusCard={openStatusCard}
                         doorActionCard={doorActionCard}
                       />
                     )}
@@ -8601,7 +8466,7 @@ export default function DeviceDetailScreen({ route, navigation }: Props) {
                         landscapeColumnPrimaryStyle={landscapeColumnPrimaryStyle}
                         landscapeColumnSecondaryStyle={landscapeColumnSecondaryStyle}
                         gateHeroCard={gateHeroCard}
-                        gateStatusCard={gateStatusCard}
+                        gateStatusCard={openStatusCard}
                         gateActionCard={gateActionCard}
                         gateAutoCard={gateAutoOpenCard}
                       />
@@ -9244,7 +9109,6 @@ const styles = StyleSheet.create({
   landscapeColumn: { flex: 1, minWidth: 0, alignItems: "stretch" },
   landscapeColumnPrimary: { flex: 1.05 },
   landscapeColumnSecondary: { flex: 0.95 },
-  panelTablet: { maxWidth: 860, width: "100%", alignSelf: "center" },
 
   deviceHeader: {
     minHeight: 70,
@@ -9268,7 +9132,6 @@ const styles = StyleSheet.create({
   headerTitle: { color: stylesVars.ink, fontWeight: "500", letterSpacing: -0.5 },
 
   acDialWrap: { alignItems: "center" },
-  acMoodStack: { alignItems: "center" },
   moodLabel: {
     textAlign: "center",
     color: stylesVars.subtext,
@@ -9344,14 +9207,6 @@ const styles = StyleSheet.create({
   heroSub: { color: stylesVars.subtext, fontWeight: "600", marginTop: 4 },
   openPortraitMetaText: {
     marginTop: 4,
-    textAlign: "center",
-    color: stylesVars.subtext,
-    fontWeight: "600",
-    fontSize: 12,
-  },
-  garageStatusText: {
-    marginTop: 6,
-    marginBottom: 2,
     textAlign: "center",
     color: stylesVars.subtext,
     fontWeight: "600",
@@ -9471,7 +9326,6 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   energyLottie: { width: "100%", height: "100%" },
-  energyOrbContent: { alignItems: "center", justifyContent: "center" },
   infoValue: { marginTop: 8, color: "#fff", fontWeight: "600", fontSize: 24 },
   infoSub: {
     marginTop: 4,
@@ -10402,48 +10256,10 @@ const styles = StyleSheet.create({
   },
   modeText: { color: theme.colors.subtext, fontWeight: "600", fontSize: 12 },
   modeTextActive: { color: theme.colors.text },
-  fanHeroCardFill: { flex: 1, alignSelf: "stretch", marginTop: 0 },
-  fanHeroBodyFill: { flex: 1 },
+  applianceHeroCardFill: { flex: 1, alignSelf: "stretch", marginTop: 0 },
   gateAutoLabel: { marginBottom: 4 },
   gateAutoHint: { marginBottom: 4 },
   gateAutoChipRow: { marginTop: 4 },
-  doorWrap: { alignItems: "center", marginTop: 10 },
-  doorFrame: {
-    width: 170,
-    height: 200,
-    borderRadius: 22,
-    backgroundColor: theme.colors.card2,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  doorPanel: {
-    width: 120,
-    height: 170,
-    borderRadius: 16,
-    backgroundColor: theme.colors.accent2,
-    borderWidth: 1,
-    borderColor: theme.colors.accent2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  doorHandle: {
-    width: 26,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: theme.colors.card2,
-    position: "absolute",
-    right: 14,
-  },
-  doorTitle: {
-    marginTop: 12,
-    color: stylesVars.ink,
-    fontWeight: "600",
-    fontSize: 16,
-  },
-  doorStatus: { marginTop: 4, color: stylesVars.subtext, fontWeight: "600" },
 
   // Light UI
   lightLayout: { gap: 12 },
@@ -10713,29 +10529,6 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   deviceLottie: { width: "100%", height: "100%" },
-  openStatusOverlay: {
-    position: "absolute",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 12,
-  },
-  openStatusValue: {
-    color: "#fff",
-    fontWeight: "600",
-    fontSize: 22,
-    textAlign: "center",
-    textShadowColor: "rgba(0,0,0,0.35)",
-    textShadowRadius: 6,
-  },
-  openStatusLabel: {
-    marginTop: 4,
-    color: "rgba(255,255,255,0.85)",
-    fontWeight: "600",
-    fontSize: 12,
-    textAlign: "center",
-    textShadowColor: "rgba(0,0,0,0.35)",
-    textShadowRadius: 6,
-  },
   laundryHeroCard: {
     marginTop: 14,
     borderWidth: 1,
@@ -11132,18 +10925,6 @@ const styles = StyleSheet.create({
   navCenterText: { color: stylesVars.ink, fontWeight: "600" },
 
   // Coffee UI
-  coffeeOrb: {
-    alignSelf: "center",
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: theme.colors.accent2,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
   coffeeOrbInner: { alignItems: "center", gap: 6 },
   coffeeName: { color: "#fff", fontWeight: "600", marginTop: 6 },
   coffeeRoom: { color: "rgba(255,255,255,0.85)", fontWeight: "600" },

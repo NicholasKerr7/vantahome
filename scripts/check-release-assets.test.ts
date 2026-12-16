@@ -41,7 +41,7 @@ function releaseFixture() {
       android: {
         icon: "./assets/release/icon.png",
         adaptiveIcon: {
-          foregroundImage: "./assets/release/adaptive-icon.png",
+          foregroundImage: "./assets/release/icon.png",
           backgroundColor: "#050612",
         },
         splash: { image: systemIcon, backgroundColor: "#050612" },
@@ -51,12 +51,10 @@ function releaseFixture() {
     },
     assets: {
       icon: { width: 1024, height: 1024, hasAlpha: false },
-      adaptive: { width: 1024, height: 1024, hasAlpha: false },
       splash: { width: 1024, height: 768, hasAlpha: false },
       androidSplash: { width: 1024, height: 1024, hasAlpha: true },
       favicon: { width: 48, height: 48, hasAlpha: false },
       iconDigest: "icon",
-      adaptiveDigest: "icon",
       splashDigest: "splash",
     },
     native: {
@@ -84,16 +82,20 @@ describe("release asset check", () => {
     expect(validateReleaseAssets(releaseFixture())).toEqual([]);
   });
 
+  test("uses one validated app icon for the Android adaptive foreground", () => {
+    const fixture = releaseFixture();
+    fixture.expoConfig.android.adaptiveIcon.foregroundImage = fixture.expoConfig.android.splash.image;
+    expect(validateReleaseAssets(fixture)).toContain("Expo platform icons must use the validated release icon.");
+  });
+
   test("rejects transparent app icons and stale native copies", () => {
     const fixture = releaseFixture();
     fixture.assets.icon.hasAlpha = true;
-    fixture.assets.adaptive.hasAlpha = true;
     fixture.native.iconDigest = "old-icon";
     fixture.native.splashDigests = ["old-splash", "old-splash", "old-splash"];
     expect(validateReleaseAssets(fixture)).toEqual(
       expect.arrayContaining([
         "App icon must be an opaque 1024x1024 PNG.",
-        "Adaptive foreground must be an opaque 1024x1024 PNG matching the app icon.",
         "Native iOS icon must match the release icon.",
         "Native iOS splash images must match the composited native arrival poster.",
       ]),

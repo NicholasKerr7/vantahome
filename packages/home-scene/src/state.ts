@@ -16,7 +16,7 @@ import { applyDeviceSetting, clampLevel, createPositionState, runDeviceActionSta
 export { applyDeviceSetting, clampLevel, createPositionState, runDeviceActionState, setDeviceLevelState, toggleDeviceState } from './deviceControlActions';
 import { DEVICES, getDevice, getRoom, isPositionDevice, ROOMS, type DeviceId, type FloorId, type PresetId, type RoomId, type ViewId } from './data';
 
-import type { DeviceState, DeviceStates } from './simulationTypes';
+import type { DeviceStates } from './simulationTypes';
 export type { DeviceState, DeviceStates } from './simulationTypes';
 type IndoorRoomId = RoomId;
 

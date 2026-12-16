@@ -51,6 +51,22 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — cleanup after packaging Preview 126
+
+- Removed unused dashboard components, redundant styles, type shims, obsolete
+  test helpers and four unreferenced animations. Retained the physical-device
+  screens, renderer lab and cinematic entrance. Android shares the approved
+  icon. Keep the site layout in `packages/home-scene/src/site-layout.json`.
+  Development and web builds serve that file at the existing model URL.
+- Updated stale native test fixtures and navigation paths. All 5,206 app tests
+  including the voice benchmark, 2,288 scene tests, 127 bridge tests and 64
+  script tests passed. The 21 browser comparisons found no layout changes
+  across phone and both tablet orientations. Type checks, release checks,
+  scene builds and Expo web export passed. The dependency review remains open
+  in the backlog. Evidence is in the sibling `work/cleanup126/` folder.
+- The rebuilt local property bundle is 32,771,065 bytes. The signed Preview
+  126 predates cleanup. No installation, deployment or home data change.
+
 ## December 16 — Preview 126 cinematic account entrance
 
 - [VantaHome Arrival](CINEMATIC_ACCESS_EXPERIENCE.md) now uses a fictional

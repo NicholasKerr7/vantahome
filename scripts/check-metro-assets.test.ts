@@ -44,7 +44,6 @@ describe("Expo's patched Metro asset pipeline", () => {
 
   test.each<[string, number, number]>([
     ["assets/release/icon.png", 1024, 1024],
-    ["assets/release/adaptive-icon.png", 1024, 1024],
     ["assets/release/splash-icon.png", 1024, 1024],
     ["assets/release/favicon.png", 48, 48],
     ["assets/brand/motion/vantahome-arrival-poster.png", 1024, 768],
