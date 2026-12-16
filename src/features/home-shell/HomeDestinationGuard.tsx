@@ -8,8 +8,10 @@ import { theme } from '../../theme/theme';
 import type { HomeDestination } from './homeDestinations';
 import { selectHomeNavigationAccess } from './homeNavigationAccess';
 
+type GuardedDestination = HomeDestination | 'scenes' | 'automations';
+
 /** Block direct links and unmount private content immediately when a role or membership changes. */
-export default function HomeDestinationGuard({ destination, children }: PropsWithChildren<{ destination: HomeDestination }>) {
+export default function HomeDestinationGuard({ destination, children }: PropsWithChildren<{ destination: GuardedDestination }>) {
   const navigation = useNavigation();
   const allowed = useHomeStore((state) => selectHomeNavigationAccess(state)[destination]);
   if (allowed) return <>{children}</>;

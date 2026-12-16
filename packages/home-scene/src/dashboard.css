@@ -200,8 +200,6 @@ html, body, #root { width: 100%; height: 100%; overflow: hidden; overscroll-beha
 /* The native header owns identity and atmosphere; give its former scene row back to the property. */
 .dashboard-shell.is-embedded { grid-template-rows: minmax(0, 1fr) 52px; gap: 8px; padding: 0 12px 8px; }
 .dashboard-shell.is-embedded .dashboard-workspace { grid-row: 1; grid-template-columns: minmax(0, 1fr) 242px; gap: 16px; }
-.dashboard-shell.is-embedded .dashboard-room-rail,
-.dashboard-shell.is-embedded .dashboard-dock { display: none; }
 .dashboard-shell.is-embedded .center-column { grid-template-rows: minmax(0, 1fr) 48px; gap: 8px; }
 .dashboard-shell.is-embedded .dashboard-room-bar { grid-row: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; border-top: 1px solid var(--line); }
 .dashboard-shell.is-embedded .dashboard-room-select { gap: 10px; }
@@ -217,7 +215,6 @@ html, body, #root { width: 100%; height: 100%; overflow: hidden; overscroll-beha
 [data-layout$='portrait'] .dashboard-shell.is-embedded { grid-template-rows: minmax(0, 1fr) 52px; padding: 0 12px 8px; gap: 8px; }
 [data-layout$='portrait'] .dashboard-shell.is-embedded .dashboard-workspace { display: block; }
 [data-layout$='portrait'] .dashboard-shell.is-embedded .center-column { grid-template-rows: minmax(0, 1fr) 48px; }
-[data-layout$='portrait'] .dashboard-shell.is-embedded .dashboard-dock { display: none; }
 
 @container app-viewport (max-width: 599px) {
   .dashboard-shell.is-embedded { padding-inline: 8px; }

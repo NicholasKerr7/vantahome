@@ -4,7 +4,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import type { LabLightState } from '../renderer-lab/lightStates';
+import type { LightAppearance } from '../lightAppearance';
 
 type Centre = [number, number, number];
 export type Face = 'west' | 'east' | 'road' | 'rear';
@@ -124,7 +124,7 @@ export function createHouseTrim() {
 export type HouseTrim = ReturnType<typeof createHouseTrim>;
 
 /** The gate, grounds and house share the same authorized, dimmable arrival circuit. */
-export function illuminateTrim(detail: Object3D, arrival?: LabLightState) {
+export function illuminateTrim(detail: Object3D, arrival?: LightAppearance) {
   const level = arrival?.on ? arrival.brightness / 100 : 0;
   const tint = arrival?.colorHex ?? '#ffffff';
   const lamps = detail.getObjectByName('house-trim-lamp');

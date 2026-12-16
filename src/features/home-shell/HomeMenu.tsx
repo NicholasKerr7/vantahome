@@ -10,7 +10,6 @@ import { HOME_MENU_PAGES, type HomeDestination } from './homeDestinations';
 type Props = {
   onClose: () => void;
   onSelect: (destination: HomeDestination) => void;
-  rendererAvailable: boolean;
   activityAvailable: boolean;
   availableDestinations?: Readonly<Partial<Record<HomeDestination, boolean>>>;
   motionAllowed?: boolean;
@@ -30,7 +29,7 @@ export function getMenuPageSize(availableHeight: number, fontScale: number): num
 }
 
 /** A utility directory complements the primary dock without introducing a scrolling menu. */
-export default function HomeMenu({ onClose, onSelect, rendererAvailable, activityAvailable, availableDestinations, motionAllowed = false }: Props) {
+export default function HomeMenu({ onClose, onSelect, activityAvailable, availableDestinations, motionAllowed = false }: Props) {
   const [sectionTitle, setSectionTitle] = useState<string>(HOME_MENU_PAGES[0].title);
   const [itemPage, setItemPage] = useState(0);
   const { width, height, fontScale } = useWindowDimensions();
@@ -40,9 +39,12 @@ export default function HomeMenu({ onClose, onSelect, rendererAvailable, activit
   const largeText = fontScale > 1.2;
   const stackedTabs = fontScale > 1.5;
   const compact = availableHeight < 600 || largeText;
-  const pages = HOME_MENU_PAGES.map((page) => ({ ...page, items: page.items.filter((item) =>
-    (!availableDestinations || availableDestinations[item.id]) && (item.id !== 'renderer' || rendererAvailable)
-    && (item.id !== 'activity' || activityAvailable)) })).filter((page) => page.items.length > 0);
+  const pages = HOME_MENU_PAGES.map((page) => ({
+    ...page,
+    items: page.items.filter((item) =>
+      (!availableDestinations || availableDestinations[item.id]) && (item.id !== 'activity' || activityAvailable),
+    ),
+  })).filter((page) => page.items.length > 0);
   const section = pages.find((page) => page.title === sectionTitle) ?? pages[0];
   const items = section?.items ?? [];
   const pageSize = getMenuPageSize(availableHeight, fontScale);

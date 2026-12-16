@@ -25,10 +25,8 @@ export function selectHomeNavigationAccess(state: HomeState, mode: RuntimeMode =
   const rooms = ready && selectVisibleRooms(state).length > 0;
   const cameras = devices && selectVisibleDevices(state).some((device) => device.kind === 'camera');
   const automations = ready && Boolean(member && roleHasPermission(member.role, 'automation.manage', overrides));
-  // The comparison renderer has no assigned-room projection, so only full-home administrators may open it.
-  const renderer = admin && (hasAccountScope || (member?.role === 'Owner' && !state.realtime.enabled && !state.realtime.useMqtt));
   return {
-    ready, admin, devices, rooms, cameras, automations, renderer,
+    ready, admin, devices, rooms, cameras, automations,
     // Scene execution can combine sensitive actions; keep its editor and runner with routine management.
     scenes: devices && rooms && automations,
     integrations: admin, audit: admin, health: devices,

@@ -129,7 +129,6 @@ EXPO_PUBLIC_VANTA_MODE=development
 EXPO_PUBLIC_SUPABASE_URL=https://dcevusczjtmdpzrxpdou.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=<STAGING_ANON_OR_PUBLISHABLE_KEY>
 EXPO_PUBLIC_ENABLE_3D_HOME=true
-EXPO_PUBLIC_ENABLE_RENDERER_LAB=false
 ```
 
 Replace the key placeholder with staging's client-public key. Never place a

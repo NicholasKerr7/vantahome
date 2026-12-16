@@ -68,14 +68,6 @@ jest.mock("../../theme/layout", () => ({
   DEFAULT_MAX_WIDTH: 860,
 }));
 
-jest.mock("../../components/BackgroundLines", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return function MockBackgroundLines() {
-    return <View />;
-  };
-});
-
 jest.mock("react-native-safe-area-context", () => {
   const React = require("react");
   return {

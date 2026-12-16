@@ -4,7 +4,7 @@ import type { DeviceDefinition } from '../../../packages/home-scene/src/data';
 import { formatCapabilityValue, readDeviceSetting, type DeviceCapability } from '../../../packages/home-scene/src/deviceCapabilities';
 import type { DeviceState } from '../../../packages/home-scene/src/simulationTypes';
 import { isOpeningDeviceKind, readOpeningPosition } from '../../../packages/home-scene/src/openingPosition';
-import LabSlider from '../renderer-lab/LabSlider';
+import DeviceSlider from '../../components/DeviceSlider';
 import SwitchMark from '../../components/SwitchMark';
 import { switchKeyboard } from '../../components/switchKeyboard';
 import type { SimulationDeviceControls } from './modelDeviceControls';
@@ -54,7 +54,7 @@ export function NativeCapabilityControl({ capability, device, state, client, dis
       <Text style={[styles.label, !stacked && styles.grow]}>{capability.label}</Text>
       <Text style={styles.value}>{formatted}</Text>
     </View>
-    {capability.type === 'range' && <LabSlider label={capability.label} min={capability.min} max={capability.max}
+    {capability.type === 'range' && <DeviceSlider label={capability.label} min={capability.min} max={capability.max}
       step={capability.step ?? 1} value={unavailable ? capability.min : Number(value)} valueText={formatted} disabled={disabled || unavailable}
       onValueChange={(next) => { if (!disabled && !unavailable) client.setSetting(device.id, capability.field, next); }} />}
   </View>;

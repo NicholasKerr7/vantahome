@@ -10,6 +10,7 @@ import { useHomeStore, type HomeState, type Scene } from '../../store/useHomeSto
 
 jest.mock('@expo/vector-icons/Ionicons', () => require('react-native').View);
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => require('react-native').View);
+jest.mock('../../components/useDecorativeMotion', () => ({ useDecorativeMotion: () => false }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../theme/layout', () => ({ useResponsive: () => ({ width: 390, height: 844, isLandscape: false, isTablet: false, contentWidth: 390, gutter: 22, topPad: 56, scale: 1 }) }));
 
@@ -36,8 +37,24 @@ beforeEach(() => {
   });
 });
 
+test('keeps whole-home and repair cards ahead of scenes in the home’s room order', () => {
+  const missingRoom: Scene = { ...legacyScene, id: 'archived', name: 'Old room', roomId: 'removed' };
+  const bedroom: Scene = { ...legacyScene, id: 'sleep', name: 'Sleep', roomId: 'bedroom',
+    actions: [{ type: 'patch', deviceId: 'bedside', patch: { isOn: false } }] };
+  const savedOrder = [bedroom, legacyScene, missingRoom, wholeScene];
+  useHomeStore.setState({ scenes: savedOrder });
+  const screen = render(<ScenesScreen />);
+
+  expect(screen.getByLabelText('Details for Good night')).toBeTruthy();
+  for (const label of ['Repair Old room', 'Details for Evening', 'Details for Sleep']) {
+    fireEvent.press(screen.getByLabelText('Next scenes page'));
+    expect(screen.getByLabelText(label)).toBeTruthy();
+  }
+  expect(useHomeStore.getState().scenes.map((scene) => scene.id)).toEqual(['sleep', 'evening', 'archived', 'night']);
+});
+
 test('creates a whole-home scene with selections retained across room filters', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Create scene'));
   expect(choice(screen, 'Whole home').props['aria-checked']).toBe(true);
   expect(choice(screen, 'Scene room: All rooms').props['aria-checked']).toBe(true);
@@ -57,7 +74,7 @@ test('creates a whole-home scene with selections retained across room filters', 
 });
 
 test('edits a whole-home scene without dropping devices or saved values from another room', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Details for Good night'));
   fireEvent.press(screen.getByText('Edit'));
   expect(screen.getByRole('radio', { name: 'Whole home' }).props.accessibilityState.checked).toBe(true);
@@ -68,7 +85,7 @@ test('edits a whole-home scene without dropping devices or saved values from ano
 });
 
 test('preserves the original room and values when editing an existing room scene', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Next scenes page'));
   fireEvent.press(screen.getByLabelText('Details for Evening'));
   fireEvent.press(screen.getByText('Edit'));
@@ -81,7 +98,7 @@ test('preserves the original room and values when editing an existing room scene
 test.each(['unchanged', 'renamed'])('retains default scene atmosphere after an %s editor save', (edit) => {
   const preset: Scene = { ...wholeScene, id: 'model-scene:night', modelPreset: 'night' };
   useHomeStore.setState({ scenes: [preset], devices: useHomeStore.getState().devices.map((device) => ({ ...device, color: '#AABBCC' })) });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Details for Good night'));
   fireEvent.press(screen.getByText('Edit'));
   if (edit === 'renamed') fireEvent.changeText(screen.getByLabelText('Scene name'), 'Rest');
@@ -94,7 +111,7 @@ test.each(['unchanged', 'renamed'])('retains default scene atmosphere after an %
 
 test('detaches default scene atmosphere when its device selection changes in the editor', () => {
   useHomeStore.setState({ scenes: [{ ...wholeScene, id: 'model-scene:night', modelPreset: 'night' }] });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Details for Good night'));
   fireEvent.press(screen.getByText('Edit'));
   fireEvent.press(screen.getByLabelText('Include Lamp'));
@@ -105,7 +122,7 @@ test('detaches default scene atmosphere when its device selection changes in the
 
 test('restricted members cannot inspect or select hidden-room scene devices', () => {
   useHomeStore.setState({ household: [{ id: 'guest', name: 'Guest', role: 'Guest', status: 'home' }], activeMemberId: 'guest', roomMembers: [{ memberId: 'guest', roomIds: ['living'] }] });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   expect(screen.queryByLabelText('Details for Good night')).toBeNull();
   expect(screen.getByLabelText('Details for Evening')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Create scene'));
@@ -114,7 +131,7 @@ test('restricted members cannot inspect or select hidden-room scene devices', ()
 });
 
 test('closes an editor when access to one of its whole-home devices is revoked', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Details for Good night'));
   fireEvent.press(screen.getByText('Edit'));
   act(() => { useHomeStore.setState({ household: [{ id: 'guest', name: 'Guest', role: 'Guest', status: 'home' }], activeMemberId: 'guest', roomMembers: [{ memberId: 'guest', roomIds: ['living'] }] }); });
@@ -130,7 +147,7 @@ test.each([
   { sessionEpoch: 1 }, { membershipReady: false },
   { activeMemberId: 'other-owner', household: [{ id: 'other-owner', name: 'Other owner', role: 'Owner', status: 'home' }] },
 ] satisfies Partial<HomeState>[])('closes and clears a new scene on household identity change even with reused device IDs %#', (change) => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Create scene'));
   fireEvent.changeText(screen.getByLabelText('Scene name'), 'Private draft');
   fireEvent.press(screen.getByLabelText('Include Lamp'));
@@ -145,7 +162,7 @@ test.each([
 });
 
 test('latches an away-and-back home change and rejects a previous editor callback after reopening', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Details for Good night'));
   fireEvent.press(screen.getByText('Edit'));
   fireEvent.changeText(screen.getByLabelText('Scene name'), 'Private edit');
@@ -163,7 +180,7 @@ test('latches an away-and-back home change and rejects a previous editor callbac
 });
 
 test('keeps normal telemetry from discarding a draft and keeps save controls outside scrolling content', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Create scene'));
   fireEvent.changeText(screen.getByLabelText('Scene name'), 'Telemetry-safe draft');
   fireEvent.press(screen.getByLabelText('Include Lamp'));
@@ -186,7 +203,7 @@ test('keeps an off scene child-lock change visible in the detailed action list',
     scenes: [{ id: 'stove-scene', name: 'Kitchen off', scope: 'home', roomId: '',
       actions: [{ type: 'patch', deviceId: 'stove', patch: { isOn: false, stoveLock: false } }] }],
   });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Details for Kitchen off'));
   const actions = screen.UNSAFE_getAllByType(ModalField).find((field) => field.props.label === 'Actions')!;
   expect(actions.findAllByProps({ children: 'Kitchen stove: off, child lock off' }).length).toBeGreaterThan(0);
@@ -200,7 +217,7 @@ test('repairs a removed target explicitly while preserving surviving raw command
   ] };
   useHomeStore.setState({ scenes: [original] });
   const devices = useHomeStore.getState().devices;
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Repair Good night'));
   expect(screen.UNSAFE_getAllByType(ModalActionRow).at(-1)?.props.actions[2].disabled).toBe(true);
   fireEvent.press(screen.getAllByText('Repair scene').at(-1)!);
@@ -213,7 +230,7 @@ test('repairs a removed target explicitly while preserving surviving raw command
 
 test('lets a moved room-scene retain its target through an explicit Whole home change', () => {
   useHomeStore.setState({ scenes: [legacyScene], devices: useHomeStore.getState().devices.map((device) => device.id === 'lamp' ? { ...device, roomId: 'bedroom' } : device) });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Repair Evening'));
   fireEvent.press(screen.getAllByText('Repair scene').at(-1)!);
   expect(screen.getByText(/1 outside this room/)).toBeTruthy();
@@ -225,11 +242,11 @@ test('lets a moved room-scene retain its target through an explicit Whole home c
 test('does not overwrite a scene revised while its repair editor was open', async () => {
   const broken: Scene = { ...wholeScene, actions: [...wholeScene.actions, { type: 'toggle', deviceId: 'removed', on: true }] };
   useHomeStore.setState({ scenes: [broken] });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Repair Good night'));
   fireEvent.press(screen.getAllByText('Repair scene').at(-1)!);
   const revised = { ...broken, name: 'New revision' };
-  act(() => useHomeStore.setState({ scenes: [revised] }));
+  act(() => { useHomeStore.setState({ scenes: [revised] }); });
   fireEvent.press(screen.getByText('Save'));
   await waitFor(() => expect(screen.getByText(/Close and reopen the editor/)).toBeTruthy());
   expect(useHomeStore.getState().scenes[0]).toBe(revised);

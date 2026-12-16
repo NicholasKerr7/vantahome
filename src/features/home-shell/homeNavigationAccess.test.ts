@@ -22,12 +22,12 @@ function householdState(role: HouseholdMember['role'], patch: Partial<HomeState>
 test.each(['Guest', 'Tenant'] as const)('%s navigation keeps assigned spaces and personal account tools', (role) => {
   const access = selectHomeNavigationAccess(householdState(role), 'alpha');
   expect(access).toMatchObject({ ready: true, rooms: true, devices: true, health: true, home: true, more: true, household: true, settings: true,
-    admin: false, cameras: false, scenes: false, automations: false, renderer: false, integrations: false, audit: false });
+    admin: false, cameras: false, scenes: false, automations: false, integrations: false, audit: false });
 });
 
-test('a member retains routine tools but cannot enter administrative or full-property preview routes', () => {
+test('a member retains routine tools without administrative access', () => {
   expect(selectHomeNavigationAccess(householdState('Member'), 'alpha')).toMatchObject({
-    rooms: true, health: true, cameras: true, scenes: true, automations: true, integrations: false, renderer: false, audit: false,
+    rooms: true, health: true, cameras: true, scenes: true, automations: true, integrations: false, audit: false,
   });
 });
 
@@ -44,7 +44,7 @@ test('effective overrides revoke routine/scene destinations and permit explicitl
   const denied = householdState('Member', { memberPermissionOverrides: [{ memberId: 'person', permission: 'automation.manage', allowed: false }] });
   expect(selectHomeNavigationAccess(denied, 'alpha')).toMatchObject({ automations: false, scenes: false });
   const delegated = householdState('Tenant', { memberPermissionOverrides: [{ memberId: 'person', permission: 'automation.manage', allowed: true }] });
-  expect(selectHomeNavigationAccess(delegated, 'alpha')).toMatchObject({ automations: true, scenes: true, renderer: false });
+  expect(selectHomeNavigationAccess(delegated, 'alpha')).toMatchObject({ automations: true, scenes: true, integrations: false });
 });
 
 test.each([
@@ -53,7 +53,7 @@ test.each([
 ])('cached owner roles cannot bypass an incomplete or changed membership: %j', (patch) => {
   const access = selectHomeNavigationAccess(householdState('Owner', patch), 'alpha');
   expect(access).toMatchObject({ ready: false, admin: false, devices: false, health: false, rooms: false, cameras: false,
-    automations: false, renderer: false, integrations: false, audit: false, household: true, settings: true });
+    scenes: false, automations: false, integrations: false, audit: false, household: true, settings: true });
 });
 
 test('expired guests lose private destinations but keep their profile and invite inbox', () => {
@@ -74,13 +74,17 @@ test('verified Owner health access preserves the canonical protection against de
   expect(selectHomeNavigationAccess({ ...state, membershipReady: false }, 'alpha').health).toBe(false);
 });
 
-test('renderer comparison is limited to verified administrators or the offline demo owner', () => {
-  expect(selectHomeNavigationAccess(householdState('Owner'), 'alpha').renderer).toBe(true);
-  expect(selectHomeNavigationAccess(householdState('Admin'), 'alpha').renderer).toBe(true);
+test.each(['Owner', 'Admin'] as const)('%s retains administrative tools without a renderer lab destination', (role) => {
+  const access = selectHomeNavigationAccess(householdState(role), 'alpha');
+  expect(access).toMatchObject({ ready: true, integrations: true, audit: true });
+  expect(access).not.toHaveProperty('renderer');
+});
+
+test('offline demo keeps its home tools without unlocking private routes in a signed-in build', () => {
   const offline = householdState('Owner', { accountUserId: null, authenticatedUserId: null, accountHomeId: null, activeHomeId: null, membershipReady: false,
     realtime: { ...seed.realtime, enabled: false, useMqtt: false } });
-  expect(selectHomeNavigationAccess(offline, 'demo').renderer).toBe(true);
-  expect(selectHomeNavigationAccess(offline, 'alpha').renderer).toBe(false);
-  expect(selectHomeNavigationAccess({ ...offline, realtime: { ...offline.realtime, enabled: true } }, 'demo').renderer).toBe(false);
-  expect(selectHomeNavigationAccess({ ...offline, household: [{ ...offline.household[0], role: 'Admin' }] }, 'demo').renderer).toBe(false);
+  const demo = selectHomeNavigationAccess(offline, 'demo');
+  expect(demo).toMatchObject({ ready: true, devices: true, rooms: true, integrations: true });
+  expect(demo).not.toHaveProperty('renderer');
+  expect(selectHomeNavigationAccess(offline, 'alpha')).toMatchObject({ ready: false, rooms: false, devices: false, integrations: false });
 });

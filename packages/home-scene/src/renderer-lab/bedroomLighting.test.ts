@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Color } from 'three';
 import { describe, expect, it } from 'vitest';
+import { linearLightColor } from './lightStates';
 import {
   BEDROOM_DIFFUSER_OFFSET, BEDROOM_LIGHT_COLOR, BEDROOM_LIGHT_INTENSITY,
   BEDROOM_LIGHT_LINEAR_COLOR, BEDROOM_LIGHT_RADIUS, BEDROOM_LIGHT_RIG, bedroomLightAppearance,
@@ -21,6 +22,13 @@ function fixtureDocument(): FixtureDocument {
 }
 
 describe('shared bedroom light rig', () => {
+  it('matches Three.js linear RGB conversion for Filament light colors', () => {
+    for (const color of ['#ffe2b8', '#B38CFF', '#ff0000', '#003366']) {
+      const expected = new Color(color).toArray();
+      linearLightColor(color).forEach((channel, index) => expect(channel).toBeCloseTo(expected[index], 8));
+    }
+  });
+
   it('aligns all three emitters below their actual exported diffusers', () => {
     const document = fixtureDocument();
     const nodes = document.nodes.filter(({ name }) => name.startsWith('lab-light-'));

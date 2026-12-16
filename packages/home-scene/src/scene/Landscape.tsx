@@ -20,7 +20,7 @@ import { fitEstateGrounds } from './estateGrounds';
 import { fitMovingGate } from './estateGate';
 import { disposeHouseDetail } from './houseExterior';
 import { illuminateTrim } from './houseTrim';
-import { readLabLightState } from '../lightAppearance';
+import { readLightAppearance } from '../lightAppearance';
 import { replaceBakedPavilion, disposePavilionReplacement } from './pavilionReplacement';
 import { PEDESTRIAN_GATE_ID } from '../pedestrianGate';
 import { createPedestrianLeaf, pedestrianAngle } from './pedestrianEntrance';
@@ -72,7 +72,7 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
   useLayoutEffect(() => {
     const path = getDevice('grounds-light');
     const light = path && canViewSceneDevice(access, path.id)
-      ? readLabLightState(path, readDevice(deviceStates, path.id)) : undefined;
+      ? readLightAppearance(path, readDevice(deviceStates, path.id)) : undefined;
     illuminateTrim(grounds, light);
     illuminateTrim(gateFinish, light);
   }, [access, deviceStates, grounds, gateFinish]);

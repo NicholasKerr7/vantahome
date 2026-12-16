@@ -10,12 +10,11 @@ import { voiceCommandFeedback } from './voiceCommandFeedback';
 import { voicePropertyContext, permittedVoiceVocabulary } from './voicePropertyContext';
 import { useHomeStore } from '../../store/useHomeStore';
 import { useVoiceRecognition } from './useVoiceRecognition';
-import CinematicSurface from '../../components/CinematicSurface';
 import VoiceSignal from './VoiceSignal';
 import { homeVoiceStyles as styles } from './homeVoiceStyles';
 
-/** A tap-to-speak simulation surface shared by the 3D home and its full device controls. */
-export default function HomeVoicePanel({ onClose, embedded = false }: { onClose: () => void; embedded?: boolean }) {
+/** Direct commands share the assistant’s heading, modal focus and close action. */
+export default function HomeVoicePanel() {
   const { client, ready, status } = useSimulationControls();
   const { height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -38,11 +37,7 @@ export default function HomeVoicePanel({ onClose, embedded = false }: { onClose:
   useEffect(() => { if (!ready) cancel(); }, [ready, cancel]);
   const message = status === 'disconnected' ? 'Your account or connection changed. Close and reopen voice control.'
     : status === 'error' ? 'Changes are in this session, but could not be saved on this device.' : error ?? feedback;
-  const content = <View accessibilityViewIsModal={!embedded} style={styles.body}>
-    {!embedded && <View style={styles.row}>
-      <View style={styles.grow}><Text style={styles.eyebrow}>YOUR HOME · SIMULATION</Text><Text accessibilityRole="header" style={styles.title}>Voice control</Text></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close voice control" onPress={() => { cancel(); onClose(); }} style={styles.button}><Text style={styles.label}>Done</Text></Pressable>
-    </View>}
+  return <View style={styles.body}>
     {!typing && !compact && <VoiceSignal listening={listening} />}
     {!typing && <Text style={styles.detail}>{compact ? 'Speak or type a room or device command.' : 'Control the house by room or device name. Voice and touch share the same saved simulation.'}</Text>}
     {Platform.OS !== 'web' && !typing && <Pressable accessibilityRole="button" accessibilityLabel={listening ? 'Finish speaking' : 'Start speaking'}
@@ -61,6 +56,5 @@ export default function HomeVoicePanel({ onClose, embedded = false }: { onClose:
     </View>
     <View style={styles.feedback}><Text accessibilityLiveRegion="polite" style={styles.feedbackText}>{listening ? 'Say one command. I finish after a short pause; tap to finish sooner.' : message}</Text></View>
     {!typing && <Text style={styles.detail}>{Platform.OS === 'web' ? 'Type to try voice commands in this preview.' : compact ? 'The microphone listens only after you tap.' : 'The microphone listens only after you tap. Your phone’s speech service may require a network connection.'}</Text>}
-    </View>;
-  return embedded ? content : <CinematicSurface style={[styles.card, compact && styles.compact]}>{content}</CinematicSurface>;
+  </View>;
 }

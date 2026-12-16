@@ -1,9 +1,6 @@
-import { useHomeStore } from "../../store/useHomeStore";
-import { selectHomeNavigationAccess } from "../home-shell/homeNavigationAccess";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import AccountSignOut from "../account/AccountSignOut";
 import AvatarChip from "../../components/AvatarChip";
 import Pressable from "../../components/Pressable";
 import {
@@ -12,8 +9,6 @@ import {
   DeepTabs,
 } from "../../components/deep/DeepScreen";
 import { theme } from "../../theme/theme";
-import { integrationStatusLabel } from "../integrations/integrationCatalog";
-import { getVoiceLinkConfiguration } from "../integrations/voiceLinkService";
 import { householdStyles as styles } from "./householdStyles";
 import {
   ProfileChoice,
@@ -268,63 +263,5 @@ export function PreferencesPage({ model }: { model: ProfileWorkspaceModel }) {
         </View>
       )}
     </View>
-  );
-}
-
-/** Keep linked-service status and account access together, with direct setup routes. */
-export function AccessPage({
-  model,
-  onIntegrations,
-}: {
-  model: ProfileWorkspaceModel;
-  onIntegrations: () => void;
-}) {
-  const canManageIntegrations = useHomeStore((state) => selectHomeNavigationAccess(state).integrations);
-  /** Recheck current membership before opening a previously rendered service action. */
-  const reviewIntegrations = () => {
-    if (selectHomeNavigationAccess(useHomeStore.getState()).integrations) onIntegrations();
-  };
-  return (
-    <DeepCard style={styles.fill}>
-      <ProfileForm>
-        <View style={styles.section}>
-          <Text style={styles.eyebrow}>CONNECTED LIVING</Text>
-          <Text style={styles.title}>A home that listens.</Text>
-          <Text style={styles.subtitle}>
-            Voice assistants, bridges, and your account.
-          </Text>
-        </View>
-        {canManageIntegrations && model.serviceItems.map((item) => (
-          <View key={item.provider} style={[styles.row, styles.rowDivider]}>
-            <View style={styles.serviceIcon}>
-              <Ionicons
-                name={item.icon}
-                size={20}
-                color={theme.colors.accentText}
-              />
-            </View>
-            <View style={styles.heading}>
-              <Text style={styles.rowText}>{item.label}</Text>
-              <Text style={styles.detail}>
-                {integrationStatusLabel(
-                  item.provider,
-                  model.integrations[item.provider]?.status,
-                  Boolean(getVoiceLinkConfiguration(item.provider)),
-                )}
-              </Text>
-            </View>
-            <DeepAction
-              label="Review"
-              accessibilityLabel={`Review ${item.label} setup`}
-              onPress={reviewIntegrations}
-            />
-          </View>
-        ))}
-        <View style={styles.section}>
-          <Text style={styles.label}>Account</Text>
-          <AccountSignOut />
-        </View>
-      </ProfileForm>
-    </DeepCard>
   );
 }

@@ -44,6 +44,20 @@ test('backgrounding cancels speech before late recognition results can run a com
   hook.unmount(); await settle();
 });
 
+test('leaving direct controls cancels an active recording and ignores its last words', async () => {
+  const run = jest.fn();
+  const hook = renderHook(() => useVoiceRecognition(run));
+  await act(async () => { await hook.result.current.start(); });
+  expect(hook.result.current.listening).toBe(true);
+  const lateResult = Voice.onSpeechResults;
+  hook.unmount();
+  await settle();
+  expect(Voice.cancel).toHaveBeenCalledTimes(1);
+  expect(Voice.destroy).toHaveBeenCalledTimes(1);
+  act(() => { lateResult({ value: ['turn on kitchen lights'] }); jest.advanceTimersByTime(1000); });
+  expect(run).not.toHaveBeenCalled();
+});
+
 test('closing during asynchronous startup cannot leave the microphone listening', async () => {
   let startComplete!: () => void;
   jest.mocked(Voice.start).mockImplementationOnce(() => new Promise((resolve) => { startComplete = () => resolve(undefined); }));

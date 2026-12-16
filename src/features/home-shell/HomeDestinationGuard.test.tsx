@@ -19,15 +19,18 @@ test('unmounts an already-open private destination immediately when its administ
   expect(screen.getByLabelText('Return to your home')).toBeTruthy();
 });
 
-test('never mounts private children while membership is refreshing', () => {
-  useHomeStore.setState({ membershipReady: false });
-  const mounted = jest.fn();
-  /** Detect execution of private screen hooks, rather than just hidden text. */
-  function PrivateScreen() { mounted(); return <Text>Private content</Text>; }
-  const screen = render(<HomeDestinationGuard destination="renderer"><PrivateScreen /></HomeDestinationGuard>);
-  expect(mounted).not.toHaveBeenCalled();
-  expect(screen.queryByText('Private content')).toBeNull();
-});
+test.each(['integrations', 'rooms', 'cameras', 'health', 'notifications', 'audit', 'scenes', 'automations'] as const)(
+  'never mounts %s while membership is refreshing', (destination) => {
+    useHomeStore.setState({ membershipReady: false });
+    const mounted = jest.fn();
+    /** Detect execution of private screen hooks, rather than just hidden text. */
+    function PrivateScreen() { mounted(); return <Text>Private content</Text>; }
+    const screen = render(<HomeDestinationGuard destination={destination}><PrivateScreen /></HomeDestinationGuard>);
+    expect(mounted).not.toHaveBeenCalled();
+    expect(screen.queryByText('Private content')).toBeNull();
+    expect(screen.getByLabelText('Return to your home')).toBeTruthy();
+  },
+);
 
 test('health direct entry allows a Member but unmounts immediately after device viewing is revoked', () => {
   useHomeStore.setState({ household: [{ id: 'person', role: 'Member', name: 'Person', status: 'home' }] });
@@ -35,15 +38,5 @@ test('health direct entry allows a Member but unmounts immediately after device 
   expect(screen.getByText('Scoped device health')).toBeTruthy();
   act(() => { useHomeStore.setState({ memberPermissionOverrides: [{ memberId: 'person', permission: 'device.view', allowed: false }] }); });
   expect(screen.queryByText('Scoped device health')).toBeNull();
-  expect(screen.getByLabelText('Return to your home')).toBeTruthy();
-});
-
-test('health direct entry cannot mount while membership is unverified', () => {
-  useHomeStore.setState({ membershipReady: false });
-  const mounted = jest.fn();
-  /** Guarded hooks must not run before the current household has been verified. */
-  function HealthContent() { mounted(); return <Text>Scoped device health</Text>; }
-  const screen = render(<HomeDestinationGuard destination="health"><HealthContent /></HomeDestinationGuard>);
-  expect(mounted).not.toHaveBeenCalled();
   expect(screen.getByLabelText('Return to your home')).toBeTruthy();
 });

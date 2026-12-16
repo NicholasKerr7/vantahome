@@ -3,7 +3,7 @@ import { DEVICES, getDevice, type DeviceDefinition } from './data';
 import { deviceActionFeedback, getCapabilities, validateSetting } from './deviceCapabilities';
 import { applyDeviceSetting, runDeviceActionState } from './deviceControlActions';
 import { createDefaultDevicePlacement, getRuntimePlacements, replaceRuntimeDevices } from './devicePlacement';
-import { readLabLightState } from './lightAppearance';
+import { readLightAppearance } from './lightAppearance';
 import { synchronizeSolarLights } from './lightingAutomation';
 import {
   LIGHT_COLOR_PRESETS, LIGHT_WHITE_PRESETS, lightingActionId, readLightingControllerState,
@@ -74,7 +74,7 @@ describe('shared lighting controller', () => {
     ['focus', 'Focus', 1], ['relax', 'Relax', 0.6], ['sunset', 'Sunset', 0.5], ['party', 'Party', 0.8],
   ] as const)('matches the property preview for %s without replacing the saved manual settings', (effect, effectLabel, gain) => {
     const state = { on: true, level: 50, settings: { color: '#B69CFF', colorTempK: 4000, lightColorMode: 'temperature', lightEffect: effect } };
-    const appearance = readLabLightState(light, state);
+    const appearance = readLightAppearance(light, state);
     expect(readLightingControllerState(light, state)).toMatchObject({
       brightness: 50, color: '#B69CFF', colorMode: 'temperature', temperatureK: 4000,
       effect, effectLabel, previewColor: appearance.colorHex, previewBrightness: 50 * gain,

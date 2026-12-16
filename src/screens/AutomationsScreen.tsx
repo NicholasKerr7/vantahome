@@ -1,8 +1,7 @@
 import React, { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useShallow } from "zustand/react/shallow";
 import type { RootStackParamList } from "../app/AppNavigator";
 import { openHomeFeature } from "../app/homeNavigation";
@@ -10,22 +9,16 @@ import { useHomeStore } from "../store/useHomeStore";
 import { canManageRoutines } from "../store/routines";
 import { selectReviewableRoutines } from "../features/devices/definitionReviewAccess";
 import { getRoutineDependencyHealth } from "../features/devices/deviceChangeImpact";
-import { theme } from "../theme/theme";
 import { EmbeddedAutomations } from "./components/EmbeddedCollections";
 import { useCollectionDirectory } from "./components/useCollectionDirectory";
 
-export type AutomationsScreenProps = {
-  /** The home workspace supplies safe areas, the title and primary navigation. */
-  embedded?: boolean;
+type AutomationsScreenProps = {
   /** Device controls can open this same collection filtered to their relevant routines. */
   deviceId?: string;
 };
 
 /** Present schedules and advanced sequences as one bounded Routines collection and one creation path. */
-export default function AutomationsScreen({
-  embedded = false,
-  deviceId,
-}: AutomationsScreenProps = {}) {
+export default function AutomationsScreen({ deviceId }: AutomationsScreenProps = {}) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const routines = useHomeStore(useShallow(selectReviewableRoutines));
@@ -69,7 +62,7 @@ export default function AutomationsScreen({
     }
   }
 
-  const content = (
+  return (
     <View style={styles.content} testID="automations-screen-content">
       <EmbeddedAutomations
         routines={filtered}
@@ -95,26 +88,9 @@ export default function AutomationsScreen({
       />
     </View>
   );
-  if (embedded) return content;
-  return (
-    <SafeAreaView style={styles.root}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Routines
-      </Text>
-      {content}
-    </SafeAreaView>
-  );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, minHeight: 0, backgroundColor: theme.colors.bg0 },
-  title: {
-    color: theme.colors.text,
-    fontSize: 26,
-    fontWeight: "500",
-    paddingHorizontal: 18,
-    paddingTop: 12,
-  },
   content: {
     flex: 1,
     minHeight: 0,

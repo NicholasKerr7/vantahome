@@ -1,6 +1,6 @@
 // Fabric recycles UISlider views, but this SDK skips props equal to its defaults
-// (minimum0, maximum1, value0). Non-default fixed bounds and a positive value force
-// every recycled view to synchronize, including a logically closed gate at0%.
+// (minimum 0, maximum 1, value 0). Non-default fixed bounds and a positive value force
+// every recycled view to synchronize, including a logically closed gate at 0%.
 export const NATIVE_SLIDER_MIN = 1;
 export const NATIVE_SLIDER_MAX = 101;
 const NATIVE_SPAN = NATIVE_SLIDER_MAX - NATIVE_SLIDER_MIN;

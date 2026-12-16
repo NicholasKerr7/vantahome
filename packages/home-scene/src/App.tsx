@@ -359,11 +359,11 @@ export default function App(): ReactNode {
     {!embedded && <DashboardHeader environment={environment} onSettings={openPreferences} onEnvironment={openEnvironment} />}
     <DashboardRoomBar inert={scenePreviewActive} onRooms={() => setLibrary('rooms')} />
     <main id="home-workspace" className="workspace dashboard-workspace">
-      <DashboardRooms inert={scenePreviewActive} onBrowse={() => setLibrary('rooms')} />
+      {!embedded && <DashboardRooms inert={scenePreviewActive} onBrowse={() => setLibrary('rooms')} />}
       <div className="center-column"><HomeViewport environment={environment} reducedMotion={reducedMotion} onFullControls={openFullControls} onRooms={() => setLibrary('assigned-rooms')} sheetDeviceId={sheetDeviceId} onCloseFullControls={closeFullControls} covered={graphicsCovered} idleAllowed={simulationHydrated && !documentHidden && !emergencyActive} /><DashboardScenes inert={scenePreviewActive} /></div>
       <div id="room-controls" tabIndex={-1} inert={scenePreviewActive}><DashboardInspector onFullControls={openFullControls} onBrowseDevices={() => setLibrary('devices')} /></div>
     </main>
-    <DashboardDock inert={scenePreviewActive} onRooms={() => setLibrary('rooms')} onDevices={() => setLibrary('devices')} />
+    {!embedded && <DashboardDock inert={scenePreviewActive} onRooms={() => setLibrary('rooms')} onDevices={() => setLibrary('devices')} />}
     {!orientationPaused && library ? <DashboardLibrary environment={environment} onEnvironment={() => setLibrary('environment')} key={library} view={library} reducedMotion={reducedMotion} systemReducedMotion={prefersReduced} onClose={() => setLibrary(null)} onDevice={(id) => { selectDevice(id); openFullControls(id); }} /> : null}
     {!orientationPaused && sheetDeviceId ? <DeviceControlSheet deviceId={sheetDeviceId} onClose={closeFullControls} /> : null}
     {!embedded ? <SafetyPreview /> : null}

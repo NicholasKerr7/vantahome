@@ -65,14 +65,6 @@ jest.mock("@expo/vector-icons/MaterialCommunityIcons", () => {
   };
 });
 
-jest.mock("../../components/BackgroundLines", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return function MockBackgroundLines() {
-    return <View />;
-  };
-});
-
 jest.mock("react-native-safe-area-context", () => {
   const React = require("react");
   return {

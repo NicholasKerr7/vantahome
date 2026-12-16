@@ -4,7 +4,7 @@ import { MathUtils, Object3D, SpotLight } from 'three';
 import { DEVICES, type DeviceDefinition } from '../data';
 import type { DeviceState } from '../state';
 import { readDevice } from './types';
-import { readLabLightState } from '../lightAppearance';
+import { readLightAppearance } from '../lightAppearance';
 
 interface SolarLightPoolsProps {
   deviceStates: Record<string, DeviceState>;
@@ -29,7 +29,7 @@ function SolarLightPool({
     aim.position.set(0, 0.02, -0.95);
     return aim;
   }, []);
-  const appearance = readLabLightState(device, state);
+  const appearance = readLightAppearance(device, state);
   const intensity = appearance.on ? appearance.brightness * 0.8 : 0;
   const initialIntensity = useRef(intensity);
   useFrame((_, delta) => {

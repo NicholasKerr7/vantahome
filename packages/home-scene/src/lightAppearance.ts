@@ -1,7 +1,14 @@
 import type { DeviceDefinition } from './data';
 import { readDeviceSetting } from './deviceCapabilities';
 import type { DeviceState } from './simulationTypes';
-import type { LabLightState } from './renderer-lab/lightStates';
+
+/** Small renderer snapshot: catalog actions and hardware commands never enter this contract. */
+export interface LightAppearance {
+  on: boolean;
+  brightness: number;
+  colorTemperature: number;
+  colorHex: string;
+}
 
 const TEMPERATURE_PALETTE: [number, [number, number, number]][] = [
   [2000, [255, 137, 18]], [3200, [255, 198, 140]], [4500, [255, 227, 201]], [6500, [255, 249, 253]],
@@ -22,7 +29,7 @@ export function lightTemperatureColor(kelvin: number): string {
 }
 
 /** Resolve catalog light settings to one steady visual, including independent power and brightness. */
-export function readLabLightState(device: DeviceDefinition, state: DeviceState): LabLightState {
+export function readLightAppearance(device: DeviceDefinition, state: DeviceState): LightAppearance {
   const temperature = Number(readDeviceSetting(device, state, 'colorTempK'));
   const colorTemperature = Math.max(2000, Math.min(6500, Number.isFinite(temperature) ? temperature : 3200));
   const storedColor = readDeviceSetting(device, state, 'color');

@@ -13,10 +13,11 @@ jest.mock('../home-voice/useVoiceRecognition', () => ({ useVoiceRecognition: (ca
   mockTranscript = callback;
   return { listening: false, error: null, start: mockSpeechStart, stop: jest.fn(), cancel: mockSpeechCancel };
 } }));
-jest.mock('../home-voice/HomeVoicePanel', () => {
-  const { Text } = require('react-native');
-  return { __esModule: true, default: ({ embedded }: { embedded: boolean }) => <Text>{embedded ? 'Embedded direct controls' : 'Standalone direct controls'}</Text> };
-});
+// Render the real Controls tab while keeping tests independent of the simulation transport.
+jest.mock('../three-d-home/useSimulationControls', () => ({
+  useSimulationControls: () => ({ ready: true, status: 'saved', client: { getSnapshot: jest.fn() } }),
+}));
+jest.mock('../home-voice/voicePropertyContext', () => ({ permittedVoiceVocabulary: () => [], voicePropertyContext: () => ({}) }));
 jest.mock('../../components/useDecorativeMotion', () => ({ useDecorativeMotion: () => false }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: require('react-native').View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -62,10 +63,25 @@ test('switching to Controls cancels and clears cloud work, with one shared assis
   expect(mockSpeechCancel).toHaveBeenCalled();
   expect(mockAssistant.cancel).toHaveBeenCalled();
   expect(mockAssistant.clear).toHaveBeenCalled();
-  expect(screen.getByText('Embedded direct controls')).toBeTruthy();
+  expect(screen.getByLabelText('Home voice command')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start speaking' })).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Direct voice controls', selected: true })).toBeTruthy();
+  expect(screen.queryByLabelText('Close voice control')).toBeNull();
+  expect(screen.getAllByLabelText('Close home assistant')).toHaveLength(1);
   expect(screen.queryByLabelText('Question for Vanta assistant')).toBeNull();
   fireEvent.press(screen.getByLabelText('Ask assistant'));
   expect(screen.getByLabelText('Question for Vanta assistant').props.value).toBe('');
+});
+
+test('the accessibility escape gesture exits direct controls through the shared assistant', () => {
+  const close = jest.fn();
+  const screen = render(<HomeAssistantPanel modal onClose={close} onReviewScene={jest.fn()} />);
+  fireEvent.press(screen.getByLabelText('Direct voice controls'));
+  mockSpeechCancel.mockClear();
+  fireEvent(screen.getByLabelText('Home voice command'), 'accessibilityEscape');
+  expect(mockSpeechCancel).toHaveBeenCalledTimes(1);
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(mockAssistant.ask).not.toHaveBeenCalled();
 });
 
 test('a missing provider keeps the local brief useful and offers recovery without invented AI answers', () => {

@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { usePavilionPresentation } from '../PavilionInspection';
 import { PavilionStudio } from './PavilionStudio';
 import { getDevice } from '../data';
-import { readLabLightState } from '../lightAppearance';
+import { readLightAppearance } from '../lightAppearance';
 import { canViewSceneDevice } from '../sceneAccess';
 import { createPavilionArchitecture, createPavilionDoors, createPavilionRoof, createPavilionShutter, disposePavilionArchitecture, PAVILION_DOWNLIGHTS } from './pavilionArchitecture';
 import { PAVILION_EQUIPMENT, PAVILION_INDICATORS, PAVILION_ROTATION, type PavilionDeviceId, type PavilionPoint } from './pavilionLayout';
@@ -62,7 +62,7 @@ export function PavilionBuilding({ access, deviceStates, reducedMotion, illumina
   const fraction = openingFraction(shutterState.level);
   const opening = useRef(fraction);
   const lightDevice = getDevice('utility-light')!;
-  const light = readLabLightState(lightDevice, permitted('utility-light'));
+  const light = readLightAppearance(lightDevice, permitted('utility-light'));
   const lit = light.on && light.brightness > 0;
   useLayoutEffect(() => {
     const finishes = [building, roof, doors].map(prepareCinematicMaterials);

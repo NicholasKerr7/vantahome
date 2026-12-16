@@ -3,7 +3,7 @@ import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { randomUUID } from 'expo-crypto';
 import ScenesScreen from '../../screens/ScenesScreen';
 import ModalActionRow from '../../components/ModalActionRow';
-import LabSlider from '../renderer-lab/LabSlider';
+import DeviceSlider from '../../components/DeviceSlider';
 import { useHomeStore, type Scene } from '../../store/useHomeStore';
 import { virtualSceneHome } from '../scenes/sceneTestFixtures';
 import { clearAssistantDraft, stageAssistantDraft } from './assistantDraftHandoff';
@@ -26,7 +26,7 @@ function lightDraft(): Omit<Scene, 'id'> {
 /** Mount the actual one-use handoff and ordinary scene editor without saving the draft. */
 function openDraft(draft = lightDraft()) {
   const token = stageAssistantDraft(draft, Date.now() + 60_000);
-  return render(<ScenesScreen embedded assistantDraftToken={token} />);
+  return render(<ScenesScreen assistantDraftToken={token} />);
 }
 
 beforeEach(() => {
@@ -84,7 +84,7 @@ test('Member creates a scene manually, reopens it, and requests execution only o
   const home = useHomeStore.getState();
   useHomeStore.setState({ household: [{ ...home.household[0], role: 'Member' }] });
   const light = home.devices.find((device) => device.id === 'registry-device:living-light')!;
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Create scene'));
   fireEvent.changeText(screen.getByLabelText('Scene name'), 'Member evening');
   fireEvent.press(screen.getByLabelText('One room'));
@@ -103,7 +103,7 @@ test('Member creates a scene manually, reopens it, and requests execution only o
   screen.unmount();
 
   // Remount proves the collection reads the saved store entry; native cold-start persistence is a separate check.
-  const reopened = render(<ScenesScreen embedded />);
+  const reopened = render(<ScenesScreen />);
   fireEvent.press(reopened.getByLabelText('Details for Member evening'));
   expect(runScene).not.toHaveBeenCalled();
   const detailActions = reopened.UNSAFE_getAllByType(ModalActionRow)
@@ -127,7 +127,7 @@ test('saving a TV power-only proposal never captures its current channel, volume
 
 test('editing a proposed brightness changes that field without adding unrelated defaults', () => {
   const screen = openDraft();
-  const slider = screen.UNSAFE_getAllByType(LabSlider).find((node) => node.props.label.endsWith(' brightness'))!;
+  const slider = screen.UNSAFE_getAllByType(DeviceSlider).find((node) => node.props.label.endsWith(' brightness'))!;
   expect(slider.props.value).toBe(25);
   act(() => { slider.props.onValueChange(42); });
   fireEvent.changeText(screen.getByLabelText('Scene name'), 'My evening');
@@ -176,7 +176,7 @@ test('revoked scene permission is rechecked by Save after review was already ope
 test('expired handoff tokens cannot open or save a scene draft', () => {
   const token = stageAssistantDraft(lightDraft(), Date.now() + 1000);
   act(() => { jest.advanceTimersByTime(1001); });
-  const screen = render(<ScenesScreen embedded assistantDraftToken={token} />);
+  const screen = render(<ScenesScreen assistantDraftToken={token} />);
   expect(screen.queryByLabelText('Scene name')).toBeNull();
   expect(useHomeStore.getState().scenes).toEqual([]);
   screen.unmount();

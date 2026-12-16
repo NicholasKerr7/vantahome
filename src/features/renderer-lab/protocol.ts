@@ -1,6 +1,5 @@
 import type { WeatherSettings } from '../../../packages/home-scene/src/renderer-lab/weather';
 import type { LabLightStates } from '../../../packages/home-scene/src/renderer-lab/lightStates';
-export type { LabLightState, LabLightStates } from '../../../packages/home-scene/src/renderer-lab/lightStates';
 
 export type { WeatherKind, WeatherChoice, WeatherSettings } from '../../../packages/home-scene/src/renderer-lab/weather';
 

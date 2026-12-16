@@ -46,6 +46,8 @@ def read_preview_environment(filename):
             raise ValueError("A public staging API key is required.") from None
         if claims.get("role") != "anon" or claims.get("ref") != STAGING_URL.split("//")[1].split(".")[0]:
             raise ValueError("Only the staging anonymous API key may enter this build.")
+    # Older staging profiles may still supply this retired flag. Never forward it.
+    values.pop("EXPO_PUBLIC_ENABLE_RENDERER_LAB", None)
     return values
 
 

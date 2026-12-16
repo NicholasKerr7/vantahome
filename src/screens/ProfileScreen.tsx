@@ -8,7 +8,6 @@ import {
   DeepTabs,
 } from "../components/deep/DeepScreen";
 import {
-  AccessPage,
   IdentityPage,
   PreferencesPage,
 } from "../features/household/ProfilePages";
@@ -18,19 +17,19 @@ import { useProfileWorkspace } from "../features/household/useProfileWorkspace";
 import { AccountSecurityPage } from "../features/account/AccountSecurityPage";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Profile">;
-type ProfileSection = "identity" | "household" | "preferences" | "access" | "security";
 const SECTIONS = [
   { id: "identity", label: "Identity", icon: "person-outline" },
   { id: "household", label: "People", icon: "people-outline" },
   { id: "preferences", label: "Feel", icon: "options-outline" },
   { id: "security", label: "Security", icon: "shield-checkmark-outline" },
-  { id: "access", label: "Access", icon: "key-outline" },
 ] as const;
+type ProfileSection = (typeof SECTIONS)[number]["id"];
 
 /** A focused profile workspace that keeps household administration out of a scrolling settings wall. */
 export default function ProfileScreen({ navigation, route }: Props) {
   const model = useProfileWorkspace(navigation);
-  const requestedSection = route.params?.section ?? "identity";
+  // A restored route may refer to a retired tab. Always land on an available page.
+  const requestedSection = SECTIONS.find((item) => item.id === route.params?.section)?.id ?? "identity";
   const [section, setSection] = useState<ProfileSection>(requestedSection);
   // A menu shortcut may target this screen while its previous route remains mounted.
   useEffect(() => {
@@ -52,12 +51,6 @@ export default function ProfileScreen({ navigation, route }: Props) {
         {section === "household" && <HouseholdPage model={model} onOpenOwnership={() => navigation.navigate("OwnershipTransfer")} />}
         {section === "preferences" && <PreferencesPage model={model} />}
         {section === "security" && <AccountSecurityPage />}
-        {section === "access" && (
-          <AccessPage
-            model={model}
-            onIntegrations={() => navigation.navigate("Integrations")}
-          />
-        )}
         {section === "identity" && (
           <View style={styles.footer}>
             <DeepAction

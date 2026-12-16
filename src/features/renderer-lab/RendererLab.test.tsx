@@ -1,14 +1,11 @@
 import { FULL_SCENE_ACCESS } from '../../../packages/home-scene/src/sceneAccess';
 import React from "react";
-import { Alert, AppState, type AppStateStatus } from "react-native";
+import { AppState, type AppStateStatus } from "react-native";
 import { act, cleanup, fireEvent, render } from "@testing-library/react-native";
 import RendererLab from "./RendererLab";
 import type { LabSurfaceProps } from "./protocol";
 import { SimulationControlClient } from '../three-d-home/simulationControlClient';
 import { createDefaultSimulationSnapshot, mergeSimulationChanges, parseSimulationRequest } from '../../../packages/home-scene/src/simulationBridgeProtocol';
-
-const mockDispatch = jest.fn();
-jest.mock('@react-navigation/native', () => ({ ...jest.requireActual('@react-navigation/native'), useNavigation: () => ({ dispatch: mockDispatch }) }));
 
 let mockWebProps: LabSurfaceProps;
 let mockNativeProps: LabSurfaceProps;
@@ -40,7 +37,6 @@ jest.mock("./NativeLabSurface", () => ({ __esModule: true, default: (props: LabS
 let onAppState: (state: AppStateStatus) => void;
 beforeEach(() => {
   jest.useFakeTimers();
-  mockDispatch.mockClear();
   AppState.currentState = "active";
   mockMotionAllowed = true;
   mockNativeThrows = false;
@@ -160,10 +156,10 @@ test("respects reduced motion while keeping device controls and model selection 
   expect(mockWebProps.settings.lights).toBe(false);
   openAdvancedControls(screen, 'Blinds');
   expect(screen.getByLabelText("Close device controls")).toBeTruthy();
-  expect(screen.getByRole('tab', { name: 'Routines' })).toBeTruthy();
+  expect(screen.queryByLabelText('View device routines')).toBeNull();
 });
 
-/** Each full-control console keeps its exact settings and routines behind More. */
+/** Each full-control console keeps its exact settings behind More. */
 function openAdvancedControls(screen: ReturnType<typeof render>, device: 'Blinds' | 'Lights' | 'Gate'): void {
   const name = { Blinds: 'blinds', Lights: 'lighting', Gate: 'gate' }[device];
   fireEvent.press(screen.getByLabelText(`${device} full controls`));
@@ -199,18 +195,15 @@ test('full controls change one fixture and both engines receive its brightness a
   expect(mockNativeProps.settings.lightStates).toEqual(mockWebProps.settings.lightStates);
 });
 
-test('native controls keep device preferences while opening the shared routine collection', () => {
+test('Lab keeps device preferences without linking to household routines', () => {
   const screen = render(<RendererLab active />);
   fireEvent.press(screen.getByLabelText('Property'));
   openAdvancedControls(screen, 'Gate');
   fireEvent.press(screen.getByRole('tab', { name: 'Modes' }));
   advanceControlPagesUntil(screen, () => Boolean(screen.queryByLabelText('Auto-open preference')));
   fireEvent.press(screen.getByLabelText('Auto-open preference'));
-  fireEvent.press(screen.getByRole('tab', { name: 'Routines' }));
-  expect(screen.queryByLabelText('Save schedule preference')).toBeNull();
-  fireEvent.press(screen.getByLabelText('View device routines'));
-  expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ name: 'Main', params: expect.objectContaining({ screen: 'Automations', params: { deviceId: 'd26' } }) }) }));
-  expect(screen.queryByLabelText('Close device controls')).toBeNull();
+  expect(screen.queryByLabelText('View device routines')).toBeNull();
+  fireEvent.press(screen.getByLabelText('Close device controls'));
   fireEvent.press(screen.getByLabelText('Gate'));
   expect(mockControls.getSnapshot().state.deviceStates['entry-gate']).toMatchObject({ on: true, level: 100, settings: { autoOpenEnabled: true } });
 });
@@ -249,18 +242,13 @@ test("previews each weather mode without scrolling and preserves weather across 
   expect(mockNativeProps.settings).toMatchObject({ weather: "clear", windSpeed: 0 });
 });
 
-test('the shared routine entry stays available after rotation and unlinked devices explain setup', () => {
+test('rotating Lab keeps the inspector available without a household navigation context', () => {
   mockDimensions = { width: 320, height: 562, scale: 1, fontScale: 1 };
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const screen = render(<RendererLab active />);
   openAdvancedControls(screen, 'Blinds');
-  fireEvent.press(screen.getByRole('tab', { name: 'Routines' }));
-  expect(screen.getByText('1 / 1')).toBeTruthy();
   mockDimensions = { width: 1194, height: 834, scale: 1, fontScale: 1 };
   screen.rerender(<RendererLab active />);
-  fireEvent.press(screen.getByLabelText('View device routines'));
-  expect(alert).toHaveBeenCalledWith('Device linking required', expect.stringContaining('not linked'));
-  expect(mockDispatch).not.toHaveBeenCalled();
+  expect(screen.queryByRole('tab', { name: 'Routines' })).toBeNull();
   expect(screen.getByLabelText('Close device controls')).toBeTruthy();
   expect(mockControls.getSnapshot().state.deviceStates['master-blinds'].settings?.scheduleEnabled).not.toBe(true);
 });

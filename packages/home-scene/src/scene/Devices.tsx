@@ -33,8 +33,7 @@ import { suiteHotspot } from './bedroomWindowViews';
 import { PEDESTRIAN_GATE_ID } from '../pedestrianGate';
 import { isBedroomTreatment } from '../bedroomTreatments';
 import { BLINDS_GEOMETRY, getBlindsPose } from '../blinds';
-import { readLabLightState } from '../lightAppearance';
-import type { LabLightState } from '../renderer-lab/lightStates';
+import { readLightAppearance, type LightAppearance } from '../lightAppearance';
 import { fanPreviewVelocity } from '../devicePreviewBehavior';
 
 type DeviceProps = Pick<
@@ -94,7 +93,7 @@ function FixturePartMesh({
 }: {
   part: FixturePart;
   state: DeviceState;
-  light?: LabLightState;
+  light?: LightAppearance;
   indicatorColor?: string;
   offset?: VectorTuple;
 }) {
@@ -212,7 +211,7 @@ function MovingAssembly({
       ),
     [parts, entryFinish],
   );
-  const light = device.kind === 'light' ? readLabLightState(device, state) : undefined;
+  const light = device.kind === 'light' ? readLightAppearance(device, state) : undefined;
   const gasTone = gasStatusTone(device.kind, state);
   const indicatorColor = gasTone === 'alarm' ? '#ff7465' : gasTone === 'warning' || gasTone === 'closed' ? '#efd391' : undefined;
   const rotorVelocity = device.kind === 'fan' ? fanPreviewVelocity(device, state) : state.on ? state.level * 0.13 : 0;
@@ -485,7 +484,7 @@ export function Devices({
         const device = presentPavilionDevice(definition, pose);
         const room = getRoom(device.roomId);
         const y = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
-        const light = readLabLightState(device, readDevice(deviceStates, device.id));
+        const light = readLightAppearance(device, readDevice(deviceStates, device.id));
         return (
           <pointLight
             key={device.id}

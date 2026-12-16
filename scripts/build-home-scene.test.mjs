@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MODEL_NAMES, contentSecurityPolicy, createNativeHtml, escapeScriptContent, sha256, validateGlb, validateWebBuild } from './build-home-scene.mjs';
+import { MODEL_NAMES, retireLegacyLabPages, contentSecurityPolicy, createNativeHtml, escapeScriptContent, sha256, validateGlb, validateWebBuild } from './build-home-scene.mjs';
 
 /** Create the minimum web artifact inventory and always remove temporary test files. */
 async function withWebBuild(run) {
@@ -129,4 +129,21 @@ test('CSP permits only local resource decoding and the known weather provider', 
   assert.equal(native.includes("script-src 'unsafe-inline'"), false);
   assert.equal(native.includes("'self'"), false);
   assert.ok(contentSecurityPolicy(["'self'"]).includes("connect-src 'self' data: blob: https://api.open-meteo.com"));
+});
+
+test('an upgrade removes only legacy generated comparison pages, never unrelated files', async () => {
+  await withWebBuild(async (root) => {
+    const folder = join(root, 'public/renderer-lab');
+    const page = join(folder, 'bedroom.html');
+    const extra = join(folder, 'property.html');
+    await mkdir(folder, { recursive: true });
+    await writeFile(page, '<script>window.__VANTA_LAB_MODELS__={}</script>');
+    await writeFile(extra, 'custom page');
+    await assert.rejects(retireLegacyLabPages(root), /Unexpected file/);
+    assert.equal(await readFile(extra, 'utf8'), 'custom page');
+    await rm(extra);
+    await retireLegacyLabPages(root);
+    await assert.rejects(readFile(page), { code: 'ENOENT' });
+    await retireLegacyLabPages(root);
+  });
 });

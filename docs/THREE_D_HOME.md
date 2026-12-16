@@ -1,18 +1,21 @@
 # 3D Home integration
 
-3D Home is the main VantaHome interface after authentication. The old dashboard
-and bottom tabs have been retired; authentication, household permissions,
-runtime mode policy, and device command services remain in place. Its 92 scene
-devices are simulated; toggles, presets, the gate, irrigation, and automatic
-exterior lighting do not control physical equipment.
+After authentication, Home opens the furnished Three.js property. The dock
+opens Devices, Scenes, Routines and More without a second dashboard. Devices
+opens the device library even if graphics are unavailable. All demo controls
+and automatic exterior lighting remain simulated.
 
-The home menu opens Scenes, Automations, Cameras, Notifications, room/device
-management, Household, Settings, Integrations, command activity, and audit history.
-The former feature screens retain their existing services and return to the same
-home stack. The renderer comparison remains in Connections for explicitly enabled
-demo/development builds. A native device library remains available if graphics fail.
-The menu and new voice/integration panels fit on bounded pages; existing management
-screens retain their internal scrolling for long forms and lists.
+| More section | Destinations, subject to the current membership |
+| --- | --- |
+| House | Rooms, Cameras, Household, Settings |
+| Connections | Integrations, Device Health |
+| Activity | Notifications, Command activity, History |
+
+Settings → Feel opens account preferences. Voice opens Integrations and
+development bridge tools open Connection directly. Sign-out remains in the
+account sheet and Security. Camera and device routes still choose the appropriate
+configured or simulated view. The [renderer comparison](RENDERER_COMPARISON.md)
+runs in VantaHome Lab.
 
 Tap-to-speak and typed commands control the same persisted simulation as touch.
 Room/device power, brightness, Celsius AC temperature, and open/close position

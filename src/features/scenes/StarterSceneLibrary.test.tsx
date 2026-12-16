@@ -13,13 +13,14 @@ import { createModelScenes } from '../three-d-home/modelSceneCatalog';
 
 jest.mock('@expo/vector-icons/Ionicons', () => require('react-native').View);
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => require('react-native').View);
+jest.mock('../../components/useDecorativeMotion', () => ({ useDecorativeMotion: () => false }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../../theme/layout', () => ({ useResponsive: () => ({ width: 390, height: 844, isLandscape: false, isTablet: false, contentWidth: 390, gutter: 22, topPad: 56, scale: 1 }) }));
 
 beforeEach(() => useHomeStore.setState(virtualSceneHome()));
 
 test('preset review creates a renamed ordinary scene only after saving, then permits edit and confirmed delete', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Browse scene presets'));
   expect(screen.getByText('Good morning')).toBeTruthy();
   expect(useHomeStore.getState().scenes).toEqual([]);
@@ -50,7 +51,7 @@ test('preset review creates a renamed ordinary scene only after saving, then per
 test('a retained delete callback cannot act after an away-and-back identity transition', () => {
   const state = useHomeStore.getState(); const scene = { ...availableStarterScenes(state)[1].draft, id: 'movie' };
   useHomeStore.setState({ scenes: [scene] });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Details for Movie time'));
   fireEvent.press(screen.getByLabelText('Delete Movie time'));
   const action = screen.UNSAFE_getAllByType(ModalActionRow).flatMap((node) => node.props.actions).find((action) => action.label === 'Delete scene');
@@ -63,12 +64,12 @@ test('a retained delete callback cannot act after an away-and-back identity tran
 test('Guests do not receive the starter library or deletion controls', () => {
   const state = useHomeStore.getState();
   useHomeStore.setState({ household: [{ ...state.household[0], role: 'Guest' }], roomMembers: [{ memberId: 'scene-owner', roomIds: ['registry-room:living'] }] });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   expect(screen.queryByLabelText('Browse scene presets')).toBeNull();
 });
 
 test('a removed model binding during editing produces a recoverable error instead of saving invalid actions', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Browse scene presets'));
   fireEvent.press(screen.getByLabelText('Next preset'));
   fireEvent.press(screen.getByLabelText('Review Movie time preset'));
@@ -79,7 +80,7 @@ test('a removed model binding during editing produces a recoverable error instea
 });
 
 test('movie editor sliders expose their device labels and actual saved values', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Browse scene presets'));
   expect(screen.getByLabelText('Dismiss scene presets')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Next preset'));
@@ -99,7 +100,7 @@ test('an edited demo movie scene preserves TV Off in both the saved commands and
   const session = new SimulationSession(jest.fn(), jest.fn());
   session.handleMessage({ channel: 'vantahome-simulation', version: 1, type: 'request' });
   for (let i = 0; i < 12; i += 1) await Promise.resolve();
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   try {
     fireEvent.press(screen.getByLabelText('Browse scene presets'));
     fireEvent.press(screen.getByLabelText('Next preset'));
@@ -120,7 +121,7 @@ test('renaming a complete authored demo preset retains its original atmosphere w
     realtime: { enabled: false, useMqtt: false, wsUrl: '' }, modelCatalogVersion: undefined, scenes: [] };
   const preset = createModelScenes().find((scene) => scene.modelPreset === 'night')!;
   useHomeStore.setState({ ...initial, ...upgradeModelHomeCatalog(initial, createDefaultSimulationSnapshot()), scenes: [preset] });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Details for Good night'));
   fireEvent.press(screen.getByText('Edit'));
   expect(screen.queryByLabelText('Include Family smoke sensor')).toBeNull();

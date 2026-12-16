@@ -8,9 +8,9 @@ import { INITIAL_LAB_SETTINGS, type LabDevice, type LabEvent, type LabMetrics, t
 import { useLabWeather } from "./useLabWeather";
 import { labColors, labStyles as styles } from "./styles";
 import { getDevice } from '../../../packages/home-scene/src/data';
-import { readLabLightState } from '../../../packages/home-scene/src/lightAppearance';
+import { readLightAppearance } from '../../../packages/home-scene/src/lightAppearance';
 import { useSimulationControls } from '../three-d-home/useSimulationControls';
-import { DeviceControlsSheet } from '../three-d-home/DeviceControlsSheet';
+import { DeviceControlsPanel } from '../three-d-home/DeviceControlsPanel';
 
 type BoundaryProps = { children: React.ReactNode; onError: () => void };
 
@@ -55,9 +55,9 @@ export default function RendererLab({ active }: RendererLabProps) {
       lights: BEDROOM_LIGHTS.some((id) => states[id].on),
       blinds: states['master-blinds'].level, gate: states['entry-gate'].level,
       lightStates: {
-        ceiling: readLabLightState(getDevice(BEDROOM_LIGHTS[0])!, states[BEDROOM_LIGHTS[0]]),
-        left: readLabLightState(getDevice(BEDROOM_LIGHTS[1])!, states[BEDROOM_LIGHTS[1]]),
-        right: readLabLightState(getDevice(BEDROOM_LIGHTS[2])!, states[BEDROOM_LIGHTS[2]]),
+        ceiling: readLightAppearance(getDevice(BEDROOM_LIGHTS[0])!, states[BEDROOM_LIGHTS[0]]),
+        left: readLightAppearance(getDevice(BEDROOM_LIGHTS[1])!, states[BEDROOM_LIGHTS[1]]),
+        right: readLightAppearance(getDevice(BEDROOM_LIGHTS[2])!, states[BEDROOM_LIGHTS[2]]),
       },
     };
   }, [settings, weather.settings, controls.state]);
@@ -134,7 +134,7 @@ export default function RendererLab({ active }: RendererLabProps) {
   const loading = load.phase === "loading";
   return <View style={styles.root}>
     <View style={styles.toolbar}>
-      <View style={styles.brand}><Text style={styles.eyebrow}>RENDER STUDY</Text><Text style={styles.title}>Same home. Two engines.</Text></View>
+      <View style={styles.brand}><Text style={styles.eyebrow}>VANTAHOME LAB</Text><Text style={styles.title}>Same home. Two engines.</Text></View>
       <View style={styles.segmented}>
         {(["three", "filament"] as const).map((option) => {
           const selected = renderer === option;
@@ -183,7 +183,7 @@ export default function RendererLab({ active }: RendererLabProps) {
     {(controls.status === 'disconnected' || controls.status === 'load-error' || controls.status === 'corrupt') && <Pressable accessibilityRole="button" onPress={controls.reconnect} style={styles.button}>
       <Text style={styles.buttonText}>Reconnect simulation controls</Text>
     </Pressable>}
-    {controlsOpen && <DeviceControlsSheet deviceId={controlDeviceId} client={controls.client} snapshot={controls}
+    {controlsOpen && <DeviceControlsPanel deviceId={controlDeviceId} client={controls.client} snapshot={controls}
       motionAllowed={motionAllowed} onRetry={controls.reconnect} onClose={() => setControlsOpen(false)} onSelect={setControlDeviceId} />}
   </View>;
 }

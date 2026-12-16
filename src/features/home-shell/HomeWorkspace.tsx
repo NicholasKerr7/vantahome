@@ -6,7 +6,6 @@ import type { RootStackParamList } from '../../app/AppNavigator';
 import { openHomeFeature } from '../../app/homeNavigation';
 import { useCommandActivityLauncher } from '../../components/command-feedback/CommandActivityContext';
 import { useDecorativeMotion } from '../../components/useDecorativeMotion';
-import { isRendererLabEnabled } from '../../config/rendererLab';
 import { theme } from '../../theme/theme';
 import HomeNavigation, { type HomeSection } from './HomeNavigation';
 import HomeMenu from './HomeMenu';
@@ -52,11 +51,7 @@ export default function HomeWorkspace({ section, children }: PropsWithChildren<{
     setPanel(null);
     if (!selectHomeNavigationAccess(useHomeStore.getState())[destination]) return;
     switch (destination) {
-      case 'scenes': selectSection('scenes'); break;
-      case 'automations': selectSection('automations'); break;
-      case 'devices': setPanel('devices'); break;
       case 'settings': openHomeFeature(navigation.dispatch, 'Settings'); break;
-      case 'renderer': openHomeFeature(navigation.dispatch, 'Renderer'); break;
       case 'integrations': navigation.navigate('Integrations'); break;
       case 'health': navigation.navigate('DeviceHealth'); break;
       case 'cameras': navigation.navigate('Cameras'); break;
@@ -75,7 +70,7 @@ export default function HomeWorkspace({ section, children }: PropsWithChildren<{
       </HomeNavigation>
     </ScenePresentationContext.Provider>
     {focused && accessCurrent && panel === 'menu' && <HomeMenu motionAllowed={motionAllowed} onClose={() => setPanel(null)} onSelect={selectDestination}
-      rendererAvailable={isRendererLabEnabled()} activityAvailable={Boolean(commandActivity)} availableDestinations={access} />}
+      activityAvailable={Boolean(commandActivity)} availableDestinations={access} />}
     {focused && accessCurrent && panel === 'devices' && access.devices && <HomePanelBoundary onClose={() => setPanel(null)}><Suspense fallback={<View style={styles.loading}><ActivityIndicator color={theme.colors.accent} /></View>}>
       <HomeDeviceLibrary onClose={() => setPanel(null)} />
     </Suspense></HomePanelBoundary>}

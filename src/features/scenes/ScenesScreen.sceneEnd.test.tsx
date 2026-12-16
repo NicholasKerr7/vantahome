@@ -22,7 +22,7 @@ beforeEach(() => {
 
 test('the latest card and header open a review without rerunning or clearing anything', () => {
   const before = useHomeStore.getState();
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('End Evening calm'));
   fireEvent.press(screen.getByLabelText('End last-used scene'));
   expect(mockOpenReview.mock.calls).toEqual([['evening'], ['evening']]);
@@ -32,7 +32,7 @@ test('the latest card and header open a review without rerunning or clearing any
 });
 
 test('details retain explicit Run while allowing the newest scene to open its End review', () => {
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Details for Evening calm'));
   expect(screen.getByText('Run scene')).toBeTruthy();
   fireEvent.press(screen.getAllByLabelText('End Evening calm').at(-1)!);
@@ -42,19 +42,19 @@ test('details retain explicit Run while allowing the newest scene to open its En
 
 test('consumes a dashboard End request once and allows a later new navigation request', () => {
   const handled = jest.fn();
-  const screen = render(<ScenesScreen embedded sceneEndId="evening" onSceneEndHandled={handled} />);
+  const screen = render(<ScenesScreen sceneEndId="evening" onSceneEndHandled={handled} />);
   expect(mockOpenReview).toHaveBeenCalledTimes(1);
   expect(handled).toHaveBeenCalledTimes(1);
-  screen.rerender(<ScenesScreen embedded sceneEndId="evening" onSceneEndHandled={() => handled()} />);
+  screen.rerender(<ScenesScreen sceneEndId="evening" onSceneEndHandled={() => handled()} />);
   expect(mockOpenReview).toHaveBeenCalledTimes(1);
-  screen.rerender(<ScenesScreen embedded onSceneEndHandled={handled} />);
-  screen.rerender(<ScenesScreen embedded sceneEndId="evening" onSceneEndHandled={handled} />);
+  screen.rerender(<ScenesScreen onSceneEndHandled={handled} />);
+  screen.rerender(<ScenesScreen sceneEndId="evening" onSceneEndHandled={handled} />);
   expect(mockOpenReview).toHaveBeenCalledTimes(2);
 });
 
 test('an invisible last-used scene does not expose an End shortcut', () => {
   useHomeStore.setState({ activeSceneId: 'private-scene' });
-  const screen = render(<ScenesScreen embedded />);
+  const screen = render(<ScenesScreen />);
   expect(screen.queryByLabelText('End last-used scene')).toBeNull();
   expect(screen.getByLabelText('Run Evening calm')).toBeTruthy();
 });

@@ -17,7 +17,7 @@ export function useSettingsWorkspace() {
   const userName = useHomeStore((state) => state.userName);
   const roomCount = useHomeStore((state) => selectVisibleRooms(state).length);
   const deviceCount = useHomeStore((state) => selectVisibleDevices(state).length);
-  const { preferences, preferenceError, setComfortPreferences: setPreferences, canUpdate } = useAccountPreferences();
+  const { canUpdate } = useAccountPreferences();
   const realtime = useHomeStore((state) => state.realtime);
   const commandActivity = useCommandActivityLauncher();
   const [connection, setConnection] = useState<ConnectionStatus>("disconnected");
@@ -61,7 +61,7 @@ export function useSettingsWorkspace() {
   /** Recheck administrator access when a retained connection form callback is used. */
   function setRealtime(patch: Partial<HomeState['realtime']>): void {
     const current = useHomeStore.getState();
-    if (canUpdate() && selectHomeNavigationAccess(current).admin) current.setRealtime(patch);
+    if (runtimePolicy.allowDirectMqtt && canUpdate() && selectHomeNavigationAccess(current).admin) current.setRealtime(patch);
   }
 
   /** Open the configured support address only after an explicit feedback action. */
@@ -86,7 +86,7 @@ export function useSettingsWorkspace() {
   if (retry.pending && retry.nextAttemptAt) retryLabel += ` · next ${new Date(retry.nextAttemptAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
 
   return {
-    homeTitle, roomCount, deviceCount, preferences, preferenceError, setPreferences, realtime, setRealtime,
+    homeTitle, roomCount, deviceCount, canUpdate, realtime, setRealtime,
     commandActivity, cloudBusy, initializeCloudHome, version, supportEmail, sendFeedback,
     mqtt, connectionLabel, retryLabel, developmentTools: runtimePolicy.allowDirectMqtt,
     runtimeLabel: runtimePolicy.mode === "demo" ? "Demo · local simulation" : runtimePolicy.mode,

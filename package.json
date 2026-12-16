@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "scripts": {
-    "postinstall": "npm run patch:dependencies && npm run build:scenes",
+    "postinstall": "npm run patch:dependencies && npm run build:home-scene",
     "patch:dependencies": "node scripts/patch-query-string.js && node scripts/patch-expo-metro-watchers.js && node scripts/patch-build-tools.js && node scripts/patch-security-dependencies.js && node scripts/patch-voice-recognition.js",
     "start": "expo start",
     "android": "expo run:android",
@@ -32,15 +32,18 @@
     "test:bridge": "npm run build:bridge && node --test bridge-dist/bridge/runtime-tests/*.test.js",
     "build:home-scene": "tsc --project packages/home-scene/tsconfig.json --noEmit && node scripts/build-home-scene.mjs",
     "test:home-scene": "npm test --workspace @vantahome/home-scene",
-    "prestart": "npm run build:scenes",
-    "preweb": "npm run build:scenes",
-    "prebuild": "npm run build:scenes",
-    "preandroid": "npm run build:scenes",
-    "preios": "npm run build:scenes",
-    "eas-build-post-install": "npm run build:scenes",
+    "prestart": "npm run build:home-scene",
+    "preweb": "npm run build:home-scene",
+    "prebuild": "npm run build:home-scene",
+    "preandroid": "npm run build:home-scene",
+    "preios": "npm run build:home-scene",
+    "eas-build-post-install": "npm run build:home-scene",
     "build:filament-materials": "node scripts/build-filament-materials.mjs",
     "build:renderer-lab": "node scripts/build-renderer-lab-assets.mjs && node scripts/build-filament-rain.mjs && node scripts/build-filament-materials.mjs --check && node scripts/build-renderer-lab-web.mjs",
-    "build:scenes": "npm run build:home-scene && npm run build:renderer-lab"
+    "lab:web": "node scripts/run-renderer-lab.mjs web",
+    "lab:ios": "node scripts/run-renderer-lab.mjs ios",
+    "lab:android": "node scripts/run-renderer-lab.mjs android",
+    "lab:build": "node scripts/run-renderer-lab.mjs build"
   },
   "dependencies": {
     "@babel/runtime": "^7.28.4",
@@ -87,7 +90,6 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-native": "0.81.5",
-    "react-native-filament": "1.11.0",
     "react-native-gesture-handler": "~2.28.0",
     "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",
@@ -97,7 +99,6 @@
     "react-native-web": "^0.21.0",
     "react-native-webview": "13.15.0",
     "react-native-worklets": "0.5.1",
-    "react-native-worklets-core": "1.6.3",
     "zustand": "^5.0.9"
   },
   "devDependencies": {
@@ -154,7 +155,8 @@
   },
   "private": true,
   "workspaces": [
-    "packages/home-scene"
+    "packages/home-scene",
+    "packages/renderer-lab"
   ],
   "engines": {
     "node": ">=22.20.0"

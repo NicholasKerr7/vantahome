@@ -1,7 +1,7 @@
 import type { SuiteView } from './suiteViews';
 import type { Point } from './interiorBuilder';
 import { getDevice, getRoom } from '../data';
-import { readLabLightState } from '../lightAppearance';
+import { readLightAppearance } from '../lightAppearance';
 import { readDevice, UPPER_ELEVATION, type HouseSceneProps } from './types';
 
 // Keep the existing six-light rendering budget while giving every fill a real device owner.
@@ -27,7 +27,7 @@ const accents: Record<string, Point> = {
 /** Use the same source as the trim. A restricted or unpowered circuit contributes no fill. */
 function accentFill(lens: SuiteView, states: HouseSceneProps['deviceStates'], night: boolean) {
   const id = lens.setting === 'outdoor' ? 'grounds-light' : lens.id === 'hall' ? 'family-light' : 'living-light';
-  const light = readLabLightState(getDevice(id)!, readDevice(states, id));
+  const light = readLightAppearance(getDevice(id)!, readDevice(states, id));
   return {
     id: 'passage-accent',
     position: accents[lens.id],
@@ -47,7 +47,7 @@ export function roomFillLights({ deviceStates, view, floor, night }: Pick<HouseS
     const device = getDevice(fill.id)!;
     const room = getRoom(device.roomId);
     if (!full && room.floor !== floor) return [];
-    const light = readLabLightState(device, readDevice(deviceStates, fill.id));
+    const light = readLightAppearance(device, readDevice(deviceStates, fill.id));
     const elevation = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
     // Reuse the suite circuit for the vanity rather than introducing a seventh point light.
     const position = dressing && view === 'immersive' && fill.id === 'master-light' ? [6.215, 2.25, -13.85] : fill.position;

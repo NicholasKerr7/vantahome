@@ -1,13 +1,7 @@
-/** Small renderer snapshot: catalog actions and hardware commands never enter this contract. */
-export interface LabLightState {
-  on: boolean;
-  brightness: number;
-  colorTemperature: number;
-  colorHex: string;
-}
+import type { LightAppearance } from '../lightAppearance';
 
 export type LabLightSlot = 'ceiling' | 'left' | 'right';
-export type LabLightStates = Partial<Record<LabLightSlot, LabLightState>>;
+export type LabLightStates = Partial<Record<LabLightSlot, LightAppearance>>;
 const LIGHT_SLOTS: LabLightSlot[] = ['ceiling', 'left', 'right'];
 
 /** Bound the optional fixture payload and copy only the fields consumed by a renderer. */

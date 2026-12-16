@@ -1,6 +1,6 @@
 import type { DeviceDefinition } from './data';
 import { deviceStatus, getCapabilities, readDeviceSetting } from './deviceCapabilities';
-import { readLabLightState } from './lightAppearance';
+import { readLightAppearance } from './lightAppearance';
 import type { DeviceState } from './simulationTypes';
 
 export { LIGHT_COLOR_PRESETS, LIGHT_WHITE_PRESETS } from './deviceControlCatalog';
@@ -35,7 +35,7 @@ export function lightingActionId(key: LightingControllerKey): typeof LIGHTING_AC
 
 /** Project current settings and the scene's steady visual without inventing light measurements. */
 export function readLightingControllerState(device: DeviceDefinition, state: DeviceState): LightingControllerState {
-  const preview = readLabLightState(device, state);
+  const preview = readLightAppearance(device, state);
   const effect = String(readDeviceSetting(device, state, 'lightEffect'));
   const effectCapability = getCapabilities(device.kind).find((capability) => 'field' in capability && capability.field === 'lightEffect');
   const effectLabel = effect !== 'none' && effectCapability?.type === 'enum'

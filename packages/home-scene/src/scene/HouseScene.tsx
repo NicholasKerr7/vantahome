@@ -11,7 +11,7 @@ import { usePavilionInspection } from '../PavilionInspection';
 import { FULL_SCENE_ACCESS, canExploreInteriorLayout, canViewSceneDevice } from '../sceneAccess';
 import { createHouseExterior, disposeHouseDetail, HOUSE_DETAIL, updateHouseExterior } from './houseExterior';
 import { disposeInteriors, fitInteriors, lightInteriors } from './interiorRooms';
-import { readLabLightState } from '../lightAppearance';
+import { readLightAppearance } from '../lightAppearance';
 import { getDevice, getRoom } from '../data';
 import { disposeRoomGeometry, isolateRoomGeometry, prepareExteriorOverview, disposeExteriorOverview } from './roomPrivacy';
 import { requiresRoomIsolation, scopeSceneDeviceStates } from './scenePresentationAccess';
@@ -101,7 +101,7 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
     const path = getDevice('grounds-light');
     updateHouseExterior(exterior, {
       arrival: path && canViewSceneDevice(access, path.id)
-        ? readLabLightState(path, readDevice(deviceStates, path.id)) : undefined,
+        ? readLightAppearance(path, readDevice(deviceStates, path.id)) : undefined,
       showEntryDevice: !exteriorOnly && canViewSceneDevice(access, 'entry-door'),
       showWindowDevice: !exteriorOnly && canViewSceneDevice(access, 'kitchen-window'),
     });

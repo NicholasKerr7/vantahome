@@ -12,9 +12,9 @@ import ScrollableCardPages from "../components/ScrollableCardPages";
 import { collectionRows } from "./components/collectionPagination";
 import { DeepAction, DeepPager, DeepScreen } from "../components/deep/DeepScreen";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { RootStackParamList } from "../app/AppNavigator";
+import type { RootStackParamList } from "../app/AppNavigator";
 import { openHomeFeature } from "../app/homeNavigation";
 import RoomScenesRow from "../components/RoomScenesRow";
 import DeviceCollectionCard, { DEVICE_COLLECTION_CARD_MIN_HEIGHT } from "../components/DeviceCollectionCard";
@@ -25,6 +25,7 @@ import {
   selectVisibleRooms,
   useHomeStore,
   type Device,
+  type Room,
 } from "../store/useHomeStore";
 import { useResponsive } from "../theme/layout";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -47,8 +48,29 @@ const SimulationDeviceWizard = React.lazy(() => import("../features/devices/Simu
 
 type Props = NativeStackScreenProps<RootStackParamList, "Room">;
 
-/** Present room devices as a viewport-sized collection with direct controls. */
+/** Resolve the room before mounting controls so stale links and revoked access cannot expose devices. */
 export default function RoomScreen({ route, navigation }: Props) {
+  const visibleRooms = useHomeStore(useShallow(selectVisibleRooms));
+  const roomId = route.params?.roomId;
+  const room = roomId && visibleRooms.find((candidate) => candidate.id === roomId);
+  if (!room) {
+    return (
+      <DeepScreen title="Room unavailable" eyebrow="YOUR SPACES"
+        onBack={() => navigation.canGoBack() ? navigation.goBack() : openHomeFeature(navigation.dispatch, "Home")}>
+        <Text style={styles.emptySubtitle}>This room is no longer available with your current home access.</Text>
+      </DeepScreen>
+    );
+  }
+  return <RoomContents key={room.id} room={room} visibleRooms={visibleRooms} navigation={navigation} />;
+}
+
+/** Keep device selections, setup and undo state scoped to the currently accessible room. */
+function RoomContents({ room, visibleRooms, navigation }: {
+  room: Room;
+  visibleRooms: readonly Room[];
+  navigation: Props["navigation"];
+}) {
+  const roomId = room.id;
   const { width, gutter, isTablet, isLandscape, scale } = useResponsive(1200);
   const insets = useSafeAreaInsets();
   const safeBottom = Math.max(insets.bottom, 12);
@@ -81,17 +103,10 @@ export default function RoomScreen({ route, navigation }: Props) {
   const undoBarStyle = useMemo(() => StyleSheet.create({
     frame: { width: frameWidth, height: undoHeight, borderRadius: undoRadius, bottom: safeBottom },
   }).frame, [frameWidth, undoHeight, undoRadius, safeBottom]);
-  const { roomId, showAll } = route.params;
-  const isWholeHome = Boolean(showAll);
-
   const modelHome = useHomeStore(isModelHome);
   const simulationBindings = useHomeStore(useShallow(selectSimulationDeviceBindings));
   const simulation = useSimulationControls(Object.keys(simulationBindings).length > 0);
   const modelRoom = modelHome ? ROOMS.find((candidate) => candidate.id === roomId) : undefined;
-  const visibleRooms = useHomeStore(useShallow(selectVisibleRooms));
-  const room = roomId
-    ? visibleRooms.find((r) => r.id === roomId)
-    : undefined;
   const devicesAll = useHomeStore(useShallow(selectVisibleDevices));
   const scenesAll = useHomeStore((s) => s.scenes);
   const runScene = useHomeStore((s) => s.runScene);
@@ -128,18 +143,11 @@ export default function RoomScreen({ route, navigation }: Props) {
   }
 
   // Derived data for this room.
-  const devices = useMemo(
-    () =>
-      isWholeHome ? devicesAll : devicesAll.filter((d) => d.roomId === roomId),
-    [devicesAll, roomId, isWholeHome],
-  );
+  const devices = useMemo(() => devicesAll.filter((device) => device.roomId === roomId), [devicesAll, roomId]);
   const scenes = useMemo(() => {
     if (!canCreateRoutines) return [];
-    const visibleScenes = scenesAll.filter((scene) => sceneIsVisible(scene, visibleRooms, devicesAll));
-    return isWholeHome
-      ? visibleScenes
-      : visibleScenes.filter((scene) => scene.roomId === roomId);
-  }, [scenesAll, visibleRooms, devicesAll, roomId, isWholeHome, canCreateRoutines]);
+    return scenesAll.filter((scene) => scene.roomId === roomId && sceneIsVisible(scene, visibleRooms, devicesAll));
+  }, [scenesAll, visibleRooms, devicesAll, roomId, canCreateRoutines]);
   const running = devices.filter((device) => devicePresentation(device).active).length;
   const pageCount = Math.max(1, Math.ceil(devices.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
@@ -149,8 +157,8 @@ export default function RoomScreen({ route, navigation }: Props) {
   const sheetRef = useRef<BottomSheetModal>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = useMemo(
-    () => devicesAll.find((d) => d.id === selectedId),
-    [devicesAll, selectedId],
+    () => devices.find((d) => d.id === selectedId),
+    [devices, selectedId],
   );
 
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -236,8 +244,8 @@ export default function RoomScreen({ route, navigation }: Props) {
   return (
     <>
       <DeepScreen
-        title={isWholeHome ? "Whole home" : (room?.name ?? "Room")}
-        eyebrow={isWholeHome ? "HOME CONTROLS" : modelRoom ? `${modelRoom.outdoor ? "OUTSIDE" : modelRoom.floor === "upper" ? "UPPER FLOOR" : "GROUND FLOOR"} · ${modelRoom.area}` : "ROOM CONTROLS"}
+        title={room.name}
+        eyebrow={modelRoom ? `${modelRoom.outdoor ? "OUTSIDE" : modelRoom.floor === "upper" ? "UPPER FLOOR" : "GROUND FLOOR"} · ${modelRoom.area}` : "ROOM CONTROLS"}
         subtitle={`${running} active · ${devices.length} devices`}
         onBack={() => navigation.goBack()}
         actions={canAddDevices ? <DeepAction label="Add" accessibilityLabel="Add a device" icon="add" onPress={() => setShowAddDevice(true)} /> : undefined}
@@ -253,13 +261,13 @@ export default function RoomScreen({ route, navigation }: Props) {
           }}
         >
           <ScrollableCardPages page={currentPage} count={pageCount} onChange={setPage}
-            resetKey={`${roomId}:${showAll}:${pageSize}:${devices.map((device) => device.id).join(',')}`}
+            resetKey={`${roomId}:${pageSize}:${devices.map((device) => device.id).join(',')}`}
             testID="room-device-cards" renderPage={(cardPage) => <View style={gridContentStyle}>
               {devices.length ? collectionRows(devices.slice(cardPage * pageSize, (cardPage + 1) * pageSize), columns).map((row) =>
                 <View key={row[0].id} style={columnWrapperStyle}>{row.map(renderDeviceCard)}</View>) : <View style={styles.emptyCollection}>
                   <Ionicons name="cube-outline" size={28} color={theme.colors.accentText} />
                   <Text style={styles.emptyTitle}>No devices yet</Text>
-                  <Text style={styles.emptySubtitle}>{isWholeHome ? "Devices appear here when added to a room." : "Add a device to start shaping this room."}</Text>
+                  <Text style={styles.emptySubtitle}>{canAddDevices ? "Add a device to start shaping this room." : "Devices appear here when added to this room."}</Text>
                 </View>}
             </View>} />
         </View>

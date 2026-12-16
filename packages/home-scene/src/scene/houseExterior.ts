@@ -1,6 +1,6 @@
 import { Group, InstancedMesh, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { getDevice } from '../data';
-import type { LabLightState } from '../renderer-lab/lightStates';
+import type { LightAppearance } from '../lightAppearance';
 import { addHouseMasonry } from './houseMasonry';
 import { addHousePlanting } from './housePlanting';
 import { addRoofDeck } from './houseRoofDeck';
@@ -79,7 +79,7 @@ export function createHouseExterior(source: Object3D): Group {
 }
 
 interface ExteriorPresentation {
-  arrival?: LabLightState;
+  arrival?: LightAppearance;
   showEntryDevice: boolean;
   showWindowDevice: boolean;
 }

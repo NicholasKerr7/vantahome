@@ -383,3 +383,20 @@ test('the host updates property night across tabs without replaying background e
     expect(persistence.getSnapshot('demo')!.energy?.elapsedSeconds).toBe(10);
   } finally { now.mockRestore(); session.dispose(); }
 });
+
+test('Lab admits only the offline demo owner without account or transport bindings', () => {
+  const state = setup().store.getState();
+  expect(canShareDemoDevices(state, 'demo')).toBe(true);
+  for (const mode of ['development', 'alpha', 'production'] as const) {
+    expect(canShareDemoDevices(state, mode)).toBe(false);
+  }
+  for (const key of ['accountUserId', 'authenticatedUserId', 'accountHomeId', 'activeHomeId'] as const) {
+    expect(canShareDemoDevices({ ...state, [key]: 'signed-in' }, 'demo')).toBe(false);
+  }
+  for (const key of ['enabled', 'useMqtt'] as const) {
+    expect(canShareDemoDevices({ ...state, realtime: { ...state.realtime, [key]: true } }, 'demo')).toBe(false);
+  }
+  for (const role of ['Admin', 'Member', 'Guest', 'Tenant'] as const) {
+    expect(canShareDemoDevices({ ...state, household: [{ ...state.household[0], role }] }, 'demo')).toBe(false);
+  }
+});

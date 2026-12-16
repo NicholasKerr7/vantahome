@@ -64,7 +64,6 @@ export const labStyles = StyleSheet.create({
   detail: { minHeight: 70, gap: 4, justifyContent: "center", paddingHorizontal: 3 },
   detailHeading: { color: labColors.text, fontSize: 12, fontWeight: "600" },
   detailValue: { color: labColors.accentText, fontSize: 12, fontVariant: ["tabular-nums"] },
-  slider: { width: "100%", height: 44 },
   detailDescription: { color: labColors.muted, fontSize: 11, lineHeight: 16 },
   weatherStatus: { color: labColors.muted, fontSize: 9, lineHeight: 12 },
   weatherModal: { flex: 1, padding: 20, alignItems: "center", justifyContent: "center" },

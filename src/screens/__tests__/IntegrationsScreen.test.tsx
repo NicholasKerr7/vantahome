@@ -21,7 +21,7 @@ jest.mock("../../features/integrations/voiceLinkService", () => ({
   linkVoiceAccount: () => mockLink(),
 }));
 jest.mock("../../services/supabaseClient", () => ({ supabase: null }));
-jest.mock("../../config/runtimeMode", () => ({ runtimePolicy: { allowUnauthenticatedDemo: true, get allowDirectMqtt() { return mockAllowTools; } } }));
+jest.mock("../../config/runtimeMode", () => ({ runtimePolicy: { mode: "demo", allowUnauthenticatedDemo: true, get allowDirectMqtt() { return mockAllowTools; } } }));
 jest.mock("@expo/vector-icons/Ionicons", () => require("react-native").View);
 jest.mock("react-native-safe-area-context", () => ({ SafeAreaView: require("react-native").View, useSafeAreaInsets: () => ({ top: 20, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockDimensions }));
@@ -89,7 +89,17 @@ describe("Integrations screen", () => {
     tree = renderScreen();
     act(() => control(tree!, "Vanta Bridge").props.onPress());
     act(() => control(tree!, "Open development connection tools").props.onPress());
-    expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ name: "Main", params: expect.objectContaining({ screen: "Settings" }), pop: true }) }));
+    expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ name: "Main", params: { screen: "Settings", params: { category: "development", requestId: "integrations" }, pop: true }, pop: true }) }));
+  });
+
+  it("hides Bridge tools and ignores an old tap when household access expires", () => {
+    tree = renderScreen();
+    act(() => control(tree!, "Vanta Bridge").props.onPress());
+    const openTools = control(tree, "Open development connection tools").props.onPress;
+    act(() => { useHomeStore.setState({ activeMemberId: "", household: [] }); });
+    expect(control(tree, "Open development connection tools")).toBeUndefined();
+    act(() => { openTools(); });
+    expect(mockDispatch).not.toHaveBeenCalled();
   });
 
   it("hides direct connection tools outside development-capable runtimes", () => {

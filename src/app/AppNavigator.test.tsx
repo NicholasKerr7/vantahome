@@ -113,8 +113,7 @@ jest.mock("../features/three-d-home/ModelHomeSync", () => ({
 }));
 jest.mock("../screens/AuthScreen", () => () => null);
 jest.mock("../screens/AuthRequiredScreen", () => () => null);
-jest.mock("../screens/OnboardingScreen", () => () => null);
-jest.mock("./HomeNavigator", () => ({ __esModule: true, default: () => null, loadThreeDHomeScreen: () => () => null }));
+jest.mock("./HomeNavigator", () => () => null);
 jest.mock("../screens/DeviceDetailScreen", () => () => null);
 jest.mock("../screens/RoomScreen", () => () => null);
 jest.mock("../screens/NotificationsScreen", () => () => null);
@@ -504,6 +503,9 @@ describe("navigation session boundaries", () => {
     const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
     const screen = render(<AppNavigator />);
     await waitFor(() => expect(screen.getByTestId("registered-route-Main")).toBeTruthy());
+    expect(screen.getByTestId("registered-route-AccountEntry")).toBeTruthy();
+    expect(screen.queryByTestId("registered-route-ThreeDHome")).toBeNull();
+    expect(screen.queryByTestId("registered-route-Onboarding")).toBeNull();
     expect(mockNavigationMount).toHaveBeenCalledTimes(1);
     expect(mockModelHomeSyncMount).toHaveBeenCalledTimes(1);
     expect(mockGetSession).not.toHaveBeenCalled();
@@ -560,16 +562,17 @@ describe("navigation session boundaries", () => {
     expect(useHomeStore.getState().activeMemberId).toBe('bob');
   });
 
-  test("3D Home is available within the authenticated stack only", async () => {
+  test("uses a single private Home entry and unmounts it on sign-out", async () => {
     const screen = render(<AppNavigator />);
-    await waitFor(() =>
-      expect(useHomeStore.getState().membershipReady).toBe(true),
-    );
-    expect(screen.getByTestId("registered-route-ThreeDHome")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("registered-route-Main")).toBeTruthy());
+    expect(screen.queryByTestId("registered-route-AccountEntry")).toBeNull();
+    expect(screen.queryByTestId("registered-route-ThreeDHome")).toBeNull();
+    expect(screen.queryByTestId("registered-route-Onboarding")).toBeNull();
     await act(async () => {
       mockAuthChanged("SIGNED_OUT", null);
     });
-    expect(screen.queryByTestId("registered-route-ThreeDHome")).toBeNull();
+    expect(screen.queryByTestId("registered-route-Main", { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId("registered-route-Auth")).toBeTruthy();
   });
 
   test('registers Home ownership only while the signed-in person has an eligible verified membership', async () => {
@@ -589,7 +592,6 @@ describe("navigation session boundaries", () => {
     await waitFor(() =>
       expect(useHomeStore.getState().membershipReady).toBe(true),
     );
-    expect(screen.getByTestId("registered-route-ThreeDHome")).toBeTruthy();
     expect(screen.getByTestId("registered-route-Main")).toBeTruthy();
     expect(screen.getAllByTestId(/^registered-route-/)[0].props.testID).toBe('registered-route-Main');
     expect(screen.getByTestId("registered-route-Integrations")).toBeTruthy();
@@ -754,8 +756,7 @@ describe("navigation session boundaries", () => {
     mockMembership.mockImplementationOnce(() => new Promise(() => {}));
     const screen = render(<AppNavigator />);
     await waitFor(() => expect(screen.getByText('Verifying your home…')).toBeTruthy());
-    expect(screen.queryByTestId('registered-route-Main')).toBeNull();
-    expect(screen.queryByTestId('registered-route-ThreeDHome')).toBeNull();
+    expect(screen.queryByTestId('registered-route-Main', { includeHiddenElements: true })).toBeNull();
     expect(mockModelHomeSyncMount).not.toHaveBeenCalled();
   });
 

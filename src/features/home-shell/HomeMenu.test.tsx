@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 import HomeMenu, { getMenuPageSize } from './HomeMenu';
+import { HOME_MENU_PAGES } from './homeDestinations';
 
 let mockDimensions = { width: 390, height: 844, scale: 1, fontScale: 1 };
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esModule: true, default: () => mockDimensions }));
@@ -19,7 +20,7 @@ test.each([
 ])('keeps every house utility reachable at height $height and font scale $fontScale', ({ height, fontScale, expectedPages }) => {
   mockDimensions = { width: 320, height, scale: 1, fontScale };
   const onSelect = jest.fn();
-  const screen = render(<HomeMenu onClose={jest.fn()} onSelect={onSelect} rendererAvailable activityAvailable />);
+  const screen = render(<HomeMenu onClose={jest.fn()} onSelect={onSelect} activityAvailable />);
   const destinations: string[] = [];
   for (let page = 0; page < expectedPages; page += 1) {
     expect(screen.getByText(`Page ${page + 1} of ${expectedPages}`)).toBeTruthy();
@@ -41,33 +42,31 @@ test.each([
 
 test('groups utilities by purpose and leaves the primary destinations to the persistent dock', () => {
   const onSelect = jest.fn();
-  const screen = render(<HomeMenu onClose={jest.fn()} onSelect={onSelect} rendererAvailable activityAvailable />);
+  const screen = render(<HomeMenu onClose={jest.fn()} onSelect={onSelect} activityAvailable />);
+  expect(HOME_MENU_PAGES.flatMap((page) => page.items.map((item) => item.id))).toEqual([
+    'rooms', 'cameras', 'household', 'settings', 'integrations', 'health', 'notifications', 'activity', 'audit',
+  ]);
   expect(screen.getAllByRole('tab')).toHaveLength(3);
   for (const title of ['House', 'Connections', 'Activity']) expect(screen.getByRole('tab', { name: title })).toBeTruthy();
-  for (const title of ['Scenes', 'Automations', 'Home devices', 'Devices']) expect(screen.queryByLabelText(title)).toBeNull();
+  for (const title of ['Scenes', 'Routines', 'Home devices', 'Devices']) expect(screen.queryByLabelText(title)).toBeNull();
   fireEvent.press(screen.getByRole('tab', { name: 'Connections' }));
   fireEvent.press(screen.getByLabelText('Integrations'));
   fireEvent.press(screen.getByLabelText('Device Health'));
-  fireEvent.press(screen.getByLabelText('Renderer preview'));
+  expect(screen.queryByLabelText('Renderer preview')).toBeNull();
   fireEvent.press(screen.getByRole('tab', { name: 'Activity' }));
   fireEvent.press(screen.getByLabelText('Notifications'));
   fireEvent.press(screen.getByLabelText('Command activity'));
   fireEvent.press(screen.getByLabelText('History'));
-  expect(onSelect.mock.calls.map(([destination]) => destination)).toEqual(['integrations', 'health', 'renderer', 'notifications', 'activity', 'audit']);
+  expect(onSelect.mock.calls.map(([destination]) => destination)).toEqual(['integrations', 'health', 'notifications', 'activity', 'audit']);
 });
 
 test('removes unavailable tools and clamps the current page when a capability disappears', () => {
   mockDimensions = { width: 320, height: 562, scale: 1, fontScale: 2 };
   const onClose = jest.fn();
   const onSelect = jest.fn();
-  const screen = render(<HomeMenu onClose={onClose} onSelect={onSelect} rendererAvailable activityAvailable />);
+  const screen = render(<HomeMenu onClose={onClose} onSelect={onSelect} activityAvailable />);
   fireEvent.press(screen.getByRole('tab', { name: 'Connections' }));
   fireEvent.press(screen.getByLabelText('Next menu destinations'));
-  expect(screen.getByLabelText('Device Health')).toBeTruthy();
-  fireEvent.press(screen.getByLabelText('Next menu destinations'));
-  expect(screen.getByLabelText('Renderer preview')).toBeTruthy();
-  screen.rerender(<HomeMenu onClose={onClose} onSelect={onSelect} rendererAvailable={false} activityAvailable={false} />);
-  expect(screen.queryByLabelText('Renderer preview')).toBeNull();
   expect(screen.getByLabelText('Device Health')).toBeTruthy();
   expect(screen.getByLabelText('Next menu destinations').props.accessibilityState.disabled).toBe(true);
   fireEvent.press(screen.getByLabelText('Previous menu destinations'));
@@ -75,7 +74,13 @@ test('removes unavailable tools and clamps the current page when a capability di
   fireEvent.press(screen.getByRole('tab', { name: 'Activity' }));
   expect(screen.getByLabelText('Notifications')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Next menu destinations'));
+  expect(screen.getByLabelText('Command activity')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Next menu destinations'));
+  expect(screen.getByText('Page 3 of 3')).toBeTruthy();
+  screen.rerender(<HomeMenu onClose={onClose} onSelect={onSelect} activityAvailable={false} />);
+  expect(screen.getByText('Page 2 of 2')).toBeTruthy();
   expect(screen.getByLabelText('History')).toBeTruthy();
+  expect(screen.getByLabelText('Next menu destinations').props.accessibilityState.disabled).toBe(true);
   expect(screen.queryByLabelText('Command activity')).toBeNull();
   fireEvent.press(screen.getByLabelText('Close home menu'));
   expect(onClose).toHaveBeenCalledTimes(1);
@@ -91,9 +96,9 @@ test('reduces row count using usable height and font scale instead of clipping c
 test('removes empty categories and immediately replaces a selected category when permissions change', () => {
   const onSelect = jest.fn();
   const onClose = jest.fn();
-  const screen = render(<HomeMenu onClose={onClose} onSelect={onSelect} rendererAvailable activityAvailable />);
+  const screen = render(<HomeMenu onClose={onClose} onSelect={onSelect} activityAvailable />);
   fireEvent.press(screen.getByRole('tab', { name: 'Connections' }));
-  screen.rerender(<HomeMenu onClose={onClose} onSelect={onSelect} rendererAvailable activityAvailable
+  screen.rerender(<HomeMenu onClose={onClose} onSelect={onSelect} activityAvailable
     availableDestinations={{ rooms: true, household: true, settings: true }} />);
   expect(screen.queryByRole('tab', { name: 'Connections' })).toBeNull();
   expect(screen.queryByRole('tab', { name: 'Activity' })).toBeNull();
@@ -105,7 +110,7 @@ test('removes empty categories and immediately replaces a selected category when
 
 test('keeps Device Health discoverable when administrative connection tools are unavailable', () => {
   const onSelect = jest.fn();
-  const screen = render(<HomeMenu onClose={jest.fn()} onSelect={onSelect} rendererAvailable={false} activityAvailable={false}
+  const screen = render(<HomeMenu onClose={jest.fn()} onSelect={onSelect} activityAvailable={false}
     availableDestinations={{ rooms: true, health: true, integrations: false }} />);
   fireEvent.press(screen.getByRole('tab', { name: 'Connections' }));
   expect(screen.queryByLabelText('Integrations')).toBeNull();

@@ -3,13 +3,11 @@ import { AppFeedback as Alert } from "../../services/appFeedback";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Platform } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import {
   selectActiveMember,
   selectVisibleDevices,
   selectVisibleRooms,
-  type IntegrationProvider,
   useHomeStore,
 } from "../../store/useHomeStore";
 import { setRoomMembershipRemote } from "../../services/roomMembers";
@@ -73,7 +71,6 @@ export function useProfileWorkspace(navigation: { goBack: () => void }) {
     return () => { mounted.current = false; };
   }, []);
   const { preferences: prefs, setComfortPreferences: setPreferences, preferenceError } = useAccountPreferences();
-  const integrations = useHomeStore((s) => s.integrations);
   const roomsCount = useHomeStore((s) => selectVisibleRooms(s).length);
   const devicesCount = useHomeStore((s) => selectVisibleDevices(s).length);
   const household = useHomeStore((s) => s.household);
@@ -207,32 +204,6 @@ export function useProfileWorkspace(navigation: { goBack: () => void }) {
   useEffect(() => {
     refreshInvites();
   }, [refreshInvites]);
-  const serviceItems: Array<{
-    provider: IntegrationProvider;
-    label: string;
-    icon: keyof typeof Ionicons.glyphMap;
-  }> = [
-    {
-      provider: "alexa",
-      label: "Amazon Alexa",
-      icon: "logo-amazon",
-    },
-    {
-      provider: "google",
-      label: "Google Home",
-      icon: "logo-google",
-    },
-    {
-      provider: "homekit",
-      label: "Apple HomeKit",
-      icon: "logo-apple",
-    },
-    {
-      provider: "matter",
-      label: "Matter Bridge",
-      icon: "link-outline",
-    },
-  ];
 
   /** Keep a scoped demo selection in memory; copy it only when the local member is saved. */
   const pickHouseholdAvatar = async () => {
@@ -472,7 +443,6 @@ export function useProfileWorkspace(navigation: { goBack: () => void }) {
     prefs,
     preferenceError,
     setPreferences,
-    integrations,
     roomsCount,
     devicesCount,
     household,
@@ -508,7 +478,6 @@ export function useProfileWorkspace(navigation: { goBack: () => void }) {
     updateRoomAccess, roomAccessBusy,
     interiorLayoutSharing,
     ...permissionUpdates,
-    serviceItems,
     pickHouseholdAvatar,
     handleAddMember,
     handleRemoveMember,

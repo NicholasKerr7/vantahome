@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rm, rmdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -168,6 +168,26 @@ export async function validateWebBuild(webRoot, layout) {
   return hashes;
 }
 
+/** Older checkouts published Lab HTML into Expo's shared public folder. Remove only known generated pages. */
+export async function retireLegacyLabPages(projectRoot) {
+  const legacy = join(projectRoot, 'public/renderer-lab');
+  const directory = await lstat(legacy).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (!directory) return;
+  if (!directory.isDirectory()) throw new Error('Unexpected public/renderer-lab path. Move it outside the app before exporting.');
+  const pages = await readdir(legacy, { withFileTypes: true });
+  for (const page of pages) {
+    const known = page.isFile() && ['bedroom.html', 'property.html'].includes(page.name);
+    if (!known || !(await readFile(join(legacy, page.name), 'utf8')).includes('window.__VANTA_LAB_MODELS__=')) {
+      throw new Error('Unexpected file in public/renderer-lab. Move it outside the app before exporting.');
+    }
+  }
+  for (const page of pages) await rm(join(legacy, page.name));
+  await rmdir(legacy);
+}
+
 /** Build both targets in a temporary directory, then publish only validated artifacts. */
 export async function buildHomeScene(projectRoot = PROJECT_ROOT) {
   const sceneRoot = join(projectRoot, 'packages/home-scene');
@@ -207,6 +227,7 @@ export async function buildHomeScene(projectRoot = PROJECT_ROOT) {
     const nativeOutput = join(projectRoot, 'assets/home-scene');
     const generatedOutput = join(projectRoot, 'src/features/three-d-home/generated');
     const webOutput = join(projectRoot, 'public/home-scene');
+    await retireLegacyLabPages(projectRoot);
     await mkdir(nativeOutput, { recursive: true });
     await mkdir(generatedOutput, { recursive: true });
     await rm(webOutput, { recursive: true, force: true });

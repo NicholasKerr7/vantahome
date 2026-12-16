@@ -9,6 +9,7 @@ import { openHomeFeature } from "../app/homeNavigation";
 import Pressable from "../components/Pressable";
 import CinematicSurface from "../components/CinematicSurface";
 import { runtimePolicy } from "../config/runtimeMode";
+import { selectHomeNavigationAccess } from "../features/home-shell/homeNavigationAccess";
 import { INTEGRATION_ENTRIES, integrationStatusLabel } from "../features/integrations/integrationCatalog";
 import { getVoiceLinkConfiguration, linkVoiceAccount } from "../features/integrations/voiceLinkService";
 import { isVoiceProvider, VOICE_LINK_FEEDBACK, voiceScopeIsCurrent } from "../features/integrations/voiceLinking";
@@ -19,7 +20,7 @@ import { HubPreparation } from "../features/integrations/HubPreparation";
 type Props = NativeStackScreenProps<RootStackParamList, "Integrations">;
 
 /** Keep integration setup in five bounded pages within the 3D app shell. */
-export default function IntegrationsScreen({ navigation }: Props) {
+export default function IntegrationsScreen({ navigation, route }: Props) {
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -37,8 +38,15 @@ export default function IntegrationsScreen({ navigation }: Props) {
   const canAuthorize = Boolean(voiceProvider && configured && authorizedScope && !busy);
   const actionDisabled = saved ? !authorizedScope || busy : !canAuthorize;
   const compact = height < 700;
-  const showBridgeTools = runtimePolicy.allowDirectMqtt && (!compact || showDetails);
+  const admin = useHomeStore((state) => selectHomeNavigationAccess(state).admin);
+  const showBridgeTools = admin && runtimePolicy.allowDirectMqtt && (!compact || showDetails);
   const showPrepareHub = !compact || !showBridgeTools;
+
+  /** Reuse the original home stack so Back cannot bounce between Bridge and Settings. */
+  function openConnectionTools() {
+    if (!runtimePolicy.allowDirectMqtt || !selectHomeNavigationAccess(useHomeStore.getState()).admin) return;
+    openHomeFeature(navigation.dispatch, "Settings", { category: "development", requestId: route.key });
+  }
 
   /** Return to the caller, using Home only when there is no previous navigation entry. */
   function goBack() {
@@ -121,7 +129,7 @@ export default function IntegrationsScreen({ navigation }: Props) {
             ) : entry.id === "bridge" ? (
               <>
                 {showPrepareHub && <Pressable accessibilityLabel="Prepare home hub" onPress={() => setShowHubPreparation(true)} style={styles.action}><Text style={styles.actionText}>Prepare home hub</Text></Pressable>}
-                {showBridgeTools && <Pressable accessibilityLabel="Open development connection tools" onPress={() => openHomeFeature(navigation.dispatch, "Settings")} style={styles.detailsButton}><Text style={styles.pageCount}>Development connection tools</Text></Pressable>}
+                {showBridgeTools && <Pressable accessibilityLabel="Open development connection tools" onPress={openConnectionTools} style={styles.detailsButton}><Text style={styles.pageCount}>Development connection tools</Text></Pressable>}
               </>
             ) : <Text style={styles.planned}>No connection is available yet.</Text>}
           </View>

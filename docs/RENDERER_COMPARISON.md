@@ -1,27 +1,37 @@
-# Native renderer comparison
+# VantaHome Lab
 
-This preview evaluates React Native Filament alongside a controlled Three.js
-WebView scene. It does not replace 3D Home or connect to physical devices.
-Authentication and device transports remain unchanged. Device controls now use
-the same scoped local simulation as 3D Home and persist when leaving the preview.
-Camera, weather-preview, and day/night comparison choices remain temporary.
+VantaHome Lab is a separate developer app in `packages/renderer-lab`. It opens
+directly into a Three.js and Filament comparison with an offline demo owner.
+Its scheme is `vantahome-lab` and both native platforms use
+`com.anonymous.vantahome.lab`. Staging and production accounts, invites, device
+editing, household routines and real transports have no entry point in Lab.
 
-## Build and open
+## Run the comparison
 
-1. Install dependencies, then run `npm run build:scenes`.
-2. For iOS, install Pods and rebuild the native application. Expo Go does not
-   contain Filament or Worklets Core.
-3. Set `EXPO_PUBLIC_VANTA_MODE=demo` and
-   `EXPO_PUBLIC_ENABLE_RENDERER_LAB=true` for a preview build.
-4. Open **3D Home**, tap the flask button, and select **Three.js** or **Filament**.
+From the repository root run `npm ci`, then choose a command.
 
-The entry is disabled by default and cannot be enabled in alpha/production mode.
-The flag hides the feature; it does not strip the experimental native library or
-comparison assets from the binary. Remove unused comparison dependencies/assets
-before a production release after the renderer decision.
-Browser previews offer the Three.js case; Filament requires an iOS/Android native
-build. Return to 3D Home using the header. Only one comparison renderer is mounted
-at a time. Backgrounding or leaving the screen releases its graphics surface.
+| Command | Result |
+| --- | --- |
+| `npm run lab:web` | Local Three.js comparison on a separate browser origin |
+| `npm run lab:ios` | Native iOS comparison with Filament |
+| `npm run lab:android` | Native Android comparison with Filament |
+| `npm run lab:build` | Export all three bundles to `packages/renderer-lab/dist` |
+
+Each command regenerates the comparison documents and starts Expo in the Lab
+workspace with demo settings. Use separate ports for the browser apps, for
+example `npm run lab:web -- --port 5190`. Expo Go lacks the native Filament
+modules. Rebuild native projects after changing dependencies.
+
+## Product boundary
+
+The regular VantaHome app opens the full Three.js property. It has no Lab route
+or flag. The old preview flag is ignored. After switching an existing checkout
+to this version, run `pod install` in the root `ios` directory before rebuilding
+the regular iPhone app. Both apps share a lockfile, device controls, simulation
+logic and editable model sources. Each has its own entry, native linking and
+public web directory. The regular native app embeds a single property document.
+Lab bundles only the two comparison documents, meshes and materials it uses.
+The comparison runs one engine at a time and releases its surface in the background.
 
 ## Shared test cases
 
@@ -58,23 +68,18 @@ uses a side panel. The screen does not introduce vertical scrolling.
 Quick light, blind, and gate actions remain beside the scene. **Full controls**
 opens the selected device in a fixed-height sheet (portrait) or right drawer
 (tablet landscape). **Devices** browses every house device by room. Controls,
-Modes, Schedule, and Status use explicit pages; short displays show fewer fields
-per page instead of introducing vertical scrolling. The bedroom's ceiling and two
+Modes, device timers and Status use fixed pages that adapt to the available height. The bedroom's ceiling and two
 bedside fixtures now have independent power, brightness, color, temperature,
 scene presets, and steady effect previews in both renderers.
 
 The catalog and pure action reducers are shared with the full Three.js model.
 Extra controls include AC fan/swing/Eco/Turbo, TV navigation and media previews,
 appliance options, and gate auto-open preferences. Media commands report local
-preview outcomes; they do not open streams or launch apps. Schedules, timers,
-sensor-driven lighting, and automatic gate triggers are stored simulation
-preferences, not background automation services. Camera events do not activate
+preview outcomes; they do not open streams or launch apps. Device timers and automatic triggers remain local simulation preferences. Camera events do not activate
 the camera or microphone. Local save failures are surfaced in the controls.
 
 The native client waits for hydration, rebases later edits over older
-acknowledgements, and finishes accepted saves when the inspector closes. The
-existing strict demo-only mapping may mirror allowlisted settings to the original
-offline dashboard; authenticated households and hardware transports stay isolated.
+acknowledgements, and finishes accepted saves when the inspector closes. The demo stores changes in its own application container or browser origin.
 
 ### Surface-aware storms
 

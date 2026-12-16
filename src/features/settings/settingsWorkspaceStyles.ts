@@ -4,8 +4,6 @@ import { theme } from "../../theme/theme";
 /** Luminous control panels and compact navigation keep every settings category in one viewport. */
 export const settingsStyles = StyleSheet.create({
   root: { flex: 1, minHeight: 0 },
-  standaloneHeader: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: theme.colors.stroke },
-  standaloneTitle: { color: theme.colors.text, fontSize: 26, fontWeight: "500" },
   workspace: { flex: 1, minHeight: 0, padding: 20, gap: 20, width: "100%", maxWidth: 1100, alignSelf: "center" },
   compactWorkspace: { padding: 12, gap: 10 },
   wideWorkspace: { flexDirection: "row", padding: 28, gap: 36 },

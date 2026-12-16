@@ -6,7 +6,7 @@ import { interiorGroup, isFittedRoom, type FittedRoom } from './roomViews';
 import { finishRoomEnvelope } from './roomEnvelope';
 import { Group, Mesh, MeshStandardMaterial, Vector3, type Box3, type Object3D } from 'three';
 import { getDevice, getRoom, type FloorId } from '../data';
-import { readLabLightState } from '../lightAppearance';
+import { readLightAppearance } from '../lightAppearance';
 import { canViewSceneDevice, type SceneAccess } from '../sceneAccess';
 import type { DeviceStates } from '../simulationTypes';
 import { disposeHouseDetail } from './houseExterior';
@@ -213,7 +213,7 @@ export function lightInteriors(model: Object3D, access: SceneAccess, states: Dev
     if (!(lamp instanceof Mesh && lamp.material instanceof MeshStandardMaterial)) continue;
     const device = getDevice(lightId);
     const light = device && canViewSceneDevice(access, device.id)
-      ? readLabLightState(device, readDevice(states, device.id)) : undefined;
+      ? readLightAppearance(device, readDevice(states, device.id)) : undefined;
     lamp.material.emissive.set(light?.colorHex ?? '#000000');
     lamp.material.emissiveIntensity = light?.on ? light.brightness * 0.036 : 0;
   }

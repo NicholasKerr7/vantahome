@@ -82,7 +82,7 @@ export async function buildRendererLabWeb(projectRoot = PROJECT_ROOT) {
       readFile(join(scratch, 'comparison.css'), 'utf8'),
     ]);
     const nativeFolder = join(projectRoot, 'assets/renderer-lab');
-    const webFolder = join(projectRoot, 'public/renderer-lab');
+    const webFolder = join(projectRoot, 'packages/renderer-lab/public/renderer-lab');
     await mkdir(nativeFolder, { recursive: true });
     await mkdir(webFolder, { recursive: true });
     const result = {};

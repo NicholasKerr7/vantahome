@@ -35,9 +35,9 @@ function action(tree: ReactTestRenderer, label: string) {
 }
 
 /** Build the settings workspace with isolated local data and no device transport. */
-function renderWorkspace() {
+function renderWorkspace(initialCategory?: "development") {
   let tree!: ReactTestRenderer;
-  act(() => { tree = renderer.create(<SettingsWorkspace />); });
+  act(() => { tree = renderer.create(<SettingsWorkspace initialCategory={initialCategory} />); });
   return tree;
 }
 
@@ -57,37 +57,38 @@ describe("architectural settings workspace", () => {
     alert.mockRestore();
   });
 
-  it("keeps categories bounded and preferences connected to the existing store", () => {
+  it("opens the saved profile preferences directly and keeps the current settings page on return", () => {
     tree = renderWorkspace();
-    expect(tree.root.findAllByType(ScrollView)).toHaveLength(0);
+    act(() => { action(tree!, "About settings").props.onPress(); });
+    expect(action(tree, "About settings").props["aria-pressed"]).toBe(true);
+    expect(action(tree, "Home settings").props["aria-pressed"]).toBe(false);
+    expect(action(tree, "Feel settings").props["aria-pressed"]).toBeUndefined();
     act(() => { action(tree!, "Feel settings").props.onPress(); });
-    const switches = tree.root.findAllByType(Switch);
-    act(() => { switches.find((node: TestNode) => node.props.accessibilityLabel === "Haptics")!.props.onValueChange(false); });
-    act(() => { switches.find((node: TestNode) => node.props.accessibilityLabel === "Notifications")!.props.onValueChange(false); });
-    expect(useHomeStore.getState().preferences).toEqual({ haptics: false, notifications: false });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith("Profile", { section: "preferences" });
+    expect(tree.root.findAllByType(Switch)).toHaveLength(0);
     expect(tree.root.findAllByType(ScrollView)).toHaveLength(0);
+    expect(tree.root.findByProps({ accessibilityLabel: "Appearance: Vanta violet" })).toBeTruthy();
   });
 
   it('rejects retained preference and connection callbacks after the account scope changes', () => {
     tree = renderWorkspace();
-    act(() => { action(tree!, 'Feel settings').props.onPress(); });
-    const retainedPreference = tree.root.findAllByType(Switch).find((node: TestNode) => node.props.accessibilityLabel === 'Haptics')!.props.onValueChange;
+    const retainedPreference = action(tree, 'Feel settings').props.onPress;
     act(() => { action(tree!, 'Tools settings').props.onPress(); });
     const retainedConnection = tree.root.findByType(TextInput).props.onChangeText;
     act(() => { useHomeStore.setState({ sessionEpoch: seed.sessionEpoch + 1 }); });
-    act(() => { retainedPreference(false); retainedConnection('ws://old-session'); });
-    expect(useHomeStore.getState().preferences.haptics).toBe(true);
+    act(() => { retainedPreference(); retainedConnection('ws://old-session'); });
+    expect(mockNavigate).not.toHaveBeenCalled();
     expect(useHomeStore.getState().realtime.wsUrl).toBe('');
   });
 
   it('rejects a retained settings callback after the workspace closes', () => {
     tree = renderWorkspace();
-    act(() => { action(tree!, 'Feel settings').props.onPress(); });
-    const retainedPreference = tree.root.findAllByType(Switch).find((node: TestNode) => node.props.accessibilityLabel === 'Notifications')!.props.onValueChange;
+    const retainedPreference = action(tree, 'Feel settings').props.onPress;
     act(() => { tree!.unmount(); });
     tree = undefined;
-    act(() => { retainedPreference(false); });
-    expect(useHomeStore.getState().preferences.notifications).toBe(true);
+    act(() => { retainedPreference(); });
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("preserves profile, integrations and both activity destinations", () => {
@@ -95,7 +96,7 @@ describe("architectural settings workspace", () => {
     act(() => { action(tree!, "Edit profile").props.onPress(); });
     expect(mockNavigate).toHaveBeenLastCalledWith("Profile");
     act(() => { action(tree!, "Voice settings").props.onPress(); });
-    act(() => { action(tree!, "Open voice and integrations").props.onPress(); });
+    expect(action(tree!, "Open voice and integrations")).toBeUndefined();
     expect(mockNavigate).toHaveBeenLastCalledWith("Integrations");
     act(() => { action(tree!, "Activity settings").props.onPress(); });
     act(() => { action(tree!, "Open command activity").props.onPress(); });
@@ -113,7 +114,8 @@ describe("architectural settings workspace", () => {
     expect(action(tree!, 'Tools settings')).toBeUndefined();
     expect(action(tree!, 'Weather settings')).toBeUndefined();
     act(() => { action(tree!, 'Activity settings').props.onPress(); });
-    expect(action(tree!, 'Open command activity')).toBeTruthy();
+    expect(mockActivity).toHaveBeenCalledTimes(1);
+    expect(action(tree!, 'Open command activity')).toBeUndefined();
     expect(action(tree!, 'View activity log')).toBeUndefined();
   });
 
@@ -130,13 +132,38 @@ describe("architectural settings workspace", () => {
 
   it("replaces an open administrative category and rejects its retained callback after role revocation", () => {
     tree = renderWorkspace();
-    act(() => { action(tree!, 'Voice settings').props.onPress(); });
-    const retainedOpen = action(tree!, 'Open voice and integrations').props.onPress;
+    const retainedOpen = action(tree!, 'Voice settings').props.onPress;
+    act(() => { action(tree!, 'Activity settings').props.onPress(); });
     act(() => { useHomeStore.setState({ activeMemberId: 'tenant', household: [{ id: 'tenant', name: 'Tenant', role: 'Tenant', status: 'home' }] }); });
-    expect(action(tree!, 'Open voice and integrations')).toBeUndefined();
+    expect(action(tree!, 'Voice settings')).toBeUndefined();
     expect(action(tree!, 'Edit profile')).toBeTruthy();
     act(() => { retainedOpen(); });
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("starts a Bridge request at Connection and returns from keyboard editing", () => {
+    tree = renderWorkspace("development");
+    const endpoint = tree.root.findByType(TextInput);
+    expect(endpoint.props.accessibilityLabel).toBe("WebSocket endpoint");
+    act(() => { endpoint.props.onFocus(); });
+    expect(action(tree, "Home settings")).toBeUndefined();
+    act(() => { action(tree!, "Done").props.onPress(); });
+    expect(action(tree, "Home settings")).toBeTruthy();
+    act(() => { action(tree!, "Next connection page").props.onPress(); });
+    act(() => { tree!.update(<SettingsWorkspace key="next-bridge" initialCategory="development" />); });
+    expect(tree.root.findByType(TextInput).props.accessibilityLabel).toBe("WebSocket endpoint");
+  });
+
+  it("keeps personal settings reachable when access is lost during endpoint editing", () => {
+    tree = renderWorkspace("development");
+    const endpoint = tree.root.findByType(TextInput).props;
+    act(() => { endpoint.onFocus(); });
+    act(() => { useHomeStore.setState({ activeMemberId: "", household: [] }); });
+    expect(action(tree, "Tools settings")).toBeUndefined();
+    expect(action(tree, "Home settings")).toBeTruthy();
+    expect(action(tree, "Edit profile")).toBeTruthy();
+    act(() => { endpoint.onChangeText('ws://revoked'); });
+    expect(useHomeStore.getState().realtime.wsUrl).toBe('');
   });
 
   it("keeps all existing development controls on short connection pages", () => {
@@ -157,7 +184,8 @@ describe("architectural settings workspace", () => {
 
   it("does not expose development controls in restricted runtime modes", () => {
     mockDevelopmentTools = false;
-    tree = renderWorkspace();
+    tree = renderWorkspace("development");
+    expect(action(tree, "Edit profile")).toBeTruthy();
     expect(action(tree, "Tools settings")).toBeUndefined();
     expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
   });

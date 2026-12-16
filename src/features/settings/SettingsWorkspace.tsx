@@ -16,7 +16,8 @@ import { selectHomeNavigationAccess } from "../home-shell/homeNavigationAccess";
 import { canManageHomeWeather } from "../../services/homeWeather";
 import HomeWeatherSettings from "../weather-settings/HomeWeatherSettings";
 
-type Category = "home" | "preferences" | "weather" | "voice" | "activity" | "about" | "development";
+type Panel = "home" | "weather" | "activity" | "about" | "development";
+type Category = Panel | "preferences" | "voice";
 type SettingsCategory = { id: Category; label: string; icon: keyof typeof Ionicons.glyphMap };
 const CATEGORIES: readonly SettingsCategory[] = [
   { id: "home", label: "Home", icon: "home-outline" },
@@ -78,7 +79,7 @@ function DevelopmentPage({ page, model, editing, setEditing }: { page: number; m
 }
 
 /** Present one complete settings category at a time, with a tablet index and compact phone tabs. */
-export default function SettingsWorkspace() {
+export default function SettingsWorkspace({ initialCategory }: { initialCategory?: "development" }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const model = useSettingsWorkspace();
   const access = useHomeStore(useShallow(selectHomeNavigationAccess));
@@ -88,33 +89,64 @@ export default function SettingsWorkspace() {
   const { width, height } = useWindowDimensions();
   const wide = width >= 800 && width > height;
   const compact = height < 720;
-  const [requestedCategory, setCategory] = useState<Category>("home");
+  const allowTools = access.admin && model.developmentTools;
+  const hasCommands = access.activity && Boolean(model.commandActivity);
+  const showActivityChoices = access.audit && hasCommands;
+  const [requestedCategory, setCategory] = useState<Panel>(
+    initialCategory === "development" && allowTools ? "development" : "home",
+  );
   const [toolPage, setToolPage] = useState(0);
-  const [editing, setEditing] = useState(false);
+  const [isEditing, setEditing] = useState(false);
   const categories = CATEGORIES.filter((item) => {
     if (item.id === 'weather') return canManageWeather;
     if (item.id === 'voice') return access.integrations;
-    if (item.id === 'development') return access.admin && model.developmentTools;
-    if (item.id === 'activity') return access.audit || (access.activity && Boolean(model.commandActivity));
+    if (item.id === 'development') return allowTools;
+    if (item.id === 'activity') return access.audit || hasCommands;
     return true;
   });
-  // Resolve immediately during render so a revoked category cannot display one stale frame.
-  const category = categories.some((item) => item.id === requestedCategory) ? requestedCategory : 'home';
-  const titles: Record<Category, string> = { home: "A place of your own.", preferences: "Make it feel right.", weather: "Weather for your home.", voice: "A home that listens.", activity: "Know what happened.", about: "VantaHome.", development: TOOL_PAGES[toolPage] };
-  const chapter = categories.findIndex((item) => item.id === category) + 1;
+  // Only pages that stay in Settings have a selected state and chapter number.
+  const panels = categories.filter(({ id }) => id !== "voice" && id !== "preferences" && (id !== "activity" || showActivityChoices));
+  const category = panels.some((item) => item.id === requestedCategory) ? requestedCategory : "home";
+  const editing = isEditing && (category === "weather" || category === "development");
+  const titles: Record<Panel, string> = { home: "A place of your own.", weather: "Weather for your home.", activity: "Know what happened.", about: "VantaHome.", development: TOOL_PAGES[toolPage] };
+  const chapter = panels.findIndex((item) => item.id === category) + 1;
   const wrapCategories = !wide && width < 380 && categories.length > 6;
   const editingWeather = category === 'weather' && editing;
   const hideWeatherHeading = category === 'weather' && (editing || compact);
 
-  /** Change categories without carrying the keyboard or a previous tool page into the next section. */
+  /** Recheck access at the time of the tap, including callbacks retained after a role change. */
+  function openActivity(destination: "activity" | "audit") {
+    if (!model.canUpdate() || !selectHomeNavigationAccess(useHomeStore.getState())[destination]) return;
+    if (destination === "activity") model.commandActivity?.open();
+    else navigation.navigate("AuditLog");
+  }
+
+  /** Open a single destination directly and leave the current panel selected when returning. */
   function selectCategory(next: Category) {
-    Keyboard.dismiss(); setEditing(false); setToolPage(0); setCategory(next);
+    Keyboard.dismiss();
+    setEditing(false);
+    if (next === "preferences") {
+      if (model.canUpdate()) navigation.navigate("Profile", { section: "preferences" });
+      return;
+    }
+    if (next === "voice") {
+      if (model.canUpdate() && selectHomeNavigationAccess(useHomeStore.getState()).integrations) navigation.navigate("Integrations");
+      return;
+    }
+    if (next === "activity" && !showActivityChoices) {
+      openActivity(hasCommands ? "activity" : "audit");
+      return;
+    }
+    setToolPage(0);
+    setCategory(next);
   }
 
   return <CinematicSurface variant="quiet" style={styles.root}><KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={64}>
     <View style={[styles.workspace, compact && styles.compactWorkspace, wide && styles.wideWorkspace]}>
-      {!editing && <View accessibilityRole="tablist" style={[styles.navigation, wide && styles.sideNavigation, wrapCategories && styles.wrappedNavigation]}>
-        {categories.map((item) => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={`${item.label} settings`} accessibilityState={{ selected: category === item.id }}
+      {!editing && <View style={[styles.navigation, wide && styles.sideNavigation, wrapCategories && styles.wrappedNavigation]}>
+        {categories.map((item) => <Pressable key={item.id} accessibilityLabel={`${item.label} settings`}
+          aria-pressed={panels.includes(item) ? category === item.id : undefined}
+          accessibilityState={panels.includes(item) ? { selected: category === item.id } : undefined}
           onPress={() => selectCategory(item.id)} style={[styles.category, wide && styles.sideCategory, wrapCategories && styles.wrappedCategory, category === item.id && styles.selectedCategory]}>
           <Ionicons name={item.icon} size={18} color={category === item.id ? theme.colors.accent : theme.colors.subtext} />
           <Text style={[styles.categoryLabel, wide && styles.sideCategoryLabel, category === item.id && styles.selectedLabel]}>{item.label}</Text>
@@ -130,32 +162,17 @@ export default function SettingsWorkspace() {
           <View style={styles.rows}><SettingValue label="Rooms" value={access.ready ? model.roomCount : 0} /><SettingValue label="Devices" value={access.ready ? model.deviceCount : 0} /></View>
           <View style={styles.actions}><SettingAction label="Edit profile" onPress={() => navigation.navigate("Profile")} />{access.admin && <SettingAction label={model.cloudBusy ? "Preparing…" : "Cloud setup"} accessibilityLabel="Initialize cloud home" primary disabled={model.cloudBusy} onPress={() => { void model.initializeCloudHome(); }} />}</View>
         </>}
-        {category === "preferences" && <View style={styles.rows}>
-          <SettingToggle label="Haptics" value={model.preferences.haptics} onChange={(haptics) => model.setPreferences({ haptics })} />
-          <SettingToggle label="Notifications" value={model.preferences.notifications} onChange={(notifications) => model.setPreferences({ notifications })} />
-          <SettingValue label="Appearance" value="Vanta violet" />
-          {model.preferenceError && <Text accessibilityRole="alert" style={styles.detail}>{model.preferenceError}</Text>}
-        </View>}
         {category === "weather" && <HomeWeatherSettings key={weatherScope} onEditingChange={setEditing} />}
-        {category === "voice" && <>
-          <Text style={styles.description}>Your assistants and home connections, together in one place.</Text>
-          <View style={styles.notice}><Text style={styles.detail}>Review account authorization, planned integrations and local hub setup.</Text></View>
-          <View style={styles.actions}><SettingAction label="Voice & integrations" accessibilityLabel="Open voice and integrations" primary onPress={() => {
-            if (selectHomeNavigationAccess(useHomeStore.getState()).integrations) navigation.navigate("Integrations");
-          }} /></View>
-        </>}
         {category === "activity" && <>
-          <Text style={styles.description}>{access.audit ? 'Review recent requests and the home activity log.' : 'Review your recent requests.'}</Text>
-          <View style={styles.actions}>{access.activity && model.commandActivity && <SettingAction label="Command activity" accessibilityLabel="Open command activity" onPress={() => {
-            if (selectHomeNavigationAccess(useHomeStore.getState()).activity) model.commandActivity?.open();
-          }} />}
-            {access.audit && <SettingAction label="Activity log" accessibilityLabel="View activity log" onPress={() => {
-              if (selectHomeNavigationAccess(useHomeStore.getState()).audit) navigation.navigate("AuditLog");
-            }} />}</View>
+          <Text style={styles.description}>Review recent requests and the home activity log.</Text>
+          <View style={styles.actions}>
+            <SettingAction label="Command activity" accessibilityLabel="Open command activity" onPress={() => openActivity("activity")} />
+            <SettingAction label="Activity log" accessibilityLabel="View activity log" onPress={() => openActivity("audit")} />
+          </View>
           <Text style={styles.detail}>A delivered command is a request. A confirmed device state shows what happened.</Text>
         </>}
         {category === "about" && <>
-          <View style={styles.rows}><SettingValue label="Version" value={model.version} /><SettingValue label="Experience" value={model.runtimeLabel} /></View>
+          <View style={styles.rows}><SettingValue label="Version" value={model.version} /><SettingValue label="Experience" value={model.runtimeLabel} /><SettingValue label="Appearance" value="Vanta violet" /></View>
           {model.supportEmail && <View style={styles.actions}><SettingAction label="Send feedback" accessibilityLabel="Send VantaHome feedback by email" onPress={() => { void model.sendFeedback(); }} /></View>}
         </>}
         {category === "development" && model.developmentTools && <>

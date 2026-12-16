@@ -133,7 +133,7 @@ export default function HomeAssistantPanel({ onClose, onReviewScene, initialRoom
   const pauseVoiceForInput = () => { discardVoiceRequest(); voice?.pause(); };
 
   const content = <CinematicSurface style={[styles.card, sizing.card, compact && styles.compact]}>
-    <View accessibilityViewIsModal style={[styles.panelBody, compact && styles.compactBody]}>
+    <View accessibilityViewIsModal onAccessibilityEscape={close} style={[styles.panelBody, compact && styles.compactBody]}>
     <View style={styles.header}>
       {inputFocused && <Pressable accessibilityLabel="Finish typing" onPress={finishTyping} style={styles.inputAction}><Ionicons name="chevron-back" size={22} color={theme.colors.accentText} /></Pressable>}
       {!largeText && !inputFocused && <View style={styles.brand}><Ionicons name="sparkles-outline" size={23} color={theme.colors.text} /></View>}
@@ -150,7 +150,7 @@ export default function HomeAssistantPanel({ onClose, onReviewScene, initialRoom
     </View>}
     {voice && (voice.enabled || voice.phase === 'speaking' || voice.error) && <AssistantVoiceControls voice={voice} compact available={context.available && !previewing} onStop={discardVoiceRequest} />}
     {mode === 'controls' ? <ScrollView style={styles.controls} contentContainerStyle={styles.controlsContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never">
-      <HomeVoicePanel embedded onClose={close} />
+      <HomeVoicePanel />
     </ScrollView> : <>
       <ScrollView testID="assistant-content" style={styles.content} contentContainerStyle={styles.contentContainer} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never">
         {!inputFocused && <AssistantScopePicker rooms={assistant.availableRooms ?? []} roomId={roomId} label={assistant.scopeLabel ?? 'My permitted rooms'} onChange={changeRoom} />}

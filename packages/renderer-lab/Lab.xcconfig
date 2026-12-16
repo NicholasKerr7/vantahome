@@ -1,0 +1,2 @@
+// Match Expo's deployment target for older transitive resource bundles as well.
+IPHONEOS_DEPLOYMENT_TARGET = 15.1

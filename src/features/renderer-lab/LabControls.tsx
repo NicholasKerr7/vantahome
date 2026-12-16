@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import type { LabDevice, LabSettings, LabView, WeatherChoice } from "./protocol";
-import LabSlider from "./LabSlider";
+import DeviceSlider from "../../components/DeviceSlider";
 import { LabWeatherPicker } from "./LabWeatherPicker";
 import type { LabWeather } from "./useLabWeather";
 import { labStyles as styles } from "./styles";
@@ -109,7 +109,7 @@ export function LabControls({ settings, selectedDevice, landscape, motionAllowed
         </> : <>
           <View style={styles.row}><Text style={[styles.detailHeading, styles.grow]}>{mechanicalLabel} opening</Text>
             <Text style={styles.detailValue}>{mechanicalValue}%</Text></View>
-          <LabSlider label={`${mechanicalLabel} opening`} value={mechanicalValue} onValueChange={setOpening} disabled={!controlsReady} />
+          <DeviceSlider label={`${mechanicalLabel} opening`} value={mechanicalValue} onValueChange={setOpening} disabled={!controlsReady} />
         </>}
       </View>
     </View>

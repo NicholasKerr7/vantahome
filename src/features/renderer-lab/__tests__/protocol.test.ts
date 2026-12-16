@@ -1,16 +1,6 @@
-import { isRendererLabEnabled } from '../../../config/rendererLab';
 import { parseLabEvent, summarizeIntervals } from '../protocol';
 
 describe('renderer preview boundary', () => {
-  test('requires explicit opt-in and cannot be enabled in a hardware release', () => {
-    expect(isRendererLabEnabled('true', 'demo')).toBe(true);
-    expect(isRendererLabEnabled('true', 'development')).toBe(true);
-    expect(isRendererLabEnabled('true', 'alpha')).toBe(false);
-    expect(isRendererLabEnabled('true', 'production')).toBe(false);
-    expect(isRendererLabEnabled('false', 'demo')).toBe(false);
-    expect(isRendererLabEnabled('TRUE', 'demo')).toBe(false);
-  });
-
   test('rejects hardware actions, malformed input, oversized messages and invalid metrics', () => {
     for (const message of [
       '{', 'null', 'x'.repeat(2049), '{"type":"command","device":"gate"}',

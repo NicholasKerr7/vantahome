@@ -7,20 +7,12 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
-  Animated,
 } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import Pressable from "../components/Pressable";
-import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import LabSlider from '../features/renderer-lab/LabSlider';
-import { impactHaptic } from "../services/haptics";
+import DeviceSlider from '../components/DeviceSlider';
 import { theme } from "../theme/theme";
-import BackgroundLines from "../components/BackgroundLines";
-import ScreenFrame from "../components/ScreenFrame";
-import ScreenSectionLayout from "../components/ScreenSectionLayout";
-import SectionHeader from "../components/layout/SectionHeader";
-import HeaderPill from "../components/HeaderPill";
 import ModalCard from "../components/ModalCard";
 import ModalActionRow from "../components/ModalActionRow";
 import ModalField from "../components/ModalField";
@@ -60,9 +52,7 @@ import { useSceneEndReview } from '../features/scenes/useSceneEndReview';
 import { selectReviewableScenes, canReviewSceneDefinition } from '../features/devices/definitionReviewAccess';
 import { getSceneDependencyHealth } from '../features/devices/deviceChangeImpact';
 
-export type ScenesScreenProps = {
-  /** The root feature wrapper provides the title, safe areas and back navigation. */
-  embedded?: boolean;
+type ScenesScreenProps = {
   /** Opaque, one-use review token; generated content stays out of navigation history. */
   assistantDraftToken?: string;
   /** Dashboard requests contain only a scene ID; the review revalidates the newest run. */
@@ -73,65 +63,13 @@ export type ScenesScreenProps = {
 type SceneEditorActions = { selectedDeviceIds: string[]; overrides: Record<string, Partial<Device>> };
 type SceneEditorSession = { scope: string; invalidated: boolean; actions?: SceneEditorActions; explicitSettings: boolean; source?: Scene; health?: string };
 
-/** Keep scene controls reusable in the original tab or the 3D home's feature wrapper. */
-export default function ScenesScreen({ embedded = false, assistantDraftToken, sceneEndId, onSceneEndHandled }: ScenesScreenProps = {}) {
-  const { width, height, contentWidth, gutter, topPad, isTablet, isLandscape, scale } =
+/** Present the scene collection and its editor in the shared home workspace. */
+export default function ScenesScreen({ assistantDraftToken, sceneEndId, onSceneEndHandled }: ScenesScreenProps = {}) {
+  const { width, height, contentWidth, gutter, isTablet, isLandscape, scale } =
     useResponsive(920);
   const minSize = Math.min(width, contentWidth);
   const isCompactPhone = !isTablet && minSize < 360;
-  const isWide = isTablet && isLandscape;
-  const isPortrait = !isLandscape;
-  const titleSize = Math.round(
-    (isTablet ? 32 : isCompactPhone ? 24 : 26) * scale,
-  );
-  const subtitleSize = Math.round(
-    (isTablet ? 15 : isCompactPhone ? 11 : 12) * scale,
-  );
-  const pillHeight = Math.round(
-    (isTablet ? 36 : isCompactPhone ? 28 : 30) * scale,
-  );
-  const pillText = Math.round(
-    (isTablet ? 13 : isCompactPhone ? 10 : 11) * scale,
-  );
-  const sectionTitleSize = Math.round(
-    (isTablet ? 18 : isCompactPhone ? 14 : 15) * scale,
-  );
-  const sectionSubSize = Math.round(
-    (isTablet ? 13 : isCompactPhone ? 11 : 12) * scale,
-  );
-  const cardPad = Math.round((isTablet ? 18 : isCompactPhone ? 12 : 14) * scale);
-  const cardRadius = Math.round(
-    (isTablet ? 24 : isCompactPhone ? 18 : 20) * scale,
-  );
-  const framePad = Math.round((isTablet ? 14 : isCompactPhone ? 8 : 10) * scale);
-  const frameRadius = Math.round(
-    (isTablet ? 30 : isCompactPhone ? 22 : 26) * scale,
-  );
-  const outerGutter = isWide
-    ? Math.round(gutter * 0.6)
-    : isTablet
-      ? gutter
-      : gutter;
-  const innerGutter = isWide
-    ? Math.round(gutter * 0.75)
-    : isTablet
-      ? gutter
-      : Math.round(gutter * 0.6);
-  const gridGap = Math.round(
-    (isTablet ? 18 : isCompactPhone ? 10 : 12) * scale,
-  );
-  const dividerPad = Math.round(
-    (isTablet ? 16 : isCompactPhone ? 10 : 12) * scale,
-  );
-  const scrollTopPad = 0;
-  const scrollBottomPad = Math.round(gridGap * 1.2);
-  const panelPad = Math.round((isTablet ? 18 : isCompactPhone ? 12 : 14) * scale);
-  const panelRadius = Math.round(
-    (isTablet ? 26 : isCompactPhone ? 18 : 22) * scale,
-  );
-  const minSectionWidth = Math.round(
-    (isTablet ? 320 : isCompactPhone ? 240 : 260) * scale,
-  );
+  const outerGutter = isTablet && isLandscape ? Math.round(gutter * 0.6) : gutter;
   const modalPad = Math.round((isTablet ? 20 : isCompactPhone ? 14 : 16) * scale);
   const modalRadius = Math.round(
     (isTablet ? 26 : isCompactPhone ? 20 : 22) * scale,
@@ -158,15 +96,11 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
     (isTablet ? 52 : 48) * scale,
   );
   const insets = useSafeAreaInsets();
-  // Explicit pixel bounds let only editor copy scroll, keeping its actions inside the safe viewport.
-  const modalSizing = useMemo(() => StyleSheet.create({ card: { maxHeight: Math.max(180, height - insets.top - insets.bottom - 36) } }), [height, insets.top, insets.bottom]);
-  const tabInset = isTablet ? (isLandscape ? 28 : 24) : gutter;
-  const tabBarInset = insets.bottom > 0 ? insets.bottom + 8 : tabInset;
-  const tabBarHeight = Math.round(
-    (isTablet ? (isLandscape ? 74 : 72) : isCompactPhone ? 62 : 66) * scale,
-  );
-  const tabBarGap = Math.round((isTablet ? 12 : 8) * scale);
-  const tabBarPad = tabBarInset + tabBarHeight + tabBarGap;
+  // Keep actions visible inside the safe viewport while the home frame supplies vertical padding.
+  const sizing = useMemo(() => StyleSheet.create({
+    content: { paddingHorizontal: outerGutter },
+    card: { maxHeight: Math.max(180, height - insets.top - insets.bottom - 36) },
+  }), [outerGutter, height, insets.top, insets.bottom]);
   const rooms = useHomeStore(useShallow(selectVisibleRooms));
   const scenes = useHomeStore(useShallow(selectReviewableScenes));
   const reviewSceneIds = useHomeStore(useShallow((state) => selectReviewableScenes(state).filter((scene) => getSceneDependencyHealth(scene, state).needsReview).map((scene) => scene.id)));
@@ -199,7 +133,6 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
     onSceneEndHandled?.();
   }, [sceneEndId, onSceneEndHandled, endReview.open]);
   const activeSceneId = useHomeStore((s) => s.activeSceneId);
-  const lastUsedScene = scenes.find((scene) => scene.id === activeSceneId);
   const addScene = useHomeStore((s) => s.addScene);
   const updateScene = useHomeStore((s) => s.updateScene);
   const removeScene = useHomeStore((s) => s.removeScene);
@@ -274,46 +207,17 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
     );
     return ids.map((id) => deviceMap.get(id)).filter(Boolean) as Device[];
   }, [detailScene, deviceMap]);
-  const sections = useMemo(
-    () => [
-      { room: { id: 'whole-home-scenes', name: 'Whole home' }, scenes: scenes.filter(isWholeHomeScene) },
-      { room: { id: 'unavailable-room-scenes', name: 'Needs review' }, scenes: scenes.filter((scene) => !isWholeHomeScene(scene) && !rooms.some((room) => room.id === scene.roomId)) },
-      ...rooms.map((room) => ({
-        room,
-        scenes: scenes.filter((scene) => !isWholeHomeScene(scene) && scene.roomId === room.id),
-      })),
-    ],
-    [rooms, scenes],
-  );
-  const frameEnabled = !embedded && (isPortrait || isWide);
-  const frameWidth = isTablet
-    ? undefined
-    : Math.max(0, contentWidth - outerGutter * 2);
-  const columnCount = useMemo(() => {
-    if (!isWide) return 1;
-    const availableWidth = width - outerGutter * 2 - innerGutter * 2;
-    const maxColumns = Math.floor(
-      (availableWidth + gridGap) / (minSectionWidth + gridGap),
-    );
-    return Math.max(1, Math.min(3, maxColumns));
-  }, [
-    gridGap,
-    innerGutter,
-    isWide,
-    minSectionWidth,
-    outerGutter,
-    width,
-  ]);
-  const sceneColumns = useMemo(() => {
-    const columns = Array.from(
-      { length: columnCount },
-      () => [] as typeof sections,
-    );
-    sections.forEach((section, index) => {
-      columns[index % columnCount].push(section);
-    });
-    return columns;
-  }, [columnCount, sections]);
+  // Keep whole-home and repairable missing-room scenes first, then follow the room directory.
+  const orderedScenes = useMemo(() => {
+    const wholeHome: Scene[] = [];
+    const unavailable: Scene[] = [];
+    const byRoom = new Map<string, Scene[]>(rooms.map((room) => [room.id, []]));
+    for (const scene of scenes) {
+      const group = isWholeHomeScene(scene) ? wholeHome : byRoom.get(scene.roomId) ?? unavailable;
+      group.push(scene);
+    }
+    return [wholeHome, unavailable, ...byRoom.values()].flat();
+  }, [rooms, scenes]);
 
   useEffect(() => {
     if (sceneScope === 'home' && !roomId) return;
@@ -339,109 +243,9 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
 
   const permittedSelection = sceneSelectionInScope(selectedDeviceIds, devices, sceneScope, roomId);
   const canCreate = Boolean((sceneScope === 'home' || roomId) && permittedSelection.length > 0);
-  const contentStyle: StyleProp<ViewStyle> = [
-    styles.content,
-    {
-      paddingHorizontal: outerGutter,
-      paddingTop: topPad,
-      paddingBottom: tabBarPad,
-    },
-    embedded && styles.embeddedContent,
-  ];
-  const headerWrapStyle: StyleProp<ViewStyle> = {
-    paddingHorizontal: innerGutter,
-  };
-  const headerStyle: StyleProp<ViewStyle> = [
-    styles.header,
-    !isTablet && styles.headerPhone,
-    isCompactPhone && styles.headerCompact,
-    embedded && styles.embeddedHeader,
-  ];
-  const headerActionsStyle: StyleProp<ViewStyle> = [
-    styles.headerActions,
-    !isTablet && styles.headerActionsPhone,
-    isCompactPhone && styles.headerActionsCompact,
-  ];
-  const headerTitleStyle: StyleProp<TextStyle> = [
-    styles.h1,
-    { fontSize: titleSize },
-  ];
-  const headerSubtitleStyle: StyleProp<TextStyle> = [
-    styles.p,
-    { fontSize: subtitleSize },
-  ];
-  const countPillStyle: StyleProp<ViewStyle> = [
-    styles.countPill,
-    { height: pillHeight, borderRadius: Math.round(pillHeight / 2) },
-    !isTablet && styles.headerActionPillPhone,
-    isCompactPhone && { paddingHorizontal: 10 },
-  ];
-  const countTextStyle: StyleProp<TextStyle> = [
-    styles.countText,
-    { fontSize: pillText },
-  ];
-  const clearPillStyle: StyleProp<ViewStyle> = [
-    styles.clearPill,
-    { height: pillHeight, borderRadius: Math.round(pillHeight / 2) },
-    !isTablet && styles.headerActionPillPhoneFull,
-    isCompactPhone && { paddingHorizontal: 10 },
-    embedded && styles.embeddedAction,
-  ];
-  const clearTextStyle: StyleProp<TextStyle> = [
-    styles.clearText,
-    { fontSize: pillText },
-  ];
-  const addPillStyle: StyleProp<ViewStyle> = [
-    styles.addPill,
-    { height: pillHeight, borderRadius: Math.round(pillHeight / 2) },
-    !isTablet && styles.headerActionPillPhone,
-    isCompactPhone && { paddingHorizontal: 10 },
-    embedded && styles.embeddedAction,
-  ];
-  const addTextStyle: StyleProp<TextStyle> = [
-    styles.addText,
-    { fontSize: pillText },
-  ];
-  const headerDividerWrapStyle: StyleProp<ViewStyle> = {
-    paddingVertical: dividerPad,
-  };
-  const sectionsScrollContentStyle: StyleProp<ViewStyle> = {
-    paddingTop: scrollTopPad,
-    paddingBottom: scrollBottomPad,
-    paddingHorizontal: innerGutter,
-  };
-  const sectionsGridLandscapeStyle: StyleProp<ViewStyle> = [
-    styles.sectionsGrid,
-    styles.sectionsGridLandscape,
-    { gap: gridGap },
-  ];
-  const sectionsColumnStyle: StyleProp<ViewStyle> = [
-    styles.sectionsColumn,
-    { gap: gridGap },
-  ];
-  const sectionStyle: StyleProp<ViewStyle> = [
-    styles.section,
-    { marginTop: isWide ? 0 : gridGap, width: "100%" },
-  ];
-  const roomPanelStyle: StyleProp<ViewStyle> = [
-    styles.roomPanel,
-    { padding: panelPad, borderRadius: panelRadius },
-  ];
-  const sectionTitleStyle: StyleProp<TextStyle> = [
-    styles.sectionTitle,
-    { fontSize: sectionTitleSize },
-  ];
-  const sectionSubStyle: StyleProp<TextStyle> = [
-    styles.sectionSub,
-    { fontSize: sectionSubSize },
-  ];
-  const emptyCardStyle: StyleProp<ViewStyle> = [
-    styles.emptyCard,
-    { padding: cardPad, borderRadius: cardRadius },
-  ];
   const modalCardStyle: StyleProp<ViewStyle> = [
     styles.modalCard,
-    modalSizing.card,
+    sizing.card,
     {
       borderRadius: modalRadius,
       maxWidth: isTablet ? 640 : undefined,
@@ -698,63 +502,11 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
     });
   };
 
-  const renderSection = ({
-    room,
-    scenes: roomScenes,
-  }: (typeof sections)[number]) => (
-    <View key={room.id} style={sectionStyle}>
-      <View style={roomPanelStyle}>
-        <SectionHeader
-          title={room.name}
-          subtitle={`${roomScenes.length} presets`}
-          style={styles.sectionHeader}
-          titleStyle={sectionTitleStyle}
-          subtitleStyle={sectionSubStyle}
-        />
-
-        {roomScenes.length === 0 ? (
-          <View style={emptyCardStyle}>
-            <Text style={styles.emptyTitle}>No scenes yet</Text>
-            <Text style={styles.emptySub}>
-              Create a scene to run multiple actions at once.
-            </Text>
-          </View>
-        ) : (
-          roomScenes.map((scene) => {
-            const deviceIds = Array.from(
-              new Set(scene.actions.map((a) => a.deviceId)),
-            );
-            const sceneDevices = deviceIds
-              .map((id) => deviceMap.get(id))
-              .filter(Boolean) as Device[];
-            const actionLabels = scene.actions.map((action) =>
-              formatAction(action, deviceMap),
-            );
-            return (
-              <SceneCard
-                key={scene.id}
-                scene={scene}
-                devices={sceneDevices}
-                actionLabels={actionLabels}
-                isActive={scene.id === activeSceneId}
-                onRun={() => { void requestScene(scene.id); }}
-                onEnd={() => endReview.open(scene.id)}
-                onOpen={() => setDetailSceneId(scene.id)}
-              />
-            );
-          })
-        )}
-      </View>
-    </View>
-  );
-
   return (
-    <View style={[styles.root, embedded && styles.embeddedRoot]}>
-      {!embedded && <LinearGradient colors={[theme.colors.bg1, theme.colors.bg0]} style={StyleSheet.absoluteFill} />}
-      {!embedded && <BackgroundLines />}
-      <View style={contentStyle} testID="scenes-screen-content">
-        {embedded ? <EmbeddedScenes
-          scenes={sections.flatMap((section) => section.scenes)}
+    <View style={styles.root}>
+      <View style={[styles.content, sizing.content]} testID="scenes-screen-content">
+        <EmbeddedScenes
+          scenes={orderedScenes}
           reviewSceneIds={reviewSceneIds}
           rooms={rooms}
           activeSceneId={activeSceneId}
@@ -763,79 +515,7 @@ export default function ScenesScreen({ embedded = false, assistantDraftToken, sc
           onOpen={setDetailSceneId}
           onRun={(sceneId) => { void requestScene(sceneId); }}
           onPresets={canManage ? () => setShowPresets(true) : undefined}
-        /> : (
-        <ScreenFrame
-          isPortrait={isPortrait}
-          enabled={frameEnabled}
-          isWide={isWide}
-          pad={framePad}
-          radius={frameRadius}
-          width={frameWidth}
-        >
-          <ScreenSectionLayout
-            header={
-              <View style={headerStyle}>
-                {!embedded && <View>
-                  <Text style={headerTitleStyle}>Scenes</Text>
-                  <Text style={headerSubtitleStyle}>
-                    One-tap moods for a room or your whole home.
-                  </Text>
-                </View>}
-                <View style={headerActionsStyle}>
-                  <HeaderPill
-                    label={`${scenes.length} Scenes`}
-                    icon="sparkles"
-                    iconSize={Math.round(14 * scale)}
-                    style={countPillStyle}
-                    textStyle={countTextStyle}
-                  />
-                  <HeaderPill
-                    label="Create"
-                    icon="add"
-                    iconSize={Math.round(16 * scale)}
-                    style={addPillStyle}
-                    textStyle={addTextStyle}
-                    onPress={openCreate}
-                  />
-                  {lastUsedScene ? (
-                    <HeaderPill
-                      label="End scene"
-                      icon="return-down-back-outline"
-                      iconSize={Math.round(16 * scale)}
-                      style={clearPillStyle}
-                      textStyle={clearTextStyle}
-                      onPress={() => endReview.open(lastUsedScene.id)}
-                    />
-                  ) : null}
-                </View>
-              </View>
-            }
-            headerWrapStyle={headerWrapStyle}
-            showDivider={isWide}
-            dividerWrapStyle={headerDividerWrapStyle}
-            scrollStyle={styles.sectionsScroll}
-            contentContainerStyle={sectionsScrollContentStyle}
-            showsVerticalScrollIndicator={false}
-          >
-            {isWide && columnCount > 1 ? (
-              <View style={sectionsGridLandscapeStyle}>
-                {sceneColumns.map((column, index) => (
-                  <View
-                    key={`scene-column-${index}`}
-                    style={sectionsColumnStyle}
-                  >
-                    {column.map(renderSection)}
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <View style={styles.sectionsGrid}>
-                {sections.map(renderSection)}
-              </View>
-            )}
-          </ScreenSectionLayout>
-        </ScreenFrame>
-        )}
+        />
       </View>
 
       <ModalCard
@@ -1110,199 +790,8 @@ const styles = StyleSheet.create({
   endSceneText: { flex: 1, color: theme.colors.accentText, fontSize: 12, fontWeight: '600' },
   deleteSceneButton: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, backgroundColor: theme.colors.glass },
   deleteSceneText: { color: theme.colors.subtext, fontSize: 12, fontWeight: '600' },
-  root: { flex: 1, minHeight: 0 },
-  embeddedRoot: { backgroundColor: "transparent" },
-  content: { flex: 1, minHeight: 0, alignItems: "center" },
-  embeddedContent: { paddingTop: 0, paddingBottom: 0 },
-  embeddedHeader: { marginBottom: 8 },
-  embeddedAction: { minHeight: 44 },
-  sectionsScroll: { flex: 1, minHeight: 0 },
-  sectionsGrid: { gap: 12 },
-  sectionsGridLandscape: { flexDirection: "row", alignItems: "flex-start" },
-  sectionsColumn: { flex: 1, minWidth: 0 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerPhone: {
-    alignItems: "stretch",
-    flexDirection: "column",
-    gap: 10,
-    width: "100%",
-  },
-  headerCompact: {
-    alignItems: "flex-start",
-    flexWrap: "wrap",
-    gap: 10,
-  },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 10 },
-  headerActionsPhone: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    width: "100%",
-  },
-  headerActionPillPhone: {
-    justifyContent: "center",
-    width: "48%",
-  },
-  headerActionPillPhoneFull: {
-    justifyContent: "center",
-    width: "100%",
-  },
-  headerActionsCompact: {
-    flexWrap: "wrap",
-    justifyContent: "flex-start",
-    alignSelf: "stretch",
-  },
-  h1: { color: theme.colors.text, fontSize: 28, fontWeight: "600" },
-  p: { marginTop: 8, color: theme.colors.subtext, fontWeight: "500" },
-  countPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    height: 32,
-    borderRadius: 999,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-  },
-  countText: { color: theme.colors.text, fontWeight: "600", fontSize: 12 },
-  addPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    height: 32,
-    borderRadius: 999,
-    backgroundColor: theme.colors.bg1,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-  },
-  addText: { color: theme.colors.text, fontWeight: "600", fontSize: 12 },
-  clearPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    height: 32,
-    borderRadius: 999,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-  },
-  clearText: { color: theme.colors.text, fontWeight: "600", fontSize: 12 },
-  section: { marginTop: 18 },
-  roomPanel: {
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  sectionTitle: { color: theme.colors.text, fontWeight: "600", fontSize: 16 },
-  sectionSub: { color: theme.colors.muted, fontWeight: "500", fontSize: 12 },
-  emptyCard: {
-    marginTop: 10,
-    padding: 16,
-    borderRadius: 20,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-  },
-  emptyTitle: { color: theme.colors.text, fontWeight: "600" },
-  emptySub: { marginTop: 6, color: theme.colors.subtext, fontWeight: "500" },
-  sceneCard: {
-    marginTop: 12,
-    padding: 16,
-    borderRadius: 22,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-  },
-  sceneCardActive: {
-    backgroundColor: theme.colors.bg1,
-    borderColor: theme.colors.accent,
-    shadowColor: theme.colors.glow,
-    shadowOpacity: 0.35,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 12 },
-  },
-  sceneHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
-  sceneTitle: { color: theme.colors.text, fontWeight: "600" },
-  sceneSub: {
-    marginTop: 6,
-    color: theme.colors.subtext,
-    fontWeight: "500",
-    fontSize: 12,
-  },
-  runPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    height: 32,
-    borderRadius: 999,
-    backgroundColor: theme.colors.bg1,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-  },
-  runPillActive: {
-    backgroundColor: theme.colors.bg1,
-    borderColor: theme.colors.stroke,
-  },
-  runText: { color: theme.colors.text, fontWeight: "600", fontSize: 12 },
-  runTextActive: { color: theme.colors.text },
-  iconRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginTop: 12,
-  },
-  iconChip: {
-    width: 36,
-    height: 36,
-    borderRadius: 14,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconChipOn: {
-    backgroundColor: theme.colors.bg1,
-    borderColor: theme.colors.accent,
-    shadowColor: theme.colors.glow,
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-  },
-  moreChip: {
-    height: 36,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  moreText: { color: theme.colors.subtext, fontWeight: "600", fontSize: 12 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-  actionChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.stroke,
-  },
-  actionText: { color: theme.colors.subtext, fontWeight: "600", fontSize: 11 },
+  root: { flex: 1, minHeight: 0, backgroundColor: "transparent" },
+  content: { flex: 1, minHeight: 0, alignItems: "center", paddingTop: 0, paddingBottom: 0 },
   modalCard: {
     borderRadius: 24,
     borderWidth: 1,
@@ -1635,7 +1124,7 @@ function DeviceControlCard({
                 {temp}°C
               </Text>
             </View>
-            <LabSlider label={`${device.name} temperature`} min={AC_TEMP_MIN_C} max={AC_TEMP_MAX_C}
+            <DeviceSlider label={`${device.name} temperature`} min={AC_TEMP_MIN_C} max={AC_TEMP_MAX_C}
               value={temp} valueText={`${temp} degrees Celsius`}
               onValueChange={(v) => onPatch({ tempC: Math.round(v) })}
             />
@@ -1668,7 +1157,7 @@ function DeviceControlCard({
                 {Math.round(brightness)}%
               </Text>
             </View>
-            <LabSlider label={`${device.name} brightness`} value={brightness} valueText={`${Math.round(brightness)} percent`}
+            <DeviceSlider label={`${device.name} brightness`} value={brightness} valueText={`${Math.round(brightness)} percent`}
               onValueChange={(v) => onPatch({ brightness: Math.round(v) })}
             />
             <View style={styles.colorRow}>
@@ -1695,7 +1184,7 @@ function DeviceControlCard({
                 {Math.round(volume)}
               </Text>
             </View>
-            <LabSlider label={`${device.name} volume`} value={volume} valueText={`${Math.round(volume)} percent`}
+            <DeviceSlider label={`${device.name} volume`} value={volume} valueText={`${Math.round(volume)} percent`}
               onValueChange={(v) => onPatch({ volume: Math.round(v) })}
             />
             <View style={styles.stepRow}>
@@ -1756,7 +1245,7 @@ function DeviceControlCard({
                 {Math.round(speed)}%
               </Text>
             </View>
-            <LabSlider label={`${device.name} speed`} value={speed} valueText={`${Math.round(speed)} percent`}
+            <DeviceSlider label={`${device.name} speed`} value={speed} valueText={`${Math.round(speed)} percent`}
               onValueChange={(v) => onPatch({ speed: Math.round(v) })}
             />
           </>
@@ -1778,7 +1267,7 @@ function DeviceControlCard({
                 {Math.round(openPercent)}%
               </Text>
             </View>
-            <LabSlider label={`${device.name} opening`} value={openPercent} valueText={`${Math.round(openPercent)} percent open`}
+            <DeviceSlider label={`${device.name} opening`} value={openPercent} valueText={`${Math.round(openPercent)} percent open`}
               onValueChange={(v) => onPatch({ openPercent: Math.round(v) })}
             />
           </>
@@ -1858,7 +1347,7 @@ function DeviceControlCard({
                 {Math.round(burnerLevel)}
               </Text>
             </View>
-            <LabSlider label={`${device.name} heat`} min={0} max={5} value={burnerLevel} valueText={`Level ${Math.round(burnerLevel)}`}
+            <DeviceSlider label={`${device.name} heat`} min={0} max={5} value={burnerLevel} valueText={`Level ${Math.round(burnerLevel)}`}
               onValueChange={(v) => onPatch({ burnerLevel: Math.round(v) })}
             />
           </>
@@ -1897,7 +1386,7 @@ function DeviceControlCard({
                 {minutes}m
               </Text>
             </View>
-            <LabSlider label={`${device.name} timer`} min={60} max={900} step={30}
+            <DeviceSlider label={`${device.name} timer`} min={60} max={900} step={30}
               value={timeRemainingSec} valueText={`${timeRemainingSec} seconds`}
               onValueChange={(v) =>
                 onPatch({ timeRemainingSec: Math.round(v / 30) * 30 })
@@ -1918,7 +1407,7 @@ function DeviceControlCard({
                 {temp}°C
               </Text>
             </View>
-            <LabSlider label={`${device.name} temperature`} min={1} max={8} value={temp} valueText={`${temp} degrees Celsius`}
+            <DeviceSlider label={`${device.name} temperature`} min={1} max={8} value={temp} valueText={`${temp} degrees Celsius`}
               onValueChange={(v) => onPatch({ tempC: Math.round(v) })}
             />
           </>
@@ -1964,185 +1453,6 @@ function DeviceControlCard({
       </View>
       {renderControls()}
     </View>
-  );
-}
-
-function SceneCard({
-  scene,
-  devices,
-  actionLabels,
-  isActive,
-  onRun,
-  onOpen,
-  onEnd,
-}: {
-  scene: Scene;
-  devices: Device[];
-  actionLabels: string[];
-  isActive: boolean;
-  onRun: () => void;
-  onOpen: () => void;
-  onEnd: () => void;
-}) {
-  const { isTablet, scale: scaleFactor } = useResponsive();
-  const pressScale = useRef(new Animated.Value(1)).current;
-  const cardPad = Math.round((isTablet ? 18 : 16) * scaleFactor);
-  const cardRadius = Math.round((isTablet ? 24 : 22) * scaleFactor);
-  const titleSize = Math.round((isTablet ? 16 : 14) * scaleFactor);
-  const subSize = Math.round((isTablet ? 13 : 12) * scaleFactor);
-  const runHeight = Math.max(48, Math.round(48 * scaleFactor));
-  const runRadius = Math.round(runHeight / 2);
-  const runText = Math.round((isTablet ? 13 : 12) * scaleFactor);
-  const iconChipSize = Math.round((isTablet ? 40 : 36) * scaleFactor);
-  const iconChipRadius = Math.round(iconChipSize * 0.4);
-  const iconSize = Math.round((isTablet ? 18 : 16) * scaleFactor);
-  const actionText = Math.round((isTablet ? 12 : 11) * scaleFactor);
-  const actionChipPad = Math.round((isTablet ? 10 : 8) * scaleFactor);
-  const chips = actionLabels.slice(0, 3);
-  const extra = actionLabels.length - chips.length;
-  const pressScaleStyle = { transform: [{ scale: pressScale }] };
-  const sceneCardStyle: StyleProp<ViewStyle> = [
-    styles.sceneCard,
-    { padding: cardPad, borderRadius: cardRadius },
-    isActive && styles.sceneCardActive,
-  ];
-  const sceneTitleStyle: StyleProp<TextStyle> = [
-    styles.sceneTitle,
-    { fontSize: titleSize },
-  ];
-  const sceneSubStyle: StyleProp<TextStyle> = [
-    styles.sceneSub,
-    { fontSize: subSize },
-  ];
-  const runPillStyle: StyleProp<ViewStyle> = [
-    styles.runPill,
-    { height: runHeight, borderRadius: runRadius },
-    isActive && styles.runPillActive,
-  ];
-  const runTextStyle: StyleProp<TextStyle> = [
-    styles.runText,
-    { fontSize: runText },
-    isActive && styles.runTextActive,
-  ];
-  const headerBodyStyle: ViewStyle = { flex: 1 };
-  const iconChipStyle = (active: boolean): StyleProp<ViewStyle> => [
-    styles.iconChip,
-    {
-      width: iconChipSize,
-      height: iconChipSize,
-      borderRadius: iconChipRadius,
-    },
-    active && styles.iconChipOn,
-  ];
-  const moreChipStyle: StyleProp<ViewStyle> = [
-    styles.moreChip,
-    {
-      height: iconChipSize,
-      borderRadius: iconChipRadius,
-      paddingHorizontal: Math.round(iconChipSize * 0.3),
-    },
-  ];
-  const moreTextStyle: StyleProp<TextStyle> = [
-    styles.moreText,
-    { fontSize: actionText },
-  ];
-  const actionChipStyle: StyleProp<ViewStyle> = [
-    styles.actionChip,
-    {
-      paddingHorizontal: actionChipPad,
-      paddingVertical: Math.round(actionChipPad * 0.6),
-    },
-  ];
-  const actionTextStyle: StyleProp<TextStyle> = [
-    styles.actionText,
-    { fontSize: actionText },
-  ];
-
-  const handleOpen = () => {
-    void impactHaptic();
-    Animated.sequence([
-      Animated.timing(pressScale, {
-        toValue: 0.97,
-        duration: 90,
-        useNativeDriver: false,
-      }),
-      Animated.spring(pressScale, {
-        toValue: 1,
-        useNativeDriver: false,
-        friction: 5,
-      }),
-    ]).start();
-    onOpen();
-  };
-
-  const handleRun = (event?: { stopPropagation?: () => void }) => {
-    event?.stopPropagation?.();
-    void impactHaptic();
-    if (isActive) onEnd(); else onRun();
-  };
-
-  return (
-    <Animated.View style={pressScaleStyle}>
-      <Pressable
-        style={sceneCardStyle}
-        onPress={handleOpen}
-      >
-        <View style={styles.sceneHeader}>
-          <View style={headerBodyStyle}>
-            <Text style={sceneTitleStyle}>{scene.name}</Text>
-            <Text style={sceneSubStyle}>
-              {isActive ? 'Last used • ' : ''}{scene.actions.length} actions • {devices.length} devices
-            </Text>
-          </View>
-          <Pressable
-            accessibilityLabel={`${isActive ? 'End' : 'Run'} ${scene.name}`}
-            style={runPillStyle}
-            onPress={handleRun}
-            hitSlop={8}
-          >
-            <Ionicons
-              name={isActive ? "return-down-back-outline" : "play"}
-              size={Math.round(14 * scaleFactor)}
-              color={theme.colors.text}
-            />
-            <Text style={runTextStyle}>{isActive ? "End" : "Run"}</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.iconRow}>
-          {devices.slice(0, 4).map((device) => (
-            <View
-              key={device.id}
-              style={iconChipStyle(Boolean(device.isOn))}
-            >
-              <DeviceIcon
-                kind={device.kind}
-                size={iconSize}
-                color={theme.colors.text}
-              />
-            </View>
-          ))}
-          {devices.length > 4 && (
-            <View style={moreChipStyle}>
-              <Text style={moreTextStyle}>+{devices.length - 4}</Text>
-            </View>
-          )}
-        </View>
-
-        <View style={styles.chipRow}>
-          {chips.map((label) => (
-            <View key={label} style={actionChipStyle}>
-              <Text style={actionTextStyle}>{label}</Text>
-            </View>
-          ))}
-          {extra > 0 && (
-            <View style={actionChipStyle}>
-              <Text style={actionTextStyle}>+{extra} more</Text>
-            </View>
-          )}
-        </View>
-      </Pressable>
-    </Animated.View>
   );
 }
 

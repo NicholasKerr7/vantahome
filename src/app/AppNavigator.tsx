@@ -13,8 +13,7 @@ import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import type { Session } from "@supabase/supabase-js";
 import AuthScreen from "../screens/AuthScreen";
 import AuthRequiredScreen from "../screens/AuthRequiredScreen";
-import OnboardingScreen from "../screens/OnboardingScreen";
-import HomeNavigator, { loadThreeDHomeScreen, type HomeStackParamList } from "./HomeNavigator";
+import HomeNavigator, { type HomeStackParamList } from "./HomeNavigator";
 import DeviceDetailRoute from "../screens/DeviceDetailRoute";
 import RoomScreen from "../screens/RoomScreen";
 import NotificationsScreen from "../screens/NotificationsScreen";
@@ -74,16 +73,14 @@ export type RootStackParamList = {
   HomeAccess: undefined;
   AccountSecurity: undefined;
   PasswordRecovery: undefined;
-  Onboarding: undefined;
   Main: NavigatorScreenParams<HomeStackParamList>;
-  ThreeDHome: undefined;
   Integrations: undefined;
   DeviceHealth: undefined;
   OwnershipTransfer: undefined;
-  Room: { roomId?: string; showAll?: boolean };
+  Room: { roomId: string };
   DeviceDetail: { deviceId: string };
   Notifications: undefined;
-  Profile: { section?: 'identity' | 'household' | 'preferences' | 'access' | 'security' } | undefined;
+  Profile: { section?: 'identity' | 'household' | 'preferences' | 'security' } | undefined;
   ManageRooms: undefined;
   AutomationBuilder: { flowId?: string; routineId?: string; deviceId?: string; preset?: 'time' };
   Cameras: undefined;
@@ -575,7 +572,7 @@ export default function AppNavigator() {
     const root = state?.routes[state.index ?? 0];
     const nested = root?.state;
     const leaf = nested?.routes[nested.index ?? 0];
-    setHomeRoute({ scope: navigationScope, visible: root?.name === 'ThreeDHome' || (root?.name === 'Main' && (!leaf || leaf.name === 'Home')) });
+    setHomeRoute({ scope: navigationScope, visible: root?.name === 'Main' && (!leaf || leaf.name === 'Home') });
   };
 
   return (
@@ -627,11 +624,6 @@ export default function AppNavigator() {
                     {authExperience === 'demo' && <Stack.Screen name="AccountEntry">
                       {({ navigation }) => <AuthScreen preview onClose={() => navigation.goBack()} />}
                     </Stack.Screen>}
-                    <Stack.Screen
-                      name="Onboarding"
-                      component={OnboardingScreen}
-                    />
-                    <Stack.Screen name="ThreeDHome" getComponent={loadThreeDHomeScreen} />
                     <Stack.Screen name="Integrations" component={IntegrationsRoute} />
                     <Stack.Screen name="DeviceHealth" component={DeviceHealthRoute} />
                     {authExperience === 'authenticated' && ownershipAvailable && (

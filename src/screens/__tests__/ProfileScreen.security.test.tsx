@@ -63,12 +63,6 @@ jest.mock("expo-image-picker", () => ({
   launchImageLibraryAsync: jest.fn(),
   MediaTypeOptions: { Images: "Images" },
 }));
-jest.mock("../../components/PortraitFrame", () => {
-  return function Frame({ children }: { children: React.ReactNode }) { return <>{children}</>; };
-});
-jest.mock("../../components/LandscapeFrame", () => {
-  return function Frame({ children }: { children: React.ReactNode }) { return <>{children}</>; };
-});
 
 const owner: HouseholdMember = {
   id: "10000000-0000-4000-8000-000000000001", userId: "10000000-0000-4000-8000-000000000001", name: "Owner", role: "Owner", status: "home",
@@ -240,6 +234,29 @@ describe("Profile household authorization and account isolation", () => {
     });
     return nextMembers;
   }
+
+  it.each([owner, member])("keeps local sign-out under Security without a duplicate Access tab for $role", async (actor) => {
+    await mount(actor, "household");
+    expect(button("Access")).toBeUndefined();
+    await press(button("Security"));
+    expect(button("Sessions")).toBeDefined();
+    expect(button("Password recovery")).toBeDefined();
+    await press(button("Sign out"));
+    expect(button("Confirm sign out on this device")).toBeDefined();
+    await press(button("Cancel"));
+    expect(button("Sign out")).toBeDefined();
+    expect(useHomeStore.getState().authenticatedUserId).toBe(actor.userId);
+  });
+
+  it("falls back to Identity for a restored link to the retired Access tab", async () => {
+    await mount(owner, "household");
+    await act(async () => {
+      tree!.update(<ProfileScreen navigation={{ navigate: jest.fn(), goBack: jest.fn() } as never}
+        route={{ key: "Profile", name: "Profile", params: { section: "access" } as never }} />);
+    });
+    expect(button("Save profile")).toBeDefined();
+    expect(button("Access")).toBeUndefined();
+  });
 
   it("opens the Household shortcut on People and honors a changed section target", async () => {
     await mount(owner, "household");

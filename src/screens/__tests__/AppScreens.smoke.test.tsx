@@ -2,8 +2,7 @@ import React from "react";
 import renderer, { act, type ReactTestRenderer } from "react-test-renderer";
 import { Alert, FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 import AuthScreen from "../AuthScreen";
-import OnboardingScreen from "../OnboardingScreen";
-import SettingsScreen from "../SettingsScreen";
+import SettingsWorkspace from "../../features/settings/SettingsWorkspace";
 import AutomationsScreen from "../AutomationsScreen";
 import AutomationBuilderScreen from "../AutomationBuilderScreen";
 import ScenesScreen from "../ScenesScreen";
@@ -14,7 +13,7 @@ import RoomScreen from "../RoomScreen";
 import PasswordRecoveryScreen from "../PasswordRecoveryScreen";
 import ModalCard from "../../components/ModalCard";
 import Pressable from "../../components/Pressable";
-import ScreenFrame from "../../components/ScreenFrame";
+import { DeepScreen } from "../../components/deep/DeepScreen";
 import DeviceBottomSheet from '../../components/DeviceBottomSheet';
 import DeviceCollectionCard from '../../components/DeviceCollectionCard';
 import ScrollableCardPages from '../../components/ScrollableCardPages';
@@ -85,14 +84,6 @@ jest.mock("@expo/vector-icons/MaterialCommunityIcons", () => {
   const React = require("react");
   const { View } = require("react-native");
   return function MockMaterialIcons(props: any) {
-    return <View {...props} />;
-  };
-});
-
-jest.mock("lottie-react-native", () => {
-  const React = require("react");
-  const { View } = require("react-native");
-  return function MockLottieView(props: any) {
     return <View {...props} />;
   };
 });
@@ -241,6 +232,7 @@ const renderScreen = (element: React.ReactElement) => {
 describe("App screens smoke coverage", () => {
   beforeEach(() => {
     Object.assign(mockLayout, defaultLayout);
+    mockDispatch.mockClear();
     mockNavigate = jest.fn();
     mockGoBack = jest.fn();
     mockReplace = jest.fn();
@@ -256,14 +248,8 @@ describe("App screens smoke coverage", () => {
     renderScreen(<PasswordRecoveryScreen onComplete={jest.fn()} />);
   });
 
-  it("renders OnboardingScreen", () => {
-    const navigation = { replace: jest.fn(), goBack: jest.fn() } as any;
-    const route = { key: "Onboarding", name: "Onboarding" } as any;
-    renderScreen(<OnboardingScreen navigation={navigation} route={route} />);
-  });
-
-  it("renders SettingsScreen", () => {
-    renderScreen(<SettingsScreen />);
+  it("renders the settings workspace", () => {
+    renderScreen(<SettingsWorkspace />);
   });
 
   it("renders AutomationsScreen", () => {
@@ -297,11 +283,10 @@ describe("App screens smoke coverage", () => {
       [AutomationsScreen, "automations-screen-content", "Automations"],
     ] as const) {
       let tree!: ReactTestRenderer;
-      act(() => { tree = renderer.create(<Component embedded />); });
+      act(() => { tree = renderer.create(<Component />); });
       try {
         const content = StyleSheet.flatten(tree.root.findByProps({ testID: id }).props.style);
         expect(content).toMatchObject({ flex: 1, minHeight: 0, paddingTop: 0, paddingBottom: 0 });
-        expect(tree.root.findAllByType(ScreenFrame)).toHaveLength(0);
         const collection = tree.root.findByProps({ testID: id === "scenes-screen-content" ? "embedded-scenes-collection" : "embedded-automations-collection" });
         expect(collection.findAllByType(ScrollView).every((scroll: { props: { horizontal?: boolean } }) => scroll.props.horizontal)).toBe(true);
         expect(tree.root.findAllByType(Text).some((node: RenderedScreenNode) => node.props.children === title)).toBe(false);
@@ -311,15 +296,10 @@ describe("App screens smoke coverage", () => {
     }
   });
 
-  it("retains scene creation and legacy padding when the wrapper is absent", () => {
+  it("opens scene creation from the shared Home layout", () => {
     let tree!: ReactTestRenderer;
     act(() => { tree = renderer.create(<ScenesScreen />); });
     try {
-      const content = StyleSheet.flatten(tree.root.findByProps({ testID: "scenes-screen-content" }).props.style);
-      expect(content.paddingTop).toBe(defaultLayout.topPad);
-      expect(content.paddingBottom).toBeGreaterThan(60);
-      expect(tree.root.findByType(ScreenFrame).props.enabled).toBe(true);
-      act(() => { tree.update(<ScenesScreen embedded />); });
       const create = tree.root.findAllByType(Pressable).find((node: { props: { accessibilityLabel?: string } }) => node.props.accessibilityLabel === "Create scene")!;
       expect(StyleSheet.flatten(create.props.style).minHeight).toBe(44);
       act(() => { create.props.onPress(); });
@@ -332,13 +312,13 @@ describe("App screens smoke coverage", () => {
 
   it("uses one routine builder for new routines and device schedules", () => {
     let tree!: ReactTestRenderer;
-    act(() => { tree = renderer.create(<AutomationsScreen embedded />); });
+    act(() => { tree = renderer.create(<AutomationsScreen />); });
     try {
       const button = () => tree.root.findAllByType(Pressable).find((node: RenderedScreenNode) => node.props.accessibilityLabel === "New routine")!;
       expect(StyleSheet.flatten(button().props.style).minHeight).toBe(44);
       act(() => { button().props.onPress(); });
       expect(mockNavigate).toHaveBeenCalledWith("AutomationBuilder", {});
-      act(() => { tree.update(<AutomationsScreen embedded deviceId="lr-light" />); });
+      act(() => { tree.update(<AutomationsScreen deviceId="lr-light" />); });
       act(() => { button().props.onPress(); });
       expect(mockNavigate).toHaveBeenCalledWith("AutomationBuilder", { deviceId: "lr-light", preset: "time" });
       const allRoutines = tree.root.findAllByType(Pressable).find((node: RenderedScreenNode) => node.props.accessibilityLabel === "All routines")!;
@@ -365,18 +345,47 @@ describe("App screens smoke coverage", () => {
     renderScreen(<ProfileScreen navigation={navigation} route={route} />);
   });
 
-  it("renders RoomScreen", () => {
-    const navigation = { goBack: jest.fn(), navigate: jest.fn() } as any;
-    const roomId = seed.rooms[0]?.id ?? "r1";
-    const route = {
-      key: "Room",
-      name: "Room",
-      params: { roomId, showAll: false },
-    } as any;
-    renderScreen(<RoomScreen navigation={navigation} route={route} />);
+  it("keeps the room collection scoped to its room even with a stale whole-home flag", () => {
+    const [room, otherRoom] = seed.rooms;
+    useHomeStore.setState({ devices: [
+      { ...seed.devices[0], id: "current-room", name: "Current light", roomId: room.id },
+      { ...seed.devices[0], id: "other-room", name: "Other light", roomId: otherRoom.id },
+    ] });
+    const navigation = { goBack: mockGoBack, navigate: mockNavigate } as never;
+    const route = { key: "Room", name: "Room", params: { roomId: room.id, showAll: true } } as const;
+    let tree!: ReactTestRenderer;
+    act(() => { tree = renderer.create(<RoomScreen navigation={navigation} route={route} />); });
+    try {
+      expect(tree.root.findByType(DeepScreen).props.title).toBe(room.name);
+      expect(tree.root.findByType(DeviceCollectionCard).props.name).toBe("Current light");
+      act(() => { tree.root.findByType(DeepScreen).props.onBack(); });
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+    } finally {
+      act(() => { tree.unmount(); });
+    }
   });
 
-  it.each([false, true])('exposes the durable Add device entry only to authenticated administrators (whole home: %s)', (showAll) => {
+  it.each([undefined, { roomId: "removed-room" }, { showAll: true }])("rejects a missing or obsolete room route with params %j", (params) => {
+    const navigation = { canGoBack: () => false, dispatch: mockDispatch } as never;
+    // Restored route data may predate the required roomId parameter.
+    const route = { key: "Room", name: "Room", params } as React.ComponentProps<typeof RoomScreen>["route"];
+    let tree!: ReactTestRenderer;
+    act(() => { tree = renderer.create(<RoomScreen navigation={navigation} route={route} />); });
+    try {
+      expect(tree.root.findByType(DeepScreen).props.title).toBe("Room unavailable");
+      expect(tree.root.findAllByType(DeviceBottomSheet)).toHaveLength(0);
+      expect(tree.root.findAllByType(DeviceCollectionCard)).toHaveLength(0);
+      expect(tree.root.findAllByProps({ accessibilityLabel: "Add a device" })).toHaveLength(0);
+      act(() => { tree.root.findByType(DeepScreen).props.onBack(); });
+      expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+        payload: { name: "Main", params: { screen: "Home", pop: true }, pop: true },
+      }));
+    } finally {
+      act(() => { tree.unmount(); });
+    }
+  });
+
+  it('exposes Add only to administrators and releases room controls when access changes', () => {
     const initial = useHomeStore.getState();
     useHomeStore.setState({ accountUserId: 'device-owner', authenticatedUserId: 'device-owner', accountHomeId: 'home', activeHomeId: 'home',
       activeMemberId: 'device-owner', membershipReady: true, authTaskBlockingHome: false,
@@ -384,13 +393,20 @@ describe("App screens smoke coverage", () => {
       realtime: { ...initial.realtime, enabled: false, useMqtt: false },
     });
     const navigation = { goBack: jest.fn(), navigate: jest.fn(), dispatch: jest.fn() } as never;
-    const route = { key: 'Room', name: 'Room', params: { roomId: initial.rooms[0]?.id, showAll } } as never;
+    const route = { key: 'Room', name: 'Room', params: { roomId: initial.rooms[0].id } } as const;
     let tree!: ReactTestRenderer;
     act(() => { tree = renderer.create(<RoomScreen navigation={navigation} route={route} />); });
     try {
       expect(tree.root.findAllByProps({ accessibilityLabel: 'Add a device' }).length).toBeGreaterThan(0);
-      act(() => { useHomeStore.setState({ household: [{ id: 'device-owner', name: 'Guest', role: 'Guest', status: 'home' }] }); });
+      act(() => { useHomeStore.setState({
+        household: [{ id: 'device-owner', name: 'Guest', role: 'Guest', status: 'home' }],
+        roomMembers: [{ memberId: 'device-owner', roomIds: [route.params.roomId] }],
+      }); });
       expect(tree.root.findAllByProps({ accessibilityLabel: 'Add a device' })).toHaveLength(0);
+      expect(tree.root.findByType(DeepScreen).props.title).toBe(initial.rooms[0].name);
+      act(() => { useHomeStore.setState({ roomMembers: [] }); });
+      expect(tree.root.findByType(DeepScreen).props.title).toBe("Room unavailable");
+      expect(tree.root.findAllByType(DeviceBottomSheet)).toHaveLength(0);
     } finally {
       act(() => { tree.unmount(); useHomeStore.setState(initial); });
     }
@@ -403,7 +419,7 @@ describe("App screens smoke coverage", () => {
     }));
     useHomeStore.setState({ devices, scenes: [] });
     const navigation = { goBack: jest.fn(), navigate: jest.fn(), dispatch: jest.fn() } as never;
-    const route = { key: 'Room', name: 'Room', params: { roomId, showAll: false } } as never;
+    const route = { key: 'Room', name: 'Room', params: { roomId } } as const;
     let tree!: ReactTestRenderer;
     act(() => { tree = renderer.create(<RoomScreen navigation={navigation} route={route} />); });
     try {
@@ -440,7 +456,7 @@ describe("App screens smoke coverage", () => {
       activeMemberId: 'routine-owner', memberPermissionOverrides: [],
     });
     const navigation = { goBack: jest.fn(), navigate: jest.fn(), dispatch: jest.fn() } as never;
-    const route = { key: 'Room', name: 'Room', params: { roomId, showAll: false } } as never;
+    const route = { key: 'Room', name: 'Room', params: { roomId } } as const;
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     let tree!: ReactTestRenderer;
     act(() => { tree = renderer.create(<RoomScreen navigation={navigation} route={route} />); });

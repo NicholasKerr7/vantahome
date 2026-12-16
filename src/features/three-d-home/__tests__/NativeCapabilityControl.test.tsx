@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { getDevice } from '../../../../packages/home-scene/src/data';
 import { getCapabilities } from '../../../../packages/home-scene/src/deviceCapabilities';
-import LabSlider from '../../renderer-lab/LabSlider';
+import DeviceSlider from '../../../components/DeviceSlider';
 import { NativeCapabilityControl } from '../NativeCapabilityControl';
 
 const fixtures = [
@@ -22,7 +22,7 @@ describe.each(fixtures)('%s native More position controls', (kind, id) => {
   test.each([Number.NaN, Infinity, -Infinity])('keeps malformed %s out of the slider and accessible value until accepted recovery', (level) => {
     const capability = getCapabilities(kind).find((item) => 'field' in item && item.field === 'openPercent')!;
     const { screen, props, client } = setup(id, capability.id, level);
-    const slider = screen.UNSAFE_getByType(LabSlider);
+    const slider = screen.UNSAFE_getByType(DeviceSlider);
     expect(slider.props).toMatchObject({ value: 0, valueText: 'Position unavailable', disabled: true });
     expect(screen.getByText('Position unavailable')).toBeTruthy();
     const accessible = screen.getByLabelText(capability.label);
@@ -31,9 +31,9 @@ describe.each(fixtures)('%s native More position controls', (kind, id) => {
     act(() => slider.props.onValueChange(50));
     expect(client.setSetting).not.toHaveBeenCalled();
     screen.rerender(<NativeCapabilityControl {...props} state={{ on: true, level: 25 }} />);
-    expect(screen.UNSAFE_getByType(LabSlider).props).toMatchObject({ value: 25, valueText: '25%', disabled: false });
+    expect(screen.UNSAFE_getByType(DeviceSlider).props).toMatchObject({ value: 25, valueText: '25%', disabled: false });
     expect(screen.queryByText('Position unavailable')).toBeNull();
-    act(() => screen.UNSAFE_getByType(LabSlider).props.onValueChange(30));
+    act(() => screen.UNSAFE_getByType(DeviceSlider).props.onValueChange(30));
     expect(client.setSetting).toHaveBeenLastCalledWith(id, 'openPercent', 30);
   });
 
@@ -52,11 +52,11 @@ describe.each(fixtures)('%s native More position controls', (kind, id) => {
 
   test('keeps independent schedules editable and preserves external disabled state after recovery', () => {
     const scheduled = setup(id, `${kind}-scheduleHour`);
-    expect(scheduled.screen.UNSAFE_getByType(LabSlider).props.disabled).toBe(false);
+    expect(scheduled.screen.UNSAFE_getByType(DeviceSlider).props.disabled).toBe(false);
     scheduled.screen.unmount();
     const capability = getCapabilities(kind).find((item) => 'field' in item && item.field === 'openPercent')!;
     const { screen, client } = setup(id, capability.id, 25, true);
-    const slider = screen.UNSAFE_getByType(LabSlider);
+    const slider = screen.UNSAFE_getByType(DeviceSlider);
     expect(slider.props).toMatchObject({ disabled: true, value: 25, valueText: '25%' });
     act(() => slider.props.onValueChange(50));
     expect(client.setSetting).not.toHaveBeenCalled();

@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 test('runs an explicit typed command through shared controls and reports simulation status without a scroll view', () => {
-  const screen = render(<HomeVoicePanel onClose={jest.fn()} />);
+  const screen = render(<HomeVoicePanel />);
   expect(screen.UNSAFE_queryAllByType(ScrollView)).toHaveLength(0);
   fireEvent.changeText(screen.getByLabelText('Home voice command'), 'turn off southeast suite lights');
   fireEvent.press(screen.getByLabelText('Run typed command'));
@@ -31,18 +31,16 @@ test('runs an explicit typed command through shared controls and reports simulat
   expect(screen.getByText('3 devices turned off. Simulation updated.')).toBeTruthy();
 });
 
-test('ambiguous commands do not run and closing immediately cancels the microphone', () => {
-  const close = jest.fn(); const screen = render(<HomeVoicePanel onClose={close} />);
+test('ambiguous commands do not run', () => {
+  const screen = render(<HomeVoicePanel />);
   fireEvent.changeText(screen.getByLabelText('Home voice command'), 'turn off lights');
   fireEvent.press(screen.getByLabelText('Run typed command'));
   expect(mockExecuteVoiceCommand).not.toHaveBeenCalled();
   expect(screen.getByText(/That name matches more than one device/)).toBeTruthy();
-  fireEvent.press(screen.getByLabelText('Close voice control'));
-  expect(mockCancel).toHaveBeenCalled(); expect(close).toHaveBeenCalled();
 });
 
 test('typing compacts the panel so the keyboard does not compete with microphone controls', () => {
-  const screen = render(<HomeVoicePanel onClose={jest.fn()} />);
+  const screen = render(<HomeVoicePanel />);
   expect(screen.getByLabelText('Start speaking')).toBeTruthy();
   fireEvent(screen.getByLabelText('Home voice command'), 'focus');
   expect(screen.queryByLabelText('Start speaking')).toBeNull();
@@ -51,7 +49,7 @@ test('typing compacts the panel so the keyboard does not compete with microphone
 });
 
 test('keeps typed controls stationary on blur until Run completes', () => {
-  const screen = render(<HomeVoicePanel onClose={jest.fn()} />);
+  const screen = render(<HomeVoicePanel />);
   const input = screen.getByLabelText('Home voice command');
   fireEvent(input, 'focus');
   fireEvent.changeText(input, 'turn off kitchen lights');
@@ -64,7 +62,7 @@ test('keeps typed controls stationary on blur until Run completes', () => {
 
 test('reports fire-held lights instead of claiming all lights turned off', () => {
   mockExecuteVoiceCommand.mockReturnValue({ status: 'limited', completedCount: 27, requestedCount: 37, fireHeldLightCount: 10 });
-  const screen = render(<HomeVoicePanel onClose={jest.fn()} />);
+  const screen = render(<HomeVoicePanel />);
   fireEvent.changeText(screen.getByLabelText('Home voice command'), 'turn all lights off');
   fireEvent.press(screen.getByLabelText('Run typed command'));
   expect(screen.getByText('27 of 37 devices match your command. 10 lights remain on at full brightness until the fire preview is cleared and reset.')).toBeTruthy();
@@ -73,7 +71,7 @@ test('reports fire-held lights instead of claiming all lights turned off', () =>
 
 test('explains a single held light and incomplete commands without an invented cause', () => {
   mockExecuteVoiceCommand.mockReturnValueOnce({ status: 'limited', completedCount: 0, requestedCount: 1, fireHeldLightCount: 1 });
-  const screen = render(<HomeVoicePanel onClose={jest.fn()} />);
+  const screen = render(<HomeVoicePanel />);
   fireEvent.changeText(screen.getByLabelText('Home voice command'), 'set living light to 20 percent');
   fireEvent.press(screen.getByLabelText('Run typed command'));
   expect(screen.getByText('0 of 1 devices match your command. 1 light remains on at full brightness until the fire preview is cleared and reset.')).toBeTruthy();
@@ -85,7 +83,7 @@ test('explains a single held light and incomplete commands without an invented c
 
 test('reports accepted gate motion as started rather than already closed', () => {
   mockExecuteVoiceCommand.mockReturnValue({ status: 'pending' });
-  const screen = render(<HomeVoicePanel onClose={jest.fn()} />);
+  const screen = render(<HomeVoicePanel />);
   fireEvent.changeText(screen.getByLabelText('Home voice command'), 'close entry gate');
   fireEvent.press(screen.getByLabelText('Run typed command'));
   expect(screen.getByText('Command started. Check device controls for movement progress.')).toBeTruthy();
@@ -93,7 +91,7 @@ test('reports accepted gate motion as started rather than already closed', () =>
 
 test('retains reconnect feedback and typed input when readiness changes before execution', () => {
   mockExecuteVoiceCommand.mockReturnValue({ status: 'reconnecting' });
-  const screen = render(<HomeVoicePanel onClose={jest.fn()} />);
+  const screen = render(<HomeVoicePanel />);
   fireEvent.changeText(screen.getByLabelText('Home voice command'), 'turn all lights off');
   fireEvent.press(screen.getByLabelText('Run typed command'));
   expect(screen.getByText('Controls are reconnecting. Close and reopen voice control.')).toBeTruthy();

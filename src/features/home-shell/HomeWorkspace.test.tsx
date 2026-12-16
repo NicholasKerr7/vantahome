@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text } from 'react-native';
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import type { HomeDestination } from './homeDestinations';
 import type { HomeSection } from './HomeNavigation';
 import HomeWorkspace from './HomeWorkspace';
@@ -26,25 +26,36 @@ beforeEach(() => {
 });
 afterEach(() => useHomeStore.setState(seed));
 
+test('routes Scenes and Routines from the dock and Settings from More', () => {
+  render(<HomeWorkspace section="home"><Text>Property</Text></HomeWorkspace>);
+  const selectSection = mockNavigation.mock.calls.at(-1)![0].onSelect as (section: HomeSection) => void;
+  act(() => { selectSection('home'); selectSection('scenes'); selectSection('automations'); selectSection('more'); });
+  const selectDestination = mockMenu.mock.calls.at(-1)![0].onSelect as (destination: HomeDestination) => void;
+  act(() => { selectDestination('settings'); });
+  expect(mockDispatch.mock.calls).toEqual([['Scenes'], ['Automations'], ['Settings']]);
+  expect(mockNavigate).not.toHaveBeenCalled();
+});
+
 test('rechecks current permissions inside retained dock and menu callbacks', () => {
   render(<HomeWorkspace section="home"><Text>Property</Text></HomeWorkspace>);
   const selectSection = mockNavigation.mock.calls.at(-1)![0].onSelect as (section: HomeSection) => void;
   act(() => { selectSection('more'); });
   const selectDestination = mockMenu.mock.calls.at(-1)![0].onSelect as (destination: HomeDestination) => void;
   act(() => { useHomeStore.setState({ household: [{ id: 'person', role: 'Tenant', name: 'Person', status: 'home' }] }); });
-  act(() => { selectDestination('integrations'); selectDestination('renderer'); selectSection('automations'); });
+  act(() => { selectDestination('integrations'); selectDestination('audit'); selectSection('automations'); selectSection('scenes'); });
   expect(mockNavigate).not.toHaveBeenCalled();
   expect(mockDispatch).not.toHaveBeenCalled();
   act(() => { selectDestination('household'); });
   expect(mockNavigate).toHaveBeenCalledWith('Profile', { section: 'household' });
 });
 
-test('blocks an already-mounted routines workspace after its effective permission is revoked', () => {
-  const screen = render(<HomeWorkspace section="automations"><Text>Private routines</Text></HomeWorkspace>);
-  expect(screen.getByText('Private routines')).toBeTruthy();
+test.each(['scenes', 'automations'] as const)('closes %s and offers Home when permission is revoked', (section) => {
+  const screen = render(<HomeWorkspace section={section}><Text>Private workspace</Text></HomeWorkspace>);
+  expect(screen.getByText('Private workspace')).toBeTruthy();
   act(() => { useHomeStore.setState({ memberPermissionOverrides: [{ memberId: 'person', permission: 'automation.manage', allowed: false }] }); });
-  expect(screen.queryByText('Private routines')).toBeNull();
-  expect(screen.getByLabelText('Return to your home')).toBeTruthy();
+  expect(screen.queryByText('Private workspace')).toBeNull();
+  fireEvent.press(screen.getByLabelText('Return to your home'));
+  expect(mockDispatch).toHaveBeenCalledWith('Home');
 });
 
 test('opens Device Health for a Member and rechecks a held callback after device access is revoked', () => {

@@ -19,7 +19,7 @@ remains outstanding and required before any public/customer use.
   interactive simulated devices, weather effects, and a compact feature menu.
 - Device detail screens for lights, climate, media, appliances, security camera, and front gate.
 - Scenes and automations with device state previews and ON highlighting.
-- Profile, settings, notifications, onboarding, and management flows.
+- Profile, settings, notifications, household invitations and account recovery.
 - Tap-to-speak and typed simulation commands, plus assistant and bridge setup pages.
   External provider connections and physical device control remain unverified.
 
@@ -67,6 +67,13 @@ npm run android
 npm run web
 ```
 
+### VantaHome Lab
+
+Use `npm run lab:web` for the [standalone renderer comparison](docs/RENDERER_COMPARISON.md).
+The regular app uses Three.js and excludes Lab assets and Filament. On a Mac with
+an existing checkout, refresh the main iOS project once with `cd ios && pod install`
+before rebuilding it.
+
 ### Low-storage iOS workflow
 
 Docker is not required to build, test, or run the mobile client. Keep Docker
@@ -107,7 +114,7 @@ has comfortable storage headroom.
 ## Realtime dev server
 
 Use the loopback-only synthetic server for demo/development checks in
-Settings → Realtime (Dev):
+More → House → Settings → Tools in a development build.
 
 ```bash
 npm run realtime:server
