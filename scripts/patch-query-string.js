@@ -26,7 +26,7 @@ function ensureCompatibility({ checkOnly = false } = {}) {
   const decoderDirectory = path.join(moduleRoot, "decode-uri-component");
   const queryPackage = JSON.parse(readFileSync(path.join(queryDirectory, "package.json"), "utf8"));
   const decoderPackage = JSON.parse(readFileSync(path.join(decoderDirectory, "package.json"), "utf8"));
-  if (queryPackage.version !== "7.1.3" || decoderPackage.version !== "0.5.0") {
+  if (queryPackage.version !== "7.1.3" || decoderPackage.version !== "0.5.1") {
     throw new Error("Unexpected query-string/decoder versions; review the compatibility patch before upgrading.");
   }
   const filename = path.join(queryDirectory, "index.js");

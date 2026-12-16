@@ -3,7 +3,7 @@
 const { createHash } = require("node:crypto");
 const { existsSync, lstatSync, readFileSync, readdirSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
-const patches = [require("./security-patches/braces"), require("./security-patches/node-forge")];
+const patches = [require("./security-patches/braces")];
 
 const PROJECT_ROOT = path.resolve(__dirname, "..");
 
@@ -73,7 +73,7 @@ function ensureSecurityPatches({ root = PROJECT_ROOT, checkOnly = false } = {}) 
         updates.push({ filename, patched });
       }
     }
-    verified.push({ name: patch.name, version: patch.version, advisory: patch.advisory, nodes });
+    verified.push({ name: patch.name, version: patch.version, nodes });
   }
   if (checkOnly && updates.length) throw new Error("Security source patches are missing. Run npm run patch:dependencies.");
   for (const update of updates) writeFileSync(update.filename, update.patched);

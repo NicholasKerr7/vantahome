@@ -336,13 +336,10 @@ work after supported hardware is selected; existing app/hub deferrals are unchan
   pass. New scene execution remains separate. Physical follow-up/choice acceptance,
   latency, noise/accent accuracy, interruptions and energy remain pending. Preview
   113 basic wake Off/On was accepted by the user. See working context for receipts.
-- **P1 dependency review.** On December 16, `security:dependencies` blocked both
-  05ae308 and the cleanup on node-forge release metadata (1.4.5 published,
-  1.4.0 reviewed). Installed source backports still passed their hash checks.
-  Review upstream fixes and compatibility before retiring the backport. Triage
-  the raw audit starting with cross-spawn and the seven high findings. Rerun
-  the gate and full audit after remediation. See `work/cleanup126/` for the
-  original and current reports.
+- **Dependency maintenance.** The December 16 review cleared all 50 npm
+  findings and retired the node-forge patch and advisory exceptions.
+  Revisit the [build adapters](DEPENDENCY_SECURITY.md) on the next Expo
+  or Jest upgrade. Keep the template extraction and coverage tests in CI.
 - **Opportunity after physical voice acceptance:** replace archived Voice 3.2.4 with a
   maintained native recognition library, preserving final-only execution, consent,
   microphone/TTS ownership and permission scopes. Evaluate Android vocabulary adaptation
@@ -539,13 +536,6 @@ devices and scene Run stay outside wake execution. Session identity and serializ
 cleanup prevent late transcripts or spoken replies from reviving ended consent.
 Physical permission, audio/interruption, accuracy and energy behavior still need
 an actual-device check. Browser/unit evidence is not native microphone acceptance.
-
-**Dependency patch follow-through:** Vite 7.3.7, Vitest/mocker 4.1.12 and
-ip-address 10.7.4 resolve the newly reported findings. `security:dependencies`
-passes (`work/ai-phase-one-dependencies.log`); existing braces/node-forge local
-backports still pass hashes and attack regressions, although registry metadata
-continues to list their versions. npm 11.17.0 resolved npm 10's optional-peer
-Arborist error without a major application runtime upgrade.
 
 **Camera simulation and privacy boundaries:** canonical simulation `on` is arming;
 host camera power remains independent. Camera controls now share validated

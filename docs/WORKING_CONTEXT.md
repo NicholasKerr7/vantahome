@@ -51,6 +51,25 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — dependency security after Preview 126
+
+- On Node 22.22.3 and npm 10.9.8 the full registry audit went from 50
+  findings to 42 after the urgent fixes, then to zero. The production-only
+  audit and a fresh locked install also returned zero. The gate requires
+  a complete online result with no advisory exemptions. See
+  [dependency security](DEPENDENCY_SECURITY.md) for the build adapters.
+- Expo SDK 54 and React Native 0.81.5 remain in place. The SDK check,
+  iOS locked pod install, app and edge type checks, and release checks
+  passed. The full run passed 5,186 app tests, 2,288 scene tests, 127
+  bridge tests, 64 script tests and 46 installed dependency tests. Retired
+  tests covered the removed advisory exceptions.
+- The clean install exported web and both mobile platforms. The property
+  bundle matches the previous SHA-256. The staging web export passed 27
+  browser checks on phone, portrait tablet and landscape tablet. Use
+  `npm run build` for web exports. It clears Metro's cache after we saw
+  a previous unconfigured build reused with staging settings. Local evidence is in the sibling
+  `work/security126/` folder. No signed build, phone install or deployment.
+
 ## December 16 — cleanup after packaging Preview 126
 
 - Removed unused dashboard components, redundant styles, type shims, obsolete
@@ -62,8 +81,8 @@ defects from ideas or untested risks.
   including the voice benchmark, 2,288 scene tests, 127 bridge tests and 64
   script tests passed. The 21 browser comparisons found no layout changes
   across phone and both tablet orientations. Type checks, release checks,
-  scene builds and Expo web export passed. The dependency review remains open
-  in the backlog. Evidence is in the sibling `work/cleanup126/` folder.
+  scene builds and Expo web export passed. The following dependency pass
+  resolved the audit. Evidence is in the sibling `work/cleanup126/` folder.
 - The rebuilt local property bundle is 32,771,065 bytes. The signed Preview
   126 predates cleanup. No installation, deployment or home data change.
 

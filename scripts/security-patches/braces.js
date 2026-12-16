@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Temporary runtime-only backport for GHSA-vfj7-8cjw-p6xm (CVE-2026-93687).
+ * Retain the depth guards as local hardening after GHSA-vfj7-8cjw-p6xm was withdrawn.
  * Source: https://github.com/micromatch/braces/pull/72
  * Pinned PR head: 28d440b5dd449dbf1fe6f3506cf94ecca4d02660
  * PR base: e53730e6f935498326c72d768889ac194eedc0e0
@@ -25,7 +25,6 @@ function replaceExactly(source, replacements) {
 module.exports = {
   name: "braces",
   version: "3.0.3",
-  advisory: "GHSA-vfj7-8cjw-p6xm",
   files: [
     {
       path: "lib/compile.js",

@@ -6,10 +6,10 @@ boundaries in [Architecture](docs/ARCHITECTURE.md).
 
 ## Development setup
 
-Use Node.js 20 LTS and install the locked dependencies:
+Use Node.js 22.20 or later. CI runs on Node 22. Install the locked dependencies with npm.
 
 ```bash
-npm install
+npm ci
 ```
 
 Start Expo for the platform being tested:

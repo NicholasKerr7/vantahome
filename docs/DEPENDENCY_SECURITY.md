@@ -1,39 +1,45 @@
 # Dependency Security Notes
 
-## December 16, 2026 cleanup comparison
+## December 16, 2026 dependency review
 
-Running the same npm audit against 05ae308 and the cleaned lockfile returned
-the same 50 findings (1 critical, 7 high, 42 moderate). The dependency gate
-still requires review of the published node-forge release. See the
-[implementation backlog](IMPLEMENTATION_BACKLOG.md) for the outstanding review.
+The npm audit of `718e851` reported one critical, seven high and 42 moderate
+findings. Eleven packages accounted for the findings, including entries for
+their dependents. The same audit returned zero after these updates. Expo SDK
+54, React Native 0.81.5, React 19 and Jest 29 stayed on their existing versions.
 
-## Historical baseline from October 12, 2026
+| Area | Locked releases | Compatibility checks |
+| --- | --- | --- |
+| Process and URL handling | [cross-spawn](https://github.com/advisories/GHSA-w3gc-668g-rf8f) 7.1.2, [decode-uri-component](https://github.com/advisories/GHSA-qr28-fpjm-wq7f) 0.5.1 | Expo tooling and React Navigation link parsing |
+| Signing and archives | [node-forge](https://github.com/advisories/GHSA-2g46-22mc-6gwp) 1.4.5, tar 8.1.9 | Certificate and signature tests, template extraction, file renaming and checksum |
+| HTTP and WebSockets | undici 6.29.2, ws 6.2.8, 7.5.15 and 8.23.3 | Existing major versions for Expo, Metro, React Native and application clients |
+| File discovery | [glob](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) 14.0.9, minimatch 11.0.13 | React Native code generation, Jest resolution, coverage thresholds and Istanbul filtering |
+| Packaging and SVG | semver 6.3.2 and 7.8.6, terser 5.51.4, css-what 8.1.0 | Expo exports, native tooling and SVG selector matching |
 
-- The npm registry currently flags `braces@3.0.3` and `node-forge@1.4.0` with
-  advisories for which no fixed release is published. Both installed sources
-  receive narrowly scoped, pinned local backports; their original package
-  names, versions, lockfile entries, and advisory visibility are preserved.
-  **Raw `npm audit --include=dev` is not clean.** The repository gate distinguishes
-  verified source remediation from an upstream-fixed dependency; see below.
-- The scene workspace now uses the official Vitest 4.1.11 security release,
-  resolving the separate development dependency advisory described below.
-- The obsolete `sprintf-js` dependency is removed through a scoped coverage
-  configuration parser upgrade. No formatter fork or audit exception is used;
-  see the compatibility boundary and installed-source regressions below.
-- Patched overrides move PostCSS to 8.5.26 and the `xcode` build helper's UUID
-  dependency to 11.1.1. Both versions clear their current advisories while the
-  Expo SDK 54 dependency check, configuration, tests, and web export pass.
-- Refreshed the compatible lockfile versions of `@xmldom/xmldom`,
-  `baseline-browser-mapping`, `browserslist`, and `js-yaml` to their patched
-  releases without changing the Expo or React Native major versions.
-- Metro's upstream 0.83.8 patch removes the vulnerable transitive `image-size`
-  package and its unused `queue` dependency. The Expo SDK and React Native
-  versions are unchanged; see the scoped compatibility override below.
-- The locked `ip-address` and `undici` copies are now 10.7.1 and 6.28.1,
-  respectively. All `brace-expansion` copies use patched releases on their
-  existing major/minor lines: 1.1.21, 2.1.7, and 5.0.12. Existing parent
-  dependency ranges accept these releases.
-- Do not use `npm audit fix --force`; it proposes SDK-breaking package changes.
+Use Node 22.20 or later and `npm ci`. The Expo SDK compatibility check also
+identified a pending asset update. Both the JS and iOS lockfiles now use
+Expo Asset 12.0.14.
+
+`npm run security:dependencies` verifies local adaptations, runs installed
+package tests, then requests an online audit of the root and all workspaces.
+Production, development, optional and peer dependencies are included. Missing
+or malformed results, any package finding, nonzero counts and failed audit
+commands block verification. There are no advisory exceptions.
+
+### Build compatibility
+
+- Expo CLI 54 streams templates into tar. Version 8 takes an async iterable
+  and returns a promise. The adapter passes the stream to this API and
+  preserves the filter, path handling and archive checksum.
+- Jest 29 looks up a default glob export in two places. The adapter makes the
+  named sync API available to both consumers. The coverage helper uses
+  `test-exclude` 8 and the development browser launcher uses
+  `chromium-edge-launcher` 0.3 to remove older glob dependencies.
+- `scripts/patch-build-tools.js` verifies source hashes for all three callers
+  before writing. Its check mode is read-only. When updating Expo or Jest,
+  check whether the upstream callers support these APIs and remove redundant
+  adapters. Keep the behavioral tests in `scripts/security-regressions/`.
+- Reanimated and Worklets pin an earlier semver 7, so the override is scoped
+  to that major. Babel consumers remain on semver 6.
 
 ## Applied mitigations
 
@@ -46,14 +52,6 @@ still requires review of the published node-forge release. See the
   are present in SDK 54, and `expo config` validates the resulting configuration.
 - Added the optional `@lottiefiles/dotlottie-react` 0.13.5 peer required by
   `lottie-react-native` on web. The production Expo web export now completes.
-- `npm run security:dependencies` audits both production and development
-  dependencies and fails on any unremediated vulnerability. It is part of
-  `npm run verify` and CI. The two precise
-  advisories described below are recognized only after installed-source hashes
-  and attack regressions pass. Missing patches, unknown source bytes, changed
-  advisory fingerprints, and unavailable or malformed audit results fail the
-  gate. A missing audit is not a security pass. Propagated npm entries are not
-  printed as duplicate concrete advisories.
 - CI also builds the production web export so optional web-runtime dependency
   drift cannot pass on type checks and native-focused tests alone.
 
@@ -113,168 +111,45 @@ process. They verify no installed or locked `sprintf-js` copy, ordinary YAML
 flags/numbers/lists/aliases, literal format-like strings, YAML/JSON/CommonJS
 `extends`, relative paths, malformed/circular configuration rejection and later
 recovery, real Babel branch coverage with include/exclude rules, and the YAML CLI.
-The existing exact braces/node-forge hash checks and advisory handling remain
-unchanged. **`security:dependencies` passes, while raw npm audit still reports
-the two existing source-remediated advisories.** No new advisory is exempted.
-
 Retire this override when the published loader adopts a parser without the
 obsolete formatter chain; review that upstream change and rerun configuration,
 instrumentation and full verification. Do not remove the absence regression or
 reintroduce `sprintf-js` merely to satisfy an older transitive range.
 
-## Temporary braces and node-forge source backports
+## Local hardening and retired patches
 
-### Reviewing npm resolver proposals consistently
+The [braces advisory](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) was
+withdrawn. The existing depth and cycle limits remain as additional safeguards
+on braces 3.0.3. Their source is [micromatch/braces PR 72](https://github.com/micromatch/braces/pull/72)
+at commit `28d440b5dd449dbf1fe6f3506cf94ecca4d02660`. The installer compares
+installed copies against the lockfile and checks original and patched hashes.
+Tests cover normal patterns, depth limits and micromatch. Retire this local
+change when a compatible release provides the same safeguards.
 
-The October 12 hosted run exposed an npm cache-dependent result: the same locked
-tree reports `fixAvailable: false` with a warm metadata cache, but a fresh cache
-proposes `jest@30.5.2` for braces and `expo@44.0.6` for node-forge. npm's flag
-describes resolver alternatives, including ancestor changes, rather than proving
-that the affected package has a fixed release. These are explicitly reviewed
-stack alternatives: Jest 30 changes the Expo 54 test stack, while Expo 44 would
-downgrade the application from SDK 54. We retain the tested source backports
-instead. This does not claim that all ancestor upgrades are invalid or unavailable.
+The published node-forge release supersedes the 1.4.0 backport. The regression
+fixtures and upstream license remain. Tests still cover invalid encodings,
+valid signatures, Expo certificates and signing requests.
 
-The gate accepts only those exact ancestor identities/versions/major flags, or
-npm's targetless boolean suggestion, after existing source hashes, attack
-regressions and exact advisory fingerprints pass. A proposed direct package fix,
-unknown ancestor/version, or malformed suggestion still fails. The output names
-the reviewed alternative; it never calls the raw registry audit clean.
+## IP classification, brace expansion and HTTP clients
 
-Whenever either patched package appears in the audit, the gate also retrieves
-its complete published-version catalog from the official npm registry, even when
-`fixAvailable` is false. The checked latest version and sorted catalog SHA-256
-must match the October 12 review: **37 braces releases** and **134 node-forge
-releases**, currently ending at 3.0.3 and 1.4.0. Any catalog change, including a
-prerelease or older-line backport, requires review; hashes must not be refreshed
-blindly. Each request uses a new empty temporary npm cache, explicit online flags,
-no retries and a bounded timeout, with cleanup afterward. Thus npm cannot return
-an old cached catalog after a failed network revalidation. Missing, malformed or
-unavailable registry evidence fails closed. No new advisory exemption is added.
-
-As of October 3, 2026, the registry's newest releases are still `braces` 3.0.3
-and `node-forge` 1.4.0. Neither advisory identifies a published fixed version.
-The pending upstream fixes are **open pull requests**, not official security
-releases. VantaHome carries their narrowly reviewed runtime changes until a
-compatible official release is available.
-
-| Package | Reachability in this repository | Backported correction |
-| --- | --- | --- |
-| `braces@3.0.3` | Expo → Metro file map → micromatch; also Jest's glob matching. | Bound parser and AST walker depth, including parentheses and caller-supplied ASTs; reject cyclic expansion parent chains. |
-| `node-forge@1.4.0` | Expo CLI's Apple signing-certificate parsing and `@expo/code-signing-certificates` certificate/CSR/signature helpers. | Reject unconsumed children in the RSA PKCS#1 v1.5 nested DigestAlgorithm sequence. |
-
-These paths belong to development/build tooling; Expo is classified as a
-production dependency by npm, so `--omit=dev` still includes them. This
-classification is not changed to hide a finding. A broad Expo upgrade would not
-solve the issue by itself: the current CLI 57.0.27 still depends on node-forge,
-and the current Metro file map still depends on micromatch/braces. Replacing
-these libraries wholesale would introduce unrelated glob and certificate API
-changes.
-
-The reviewed provenance is:
-
-- Braces [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm),
-  backporting only runtime changes from
-  [upstream PR #72](https://github.com/micromatch/braces/pull/72), pinned at
-  [`28d440b5dd449dbf1fe6f3506cf94ecca4d02660`](https://github.com/FSDevelop/braces/commit/28d440b5dd449dbf1fe6f3506cf94ecca4d02660).
-  The patch retains the published 3.0.3 behavior outside the depth guards and
-  includes corrections for fractional limits and `escapeInvalid` compatibility.
-  Nesting above 100 levels is rejected intentionally; callers may choose a
-  stricter limit but cannot disable or raise that ceiling.
-- Node-forge [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv),
-  using the exact `lib/rsa.js` change from
-  [upstream PR #1152](https://github.com/digitalbazaar/forge/pull/1152), pinned at
-  [`ceba34402e329f0365134f23fe19898756527d65`](https://github.com/Krysthyan/forge/commit/ceba34402e329f0365134f23fe19898756527d65).
-  Valid algorithm identifiers containing an OID and optional NULL remain valid;
-  extra nested elements are rejected.
-
-`scripts/security-patches/` stores each transformation, exact original and
-patched SHA-256 hashes, package version, advisory identity, and upstream license.
-`scripts/patch-security-dependencies.js` compares every physical installed copy
-against the lockfile, checks all target bytes before writing any, and refuses
-unknown versions or sources. It does not invent a fixed package version, rename
-a vulnerable package, fetch an unpinned branch, or modify the lockfile to evade
-registry detection. `npm ci` invokes it through `postinstall`. If lifecycle
-scripts are intentionally disabled, run `npm run patch:dependencies` before
-building. The check-only form never repairs a missing patch silently.
-
-The security gate first verifies those source hashes, then executes bounded
-regressions against the installed packages, then runs the live npm audit. It
-recognizes only the exact two reviewed advisory fingerprints on verified
-installed locations; unknown findings, changed fingerprints, missing copies,
-and broken propagated advisory references fail. It also requires review when
-npm starts reporting an available upstream fix. Successful output explicitly
-states that the registry still reports the versions and that remediation is
-local. Raw npm audit and dependency alerts must continue to report the original
-findings until upstream releases supersede these backports.
-
-Regression coverage includes normal and hostile brace patterns, direct ASTs,
-depth boundaries, optional escaping, real micromatch consumers, a public
-low-exponent RSA forgery vector, nested and outer malformed DigestInfo variants,
-valid signatures, and Expo certificate/CSR/signing operations. The tests check
-behavior rather than only matching patch text. A passing local gate does not
-replace independent review or native-device release validation.
-
-Verification on October 3, 2026:
-
-- A fresh isolated install of the full lockfile using `npm ci --ignore-scripts`
-  succeeded. The unpatched source check failed as intended; applying
-  `npm run patch:dependencies` twice was idempotent, and the dependency security
-  gate then passed. The backports retain the original braces and node-forge
-  versions and lockfile entries; the separate Vitest upgrade changes its family.
-- All 31 installed-source security regressions and 42 patch-manager/audit-gate
-  tests passed. The unchanged upstream braces suite passed 764 tests; selected
-  upstream forge suites passed 385 tests with four existing pending tests.
-- Full `npm run verify` passed: 2,276 app tests across 165 suites, 725 scene tests
-  across 61 files, 127 bridge tests, and 36 script tests, plus its type and
-  release checks. Postinstall rebuilt scene assets, and the production web
-  export passed.
-- Raw npm audit continues reporting both affected version numbers. Passing the
-  repository gate means verified local source remediation, not a clean registry
-  audit, an official upstream fix, or a new iPhone build.
-
-When a fixed release becomes available, review its advisory range and upstream
-diff, update the compatible dependency resolution, and remove the corresponding
-patch and locally remediated advisory entry together. Never refresh source hashes
-blindly after dependency drift. Validate a fresh locked install, the attack
-regressions, Expo compatibility, full verification, and a production web export.
-Rollback means restoring the last reviewed dependency/patch combination and
-reinstalling it; disabling the patch or audit gate is not a rollback strategy.
-
-## IP classification, brace expansion, and HTTP client remediation
-
-- `mqtt` → `socks` → `ip-address` now resolves to **10.7.1**, retaining fixes for
+- `mqtt` → `socks` → `ip-address` now resolves to **10.7.4**, retaining fixes for
   [link-local IPv6 classification](https://github.com/beaugunderson/ip-address/security/advisories/GHSA-rpw4-54j3-4h4q)
   and [local-use NAT64 classification](https://github.com/beaugunderson/ip-address/security/advisories/GHSA-2vr4-cq9g-pvrc),
   and fixing [cross-family subnet comparisons](https://github.com/advisories/GHSA-j6r3-76f7-8jcv)
   and [unbounded IPv6 parse diagnostics](https://github.com/advisories/GHSA-h3mg-xc3c-68pw).
   The two newly reported advisories require 10.7.1; this is a compatible minor
   update from 10.5.1 within `socks`' existing `^10.0.1` range.
-- `brace-expansion` now resolves to **1.1.21**, **2.1.7**, and **5.0.12** on its
-  existing dependency branches, fixing
+- `brace-expansion` now resolves to **5.0.12**, retaining fixes for
   [quadratic rewrite processing](https://github.com/advisories/GHSA-q2hr-2g5m-vwhr),
   [nested-brace stack exhaustion](https://github.com/advisories/GHSA-qhr7-859c-m2p7),
   and [comma-parser stack exhaustion](https://github.com/advisories/GHSA-6j4f-fj2g-mc7p).
-  Both copies of the 1.x package are updated, including the test dependency.
-- Expo CLI's external `undici` now resolves to **6.28.1**, fixing
-  [WebSocket decompression error handling](https://github.com/nodejs/undici/security/advisories/GHSA-3wwx-pv8p-q78v),
-  [retry response framing](https://github.com/nodejs/undici/security/advisories/GHSA-r53p-7pc4-xj5r),
-  and [unrequested WebSocket subprotocol handling](https://github.com/nodejs/undici/security/advisories/GHSA-rfgv-xxqx-mfg5).
-- The latest remediation changes only five lockfile entries and their verified
-  package integrity hashes: four `brace-expansion` copies and `ip-address`.
-  No new override, dependency, major upgrade, lifecycle patch, or advisory
-  exception is required. Installing the updated lockfile changed exactly five
-  packages; existing Expo and URI-decoder patches remain intact. The earlier
-  external `undici` update does not update any copy bundled inside Node.js.
-- Verified on Node 22.22.3: the production dependency security gate and both
-  compatibility-patch checks pass, and Expo's SDK dependency check passes.
-  Bounded smoke checks cover ordinary brace expansion and all three reported
-  denial-of-service patterns across the four installed copies, plus same-family
-  subnet matches, rejection of cross-family matches, and oversized IPv6 input.
+  The glob migration removed both 1.x copies and the 2.x copy.
+- The undici update covers Expo CLI's external dependency. Node.js ships its
+  own HTTP client, which is maintained separately.
 
 ## URI decoder compatibility patch
 
-- Override `decode-uri-component` to 0.5.0, the patched release for
+- Override `decode-uri-component` to 0.5.1 for the current advisory and
   [GHSA-vcc3-ghjq-m6fr](https://github.com/SamVerschueren/decode-uri-component/security/advisories/GHSA-vcc3-ghjq-m6fr).
   The upstream implementation replaces recursive malformed-input decoding with
   a single-pass UTF-8 scanner; the decoder itself is not modified locally.
@@ -287,7 +162,7 @@ reinstalling it; disabling the patch or audit gate is not a rollback strategy.
   refuses unknown upstream contents. The dependency security gate checks that
   the patch is present even if install lifecycle scripts were skipped. In that
   case run `npm run postinstall` before verification.
-- Jest explicitly transforms only this additional ESM dependency, matching
+- Jest transforms this ESM dependency and the SVG selector parser, matching
   Metro's normal module handling. Regression tests exercise real query-string
   and React Navigation imports, round-trip query parameters, malformed UTF-8,
   and a small malformed-input sample in a time-limited child process.

@@ -52,10 +52,10 @@ household data or credentials are shown.
 
 ## Quick start
 
-Node 20 LTS is recommended.
+Use Node.js 22.20 or later. CI runs on Node 22. Install the locked dependencies with npm.
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
