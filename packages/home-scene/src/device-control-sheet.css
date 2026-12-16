@@ -34,6 +34,11 @@ html.device-sheet-open { overflow: hidden; }
 .device-sheet-icon { display: grid; place-items: center; flex: 0 0 44px; height: 44px; color: var(--muted); border: 1px solid var(--line); border-radius: 13px; background: var(--surface-raised); }
 .device-sheet-icon.is-on { color: var(--device-status-accent, var(--accent-text)); background: var(--accent-dark); }
 .device-sheet-identity { flex: 1; min-width: 0; }
+.device-sheet-heading .device-routines-shortcut { color: var(--accent-text); background: var(--accent-dark); border: 1px solid var(--line); }
+@media (max-width: 430px) {
+  .device-sheet-heading:has(.device-routines-shortcut) { gap: 6px; }
+  .device-sheet-heading:has(.device-routines-shortcut) .device-sheet-icon { display: none; }
+}
 .device-sheet-location { color: var(--text-soft); font-size: 10px; line-height: 1.4; }
 .device-sheet-identity h2 { color: var(--text); font-size: 21px; line-height: 1.25; font-weight: 600; letter-spacing: -.4px; margin-block: 4px; overflow-wrap: anywhere; }
 .device-sheet-state { display: flex; align-items: center; gap: 6px; color: var(--device-status-accent, var(--text-soft)); font-size: 12px; line-height: 1.5; }

@@ -13,6 +13,19 @@ const bedroom: SceneAccess = {
 afterEach(() => useHomeStore.setState({ ...createDefaultState(), access: FULL_SCENE_ACCESS }));
 
 describe('host-issued scene access', () => {
+  it('accepts optional routine grants only for visible devices without granting direct control', () => {
+    expect(parseSceneAccess(bedroom)).not.toHaveProperty('routineDeviceIds');
+    expect(parseSceneAccess({ ...bedroom, routineDeviceIds: [] })?.routineDeviceIds).toEqual([]);
+    const routineDeviceIds = ['master-blinds'];
+    const parsed = parseSceneAccess({ ...bedroom, routineDeviceIds });
+    expect(parsed).toEqual({ ...bedroom, routineDeviceIds });
+    expect(parsed?.routineDeviceIds).not.toBe(routineDeviceIds);
+    expect(parsed?.controllableDeviceIds).not.toContain('master-blinds');
+    for (const invalid of [null, 'master-light', [false], ['living-light'], ['master-light', 'master-light']]) {
+      expect(parseSceneAccess({ ...bedroom, routineDeviceIds: invalid })).toBeNull();
+    }
+  });
+
   it('validates independent presentation flags without expanding explicit room or action grants', () => {
     const overview = { ...bedroom, propertyOverview: true, interiorLayout: false };
     expect(parseSceneAccess(overview)).toEqual(overview);

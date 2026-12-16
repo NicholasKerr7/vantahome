@@ -3,7 +3,7 @@ import { createEnergyRuntime } from '../../../../packages/home-scene/src/energyS
 import { advanceSafetySimulation } from '../../../../packages/home-scene/src/safetySimulation';
 import { createStore } from 'zustand/vanilla';
 import { useHomeStore, type HomeState } from '../../../store/useHomeStore';
-import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
+import { createDefaultSimulationSnapshot, parseSimulationSnapshotMessage } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { BEDROOM_TREATMENT_IDS } from '../../../../packages/home-scene/src/bedroomTreatments';
 import { ROOM_DOORS } from '../../../../packages/home-scene/src/roomDoors';
 import { AUTHORED_DEVICES, ROOMS } from '../../../../packages/home-scene/src/data';
@@ -13,7 +13,7 @@ import { SimulationPersistence } from '../simulationPersistence';
 const request = { channel: 'vantahome-simulation', version: 1, type: 'request' };
 
 /** Make deterministic host/scene fixtures without touching the real account store. */
-function setup(overrides: Partial<HomeState> = {}, mode: 'demo' | 'production' = 'demo') {
+function setup(overrides: Partial<HomeState> = {}, mode: 'demo' | 'development' | 'production' = 'demo') {
   const store = createStore<HomeState>(() => ({
     ...useHomeStore.getState(), accountUserId: null, authenticatedUserId: null,
     accountHomeId: null, activeHomeId: null, sessionEpoch: 0,
@@ -49,6 +49,66 @@ test('hydrates from the demo dashboard and propagates scene edits back without c
   expect(store.getState().devices[0]).toMatchObject({ id: 'd2', isOn: false, brightness: 35 });
   expect(deliver.mock.lastCall?.[0].acknowledgedRequestId).toBe(1);
   expect(storage.setItem).toHaveBeenCalled();
+  session.dispose();
+});
+
+/** Start a signed-in host with a light, monitor, restricted entry, and non-simulated light. */
+async function openMemberRoutineSession() {
+  const { session, deliver, store, persistence } = setup({
+    accountUserId: 'member', authenticatedUserId: 'member', activeMemberId: 'member', membershipReady: true,
+    accountHomeId: 'home', activeHomeId: 'home', authTaskBlockingHome: false, memberPermissionOverrides: [],
+    household: [{ id: 'member', name: 'Household member', role: 'Member', status: 'home' }],
+    realtime: { enabled: true, useMqtt: false, wsUrl: '' },
+    rooms: ROOMS.map(({ id, name }) => ({ id: `registry-${id}`, modelRoomId: id, name })),
+    devices: AUTHORED_DEVICES.filter(({ id }) => ['living-light', 'family-smoke', 'entry-door', 'master-light'].includes(id))
+      .map(({ id, name, kind, roomId }) => ({ id: `registry-${id}`, modelDeviceId: id, roomId: `registry-${roomId}`,
+        name, kind, isOn: false, simulationOnly: id !== 'master-light' })),
+  }, 'development');
+  /** Exercise the same envelope parser that receives snapshots inside the embedded scene. */
+  const latest = () => parseSimulationSnapshotMessage(deliver.mock.lastCall?.[0])?.access;
+  /** Sort a copy because access metadata makes no ordering guarantee. */
+  const grants = () => latest()?.routineDeviceIds?.slice().sort();
+  session.handleMessage(request);
+  await settle();
+  expect(grants()).toEqual(['family-smoke', 'living-light']);
+  expect(JSON.stringify(deliver.mock.lastCall?.[0])).not.toContain('registry-');
+  return { session, store, persistence, latest, grants };
+}
+
+test('signed-in snapshots grant routines by model ID only and refresh on access and transport changes', async () => {
+  const { session, store, latest, grants } = await openMemberRoutineSession();
+  const allowed = grants();
+  store.setState({ memberPermissionOverrides: [{ memberId: 'member', permission: 'automation.manage', allowed: false }] });
+  expect(grants()).toEqual([]);
+  expect(latest()?.controllableDeviceIds).toContain('living-light');
+  store.setState({ memberPermissionOverrides: [] });
+  expect(grants()).toEqual(allowed);
+  store.setState({ authTaskBlockingHome: true });
+  expect(grants()).toEqual([]);
+  store.setState({ authTaskBlockingHome: false });
+  expect(grants()).toEqual(allowed);
+  const realtime = store.getState().realtime;
+  store.setState({ realtime: { ...realtime, wsUrl: 'wss://transport.example' } });
+  expect(grants()).toEqual([]);
+  store.setState({ realtime });
+  expect(grants()).toEqual(allowed);
+  session.dispose();
+});
+
+test('the host suppresses signed-in routine grants during shared verification, conflicts and outages', async () => {
+  const { session, persistence, store, grants } = await openMemberRoutineSession();
+  const allowed = grants();
+  const scope = modelSimulationScope(store.getState(), false);
+  const detach = persistence.attachRemote(scope, { transact: jest.fn(), canAdvance: () => true });
+  expect(grants()).toEqual([]);
+  persistence.setRemoteStatus(scope, 'shared');
+  expect(grants()).toEqual(allowed);
+  persistence.setRemoteStatus(scope, 'conflict');
+  expect(grants()).toEqual([]);
+  persistence.setRemoteStatus(scope, 'shared');
+  expect(grants()).toEqual(allowed);
+  detach();
+  expect(grants()).toEqual([]);
   session.dispose();
 });
 

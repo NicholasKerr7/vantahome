@@ -1,3 +1,4 @@
+import { isRoutineOpening } from '../../features/routines/deviceRoutinePresets';
 import type { AutomationFlow, Device, FlowAction, FlowCondition, FlowTrigger, HouseholdMember, Scene } from '../../store/useHomeStore';
 
 export type CollectionDirectory = {
@@ -22,7 +23,9 @@ export function collectionTime(hour: number, minute: number) {
 export function describeTrigger(trigger: FlowTrigger, directory: CollectionDirectory): string {
   switch (trigger.type) {
     case 'time': return `At ${collectionTime(trigger.hour, trigger.minute)}`;
-    case 'device': return `${deviceName(trigger.deviceId, directory)} turns ${trigger.state}`;
+    case 'device': return isRoutineOpening(directory.devices.find((device) => device.id === trigger.deviceId))
+      ? `${deviceName(trigger.deviceId, directory)} ${trigger.state === 'on' ? 'opens' : 'closes'}`
+      : `${deviceName(trigger.deviceId, directory)} turns ${trigger.state}`;
     case 'scene': return `${directory.scenes.find((scene) => scene.id === trigger.sceneId)?.name ?? 'Unavailable scene'} runs`;
     case 'presence': return `${directory.household.find((member) => member.id === trigger.memberId)?.name ?? 'Household member'} ${trigger.status === 'home' ? 'arrives home' : 'leaves home'}`;
   }
@@ -32,7 +35,9 @@ export function describeTrigger(trigger: FlowTrigger, directory: CollectionDirec
 export function describeCondition(condition: FlowCondition, directory: CollectionDirectory): string {
   switch (condition.type) {
     case 'time-range': return `${collectionTime(condition.startHour, condition.startMinute)}–${collectionTime(condition.endHour, condition.endMinute)}`;
-    case 'device': return `${deviceName(condition.deviceId, directory)} is ${condition.state}`;
+    case 'device': return isRoutineOpening(directory.devices.find((device) => device.id === condition.deviceId))
+      ? `${deviceName(condition.deviceId, directory)} is ${condition.state === 'on' ? 'open' : 'closed'}`
+      : `${deviceName(condition.deviceId, directory)} is ${condition.state}`;
     case 'day': return condition.days.length ? condition.days.join(', ') : 'No days selected';
   }
 }
@@ -40,7 +45,9 @@ export function describeCondition(condition: FlowCondition, directory: Collectio
 /** Summarize an existing action without implying that it has already executed. */
 export function describeAction(action: FlowAction, directory: CollectionDirectory): string {
   switch (action.type) {
-    case 'toggle': return `${deviceName(action.deviceId, directory)} ${action.on ? 'on' : 'off'}`;
+    case 'toggle': return isRoutineOpening(directory.devices.find((device) => device.id === action.deviceId))
+      ? `${action.on ? 'Open' : 'Close'} ${deviceName(action.deviceId, directory)}`
+      : `${deviceName(action.deviceId, directory)} ${action.on ? 'on' : 'off'}`;
     case 'set-ac': return `${deviceName(action.deviceId, directory)} → ${action.tempC}°C`;
     case 'set-brightness': return `${deviceName(action.deviceId, directory)} → ${action.brightness}%`;
     case 'run-scene': return `Run ${directory.scenes.find((scene) => scene.id === action.sceneId)?.name ?? 'unavailable scene'}`;
@@ -55,7 +62,7 @@ function firstWithCount<T>(items: readonly T[], describe: (item: T) => string, e
 }
 
 /** Build a compact trigger/condition/action preview from the flow's source data. */
-export function describeFlow(flow: AutomationFlow, directory: CollectionDirectory) {
+export function describeFlow(flow: Pick<AutomationFlow, 'triggers' | 'conditions' | 'actions'>, directory: CollectionDirectory) {
   return {
     when: firstWithCount(flow.triggers, (trigger) => describeTrigger(trigger, directory), 'No trigger configured'),
     condition: flow.conditions.length ? firstWithCount(flow.conditions, (condition) => describeCondition(condition, directory), '') : null,

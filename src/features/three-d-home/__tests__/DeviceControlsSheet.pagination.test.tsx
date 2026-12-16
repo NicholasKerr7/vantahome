@@ -1,4 +1,4 @@
-import { FULL_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
+import { FULL_ROUTINE_ACCESS } from './routineAccessFixture';
 import React from 'react';
 import { Modal, ScrollView, StyleSheet, Text } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
@@ -32,7 +32,7 @@ function renderControls(deviceId: string) {
   const runAction = jest.spyOn(client, 'runAction').mockImplementation(() => undefined);
   const setSetting = jest.spyOn(client, 'setSetting').mockImplementation(() => undefined);
   const onClose = jest.fn();
-  const props = { deviceId, client, snapshot: { ...client.getSnapshot(), ready: true, access: FULL_SCENE_ACCESS }, motionAllowed: false, onClose, onSelect: jest.fn() };
+  const props = { deviceId, client, snapshot: { ...client.getSnapshot(), ready: true, access: FULL_ROUTINE_ACCESS }, motionAllowed: false, onClose, onSelect: jest.fn() };
   const screen = render(<DeviceControlsSheet {...props} />);
   if (deviceId === 'family-tv') fireEvent.press(screen.getByLabelText('More TV controls'));
   if (getDevice(deviceId)?.kind === 'light') fireEvent.press(screen.getByLabelText('More lighting controls'));
@@ -73,7 +73,7 @@ test.each(['connecting', 'offline', 'conflict'] as const)('a %s shared home paus
   const client = new SimulationControlClient();
   const onRetry = jest.fn();
   const screen = render(<DeviceControlsSheet deviceId="family-tv" client={client}
-    snapshot={{ ...client.getSnapshot(), status, ready: true, access: FULL_SCENE_ACCESS }} motionAllowed={false}
+    snapshot={{ ...client.getSnapshot(), status, ready: true, access: FULL_ROUTINE_ACCESS }} motionAllowed={false}
     onClose={jest.fn()} onSelect={jest.fn()} onRetry={onRetry} />);
   expect(screen.getByText('Shared controls are paused while the latest household settings are verified.')).toBeTruthy();
   expect(screen.queryByLabelText('More TV controls')).toBeNull();
@@ -88,7 +88,7 @@ test.each(['connecting', 'offline', 'conflict'] as const)('a %s shared home paus
 
 test('shared server confirmation stays distinct from both local saving and pending sync', () => {
   const client = new SimulationControlClient();
-  const props = { deviceId: 'family-tv', client, snapshot: { ...client.getSnapshot(), ready: true, access: FULL_SCENE_ACCESS },
+  const props = { deviceId: 'family-tv', client, snapshot: { ...client.getSnapshot(), ready: true, access: FULL_ROUTINE_ACCESS },
     motionAllowed: false, onClose: jest.fn(), onSelect: jest.fn() };
   const screen = render(<DeviceControlsSheet {...props} snapshot={{ ...props.snapshot, status: 'syncing' }} />);
   expect(screen.getByText('Syncing simulated changes…')).toBeTruthy();
@@ -202,7 +202,7 @@ test.each([true, false])('acknowledged smoke controls retain their safety tone w
     ...original.state.deviceStates[device.id].settings, smokeDetected: detected, coDetected: false,
     fireIncidentActive: true, fireIncidentAcknowledged: true,
   } };
-  const snapshot = { ...original, ready: true, access: FULL_SCENE_ACCESS,
+  const snapshot = { ...original, ready: true, access: FULL_ROUTINE_ACCESS,
     state: { ...original.state, deviceStates: { ...original.state.deviceStates, [device.id]: state } } };
   const screen = render(<DeviceControlsSheet deviceId={device.id} client={client} snapshot={snapshot} motionAllowed={false} onClose={jest.fn()} onSelect={jest.fn()} />);
   fireEvent.press(screen.getByLabelText('More smoke detector controls'));

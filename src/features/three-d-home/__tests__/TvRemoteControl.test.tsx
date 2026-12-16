@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { getDevice } from '../../../../packages/home-scene/src/data';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
-import { FULL_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
+import { FULL_ROUTINE_ACCESS } from './routineAccessFixture';
 import { TV_SOURCE_OPTIONS } from '../../../../packages/home-scene/src/tvRemote';
 import { TvRemoteControl } from '../TvRemoteControl';
 import { DeviceControlsSheet } from '../DeviceControlsSheet';
@@ -114,7 +114,7 @@ test('read-only access blocks every device write, including a source picker alre
 
 test('native inspector opens the remote first and preserves advanced routines, settings, status, and return', () => {
   const { props } = setup();
-  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_SCENE_ACCESS };
+  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_ROUTINE_ACCESS };
   const screen = render(<DeviceControlsSheet deviceId="family-tv" client={props.client} snapshot={snapshot}
     motionAllowed={false} onClose={jest.fn()} onSelect={jest.fn()} />);
   expect(screen.getByTestId('tv-tactile-remote')).toBeTruthy();

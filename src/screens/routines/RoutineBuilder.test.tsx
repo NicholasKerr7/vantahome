@@ -100,7 +100,7 @@ describe("unified routine builder", () => {
     useHomeStore.setState(seed);
   });
 
-  it("edits a legacy schedule in the common builder and preserves every step", () => {
+  it("edits a legacy schedule in the common builder and preserves every step", async () => {
     act(() => {
       tree = renderer.create(builder({ routineId: "rule:legacy" }));
     });
@@ -109,7 +109,7 @@ describe("unified routine builder", () => {
         .findByProps({ accessibilityLabel: "Routine name" })
         .props.onChangeText("Evening comfort");
     });
-    press(tree, "Save routine");
+    await act(async () => { press(tree, "Save routine"); });
     const saved = selectRoutines(useHomeStore.getState()).find(
       (routine) => routine.id === "rule:legacy",
     )!;
@@ -120,7 +120,7 @@ describe("unified routine builder", () => {
     expect(goBack).toHaveBeenCalledTimes(1);
   });
 
-  it("adds a condition to a legacy schedule without creating a second runnable record", () => {
+  it("adds a condition to a legacy schedule without creating a second runnable record", async () => {
     act(() => {
       tree = renderer.create(builder({ routineId: "rule:legacy" }));
     });
@@ -131,7 +131,7 @@ describe("unified routine builder", () => {
         .findByType(RoutineStepEditor)
         .props.onSave({ type: "day", days: ["Sat", "Sun"] });
     });
-    press(tree, "Save routine");
+    await act(async () => { press(tree, "Save routine"); });
     const all = selectRoutines(useHomeStore.getState());
     expect(all).toHaveLength(2);
     expect(
@@ -139,13 +139,13 @@ describe("unified routine builder", () => {
     ).toEqual([{ type: "day", days: ["Sat", "Sun"] }]);
   });
 
-  it("retains backward-compatible flow routes and deliberate action ordering", () => {
+  it("retains backward-compatible flow routes and deliberate action ordering", async () => {
     act(() => {
       tree = renderer.create(builder({ flowId: "flow" }));
     });
     press(tree, "Do");
     press(tree, "Move action 3 earlier");
-    press(tree, "Save routine");
+    await act(async () => { press(tree, "Save routine"); });
     expect(
       selectRoutines(useHomeStore.getState()).find(
         (routine) => routine.id === "flow:flow",
@@ -153,7 +153,7 @@ describe("unified routine builder", () => {
     ).toEqual([flow.actions[0], flow.actions[2], flow.actions[1]]);
   });
 
-  it("opens a device schedule as a prefilled routine and saves it through the same API", () => {
+  it("opens a device schedule as a prefilled routine and saves it through the same API", async () => {
     act(() => {
       tree = renderer.create(builder({ deviceId: device.id, preset: "time" }));
     });
@@ -168,7 +168,7 @@ describe("unified routine builder", () => {
         }) => node.props.accessibilityLabel === "Routine name",
       )?.props.value,
     ).toBe("Pendant schedule");
-    press(tree, "Save routine");
+    await act(async () => { press(tree, "Save routine"); });
     const created = selectRoutines(useHomeStore.getState()).find(
       (routine) => routine.name === "Pendant schedule",
     )!;
@@ -178,7 +178,7 @@ describe("unified routine builder", () => {
     ]);
   });
 
-  it("requires an explicit second action to delete and leaves records untouched on cancel", () => {
+  it("requires an explicit second action to delete and leaves records untouched on cancel", async () => {
     act(() => {
       tree = renderer.create(builder({ routineId: "rule:legacy" }));
     });
@@ -186,7 +186,7 @@ describe("unified routine builder", () => {
     expect(selectRoutines(useHomeStore.getState())).toHaveLength(2);
     press(tree, "Keep routine");
     press(tree, "Delete routine");
-    press(tree, "Confirm delete routine");
+    await act(async () => { press(tree, "Confirm delete routine"); });
     expect(selectRoutines(useHomeStore.getState())).toHaveLength(1);
   });
 
@@ -205,7 +205,7 @@ describe("unified routine builder", () => {
     ).toBe("My unsaved name");
   });
 
-  it("preserves the draft while paging through focused routine chapters", () => {
+  it("preserves the draft while paging through focused routine chapters", async () => {
     act(() => { tree = renderer.create(builder({ routineId: "rule:legacy" })); });
     act(() => tree.root.findByProps({ accessibilityLabel: "Routine name" }).props.onChangeText("Evening retreat"));
     press(tree, "Next routine sections");
@@ -215,7 +215,7 @@ describe("unified routine builder", () => {
     expect(tree.root.findByProps({ accessibilityLabel: "Add action" })).toBeTruthy();
     press(tree, "Overview");
     expect(tree.root.findByProps({ accessibilityLabel: "Routine name" }).props.value).toBe("Evening retreat");
-    press(tree, "Save routine");
+    await act(async () => { press(tree, "Save routine"); });
     expect(selectRoutines(useHomeStore.getState()).find((routine) => routine.id === "rule:legacy")?.name).toBe("Evening retreat");
   });
   it.each([
@@ -333,7 +333,7 @@ describe("unified routine builder", () => {
     expect(goBack).not.toHaveBeenCalled();
   });
 
-  it("retains a removed device step for deliberate replacement and saves its repair paused", () => {
+  it("retains a removed device step for deliberate replacement and saves its repair paused", async () => {
     const replacement: Device = { ...device, id: 'replacement', name: 'New pendant' };
     useHomeStore.setState({ devices: [replacement], flows: [] });
     act(() => { tree = renderer.create(builder({ routineId: 'rule:legacy' })); });
@@ -347,7 +347,7 @@ describe("unified routine builder", () => {
     act(() => { section.props.onEdit(0); });
     act(() => { tree.root.findByType(RoutineStepEditor).props.onSave({ type: 'toggle', deviceId: replacement.id, on: true }); });
     expect(tree.root.findByProps({ accessibilityLabel: 'Save routine' }).props.disabled).toBe(false);
-    press(tree, 'Save routine');
+    await act(async () => { press(tree, 'Save routine'); });
     const repaired = selectRoutines(useHomeStore.getState()).find((routine) => routine.id === 'rule:legacy')!;
     expect(repaired.enabled).toBe(false);
     expect(repaired.triggers).toEqual([rule.trigger]);
@@ -355,7 +355,7 @@ describe("unified routine builder", () => {
     expect(goBack).toHaveBeenCalledTimes(1);
   });
 
-  it("retains invalid scene actions until the user repairs or replaces their scene", () => {
+  it("retains invalid scene actions until the user repairs or replaces their scene", async () => {
     const movedDevice: Device = { ...device, roomId: 'new-room' };
     const invalidScene = { id: 'room-scene', name: 'Room mood', roomId: 'test-room', actions: [{ type: 'toggle' as const, deviceId: device.id, on: true }] };
     const healthyScene = { ...invalidScene, id: 'whole-home', name: 'Home mood', scope: 'home' as const, roomId: '' };
@@ -371,7 +371,7 @@ describe("unified routine builder", () => {
     expect(section.props.descriptions).toHaveLength(2);
     act(() => { section.props.onEdit(0); });
     act(() => { tree.root.findByType(RoutineStepEditor).props.onSave({ type: 'run-scene', sceneId: healthyScene.id }); });
-    press(tree, 'Save routine');
+    await act(async () => { press(tree, 'Save routine'); });
     const repaired = selectRoutines(useHomeStore.getState()).find((routine) => routine.id === 'flow:flow')!;
     expect(repaired.enabled).toBe(false);
     expect(repaired.actions).toEqual([{ type: 'run-scene', sceneId: healthyScene.id }, { type: 'notify', message: 'Keep this step' }]);

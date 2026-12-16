@@ -7,6 +7,7 @@ import type {
   Weekday,
 } from "../../store/useHomeStore";
 import { AC_TEMP_MAX_C, AC_TEMP_MIN_C } from "../../store/useHomeStore";
+import { supportsSimulationRoutinePower } from "../../features/routines/simulationRoutineCapabilities";
 
 export type RoutineSection = "trigger" | "condition" | "action";
 export type RoutineStep = FlowTrigger | FlowCondition | FlowAction;
@@ -58,6 +59,7 @@ export const STEP_CHOICES = {
 
 /** Avoid offering a power command for meters and read-only environmental sensors. */
 export function supportsRoutinePower(device: Device) {
+  if (device.simulationOnly) return supportsSimulationRoutinePower(device);
   return !["gas-meter", "gas-leak", "smoke", "energy", "water", "air"].includes(
     device.kind,
   );

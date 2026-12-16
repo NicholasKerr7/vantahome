@@ -2,7 +2,13 @@ import type { AutomationFlow, AutomationRule, HomeState } from "./useHomeStore";
 
 /** One execution/editor shape, independent of the older persistence collections. */
 export type RoutineDraft = Pick<AutomationFlow, "name" | "enabled" | "triggers" | "conditions" | "actions">;
+export type RoutineChange =
+  | { type: "create"; draft: RoutineDraft }
+  | { type: "update"; id: string; draft: Partial<RoutineDraft> }
+  | { type: "toggle"; id: string }
+  | { type: "remove"; id: string };
 export type Routine = RoutineDraft & {
+  simulationOnly?: true;
   id: string;
   source: { kind: "rule" | "flow"; id: string };
 };
@@ -31,6 +37,7 @@ export function selectRoutines({ rules, flows }: RoutineCollections): Routine[] 
       source: { kind: "rule", id: rule.id },
     })),
     ...flows.map((flow): Routine => ({
+      ...(flow.simulationOnly ? { simulationOnly: true } : {}),
       id: routineId(flow.legacyRuleId !== undefined ? "rule" : "flow", flow.legacyRuleId ?? flow.id),
       name: flow.name,
       enabled: flow.enabled,
@@ -73,10 +80,11 @@ export function updateRoutineCollections(
   state: RoutineCollections,
   id: string,
   patch: Partial<RoutineDraft>,
+  simulationOnly = false,
 ): Partial<RoutineCollections> {
   const routine = selectRoutines(state).find((candidate) => candidate.id === id);
   if (!routine) return {};
-  const draft = routineDraft({ ...routine, ...patch });
+  const draft = { ...routineDraft({ ...routine, ...patch }), ...(simulationOnly ? { simulationOnly: true as const } : {}) };
   if (routine.source.kind === "flow") {
     return { flows: state.flows.map((flow) => flow.id === routine.source.id ? { ...flow, ...draft } : flow) };
   }

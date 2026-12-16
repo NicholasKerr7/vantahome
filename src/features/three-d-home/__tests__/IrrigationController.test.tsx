@@ -4,6 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { getDevice } from '../../../../packages/home-scene/src/data';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { FULL_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
+import { FULL_ROUTINE_ACCESS } from './routineAccessFixture';
 import { IRRIGATION_DURATION_PRESETS, IRRIGATION_ZONES } from '../../../../packages/home-scene/src/irrigationController';
 import { IrrigationController } from '../IrrigationController';
 import { IrrigationControllerArtwork } from '../IrrigationControllerArtwork';
@@ -30,7 +31,7 @@ function setup() {
 /** Exercise native hydration, scope and advanced navigation using the actual inspector. */
 function inspector() {
   const client = { toggle: jest.fn(), setSetting: jest.fn(), runAction: jest.fn(), setLevel: jest.fn(), setPower: jest.fn() };
-  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_SCENE_ACCESS };
+  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_ROUTINE_ACCESS };
   const props = { deviceId: id, client, snapshot, motionAllowed: false, onClose: jest.fn(), onSelect: jest.fn() };
   return { screen: render(<DeviceControlsSheet {...props} />), props, client };
 }

@@ -22,6 +22,7 @@ import { simulationPersistence, type SimulationPersistence, type SimulationSaveS
 import { parseSceneCatalogRequest, SCENE_CATALOG_CHANNEL, type SceneCatalogMessage, type SceneCatalogRequest } from '../../../packages/home-scene/src/sceneCatalogProtocol';
 import { canShareModelScenes, modelSceneCatalog } from './modelSceneCatalog';
 import { modelSimulationIdentity, modelSimulationScope, resolveModelSceneAccess, scopeSimulationSnapshot } from './modelSceneAccess';
+import { selectRoutineDeviceBindings } from './deviceRoutineBinding';
 import { EMPTY_SCENE_ACCESS } from '../../../packages/home-scene/src/sceneAccess';
 import { getRuntimePlacements } from '../../../packages/home-scene/src/devicePlacement';
 import { reconcileSimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
@@ -114,6 +115,7 @@ export class SimulationSession {
         }));
       const accessChanged = state.roomMembers !== previous.roomMembers || state.memberPermissionOverrides !== previous.memberPermissionOverrides
         || state.household !== previous.household || state.rooms !== previous.rooms || state.membershipReady !== previous.membershipReady
+        || state.authTaskBlockingHome !== previous.authTaskBlockingHome || state.realtime.wsUrl !== previous.realtime.wsUrl
         || registryChanged;
       if (accessChanged) {
         if (this.state && state.membershipReady) {
@@ -375,8 +377,10 @@ export class SimulationSession {
       if (modelSimulationIdentity(home) !== this.identity) { this.revokeAccess(); return; }
       synchronizeRuntimeDeviceCatalog(home);
       const visibleAccess = modelSimulationIdentity(home) === this.identity ? resolveModelSceneAccess(home, this.mode) : EMPTY_SCENE_ACCESS;
-      const access = ['connecting', 'offline', 'conflict'].includes(this.saveStatus)
-        ? { ...visibleAccess, controllableDeviceIds: [] } : visibleAccess;
+      // Publish only presentation grants. Household IDs and routine contents stay in the host.
+      const paused = ['connecting', 'offline', 'conflict'].includes(this.saveStatus);
+      const access = paused ? { ...visibleAccess, controllableDeviceIds: [], routineDeviceIds: [] }
+        : { ...visibleAccess, routineDeviceIds: Object.keys(selectRoutineDeviceBindings(home, this.mode, visibleAccess)) };
       this.deliver({ channel: 'vantahome-simulation', version: 1, type: 'snapshot', state: scopeSimulationSnapshot({ ...this.state, energyMode: !this.persistence.allowsLocalEnergy(this.scope) ? 'shared-paused' : this.state.lightingMode === 'auto' && !this.energyLocation ? 'location-paused' : 'local' }, access), access, placements: getRuntimePlacements(),
         ...(acknowledgedRequestId === undefined ? {} : { acknowledgedRequestId }) });
     } catch {

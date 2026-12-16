@@ -4,6 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { DEVICES, getDevice } from '../../../../packages/home-scene/src/data';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { FULL_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
+import { FULL_ROUTINE_ACCESS } from './routineAccessFixture';
 import { CLIMATE_MODE_OPTIONS, CLIMATE_PRESET_OPTIONS, CLIMATE_SWING_OPTIONS } from '../../../../packages/home-scene/src/climateController';
 import { useHomeStore } from '../../../store/useHomeStore';
 import { ClimateController } from '../ClimateController';
@@ -36,7 +37,7 @@ function setup(compact = false, fontScale = 1) {
 /** Use a complete saved simulation snapshot so the inspector owns lifecycle and read-only behavior. */
 function renderInspector() {
   const client = { toggle: jest.fn(), setSetting: jest.fn(), runAction: jest.fn(), setLevel: jest.fn(), setPower: jest.fn() };
-  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_SCENE_ACCESS };
+  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_ROUTINE_ACCESS };
   const props = { deviceId: 'master-ac', client, snapshot, motionAllowed: false, onClose: jest.fn(), onSelect: jest.fn() };
   return { screen: render(<DeviceControlsSheet {...props} />), props, client };
 }

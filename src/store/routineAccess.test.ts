@@ -63,7 +63,9 @@ it("rejects writes against stale membership or a different authenticated account
   expect(() => useHomeStore.getState().addRoutine(draft)).toThrow("does not allow managing routines");
   useHomeStore.setState({ membershipReady: true, authenticatedUserId: "other-account" });
   expect(() => useHomeStore.getState().addRoutine(draft)).toThrow("does not allow managing routines");
-  useHomeStore.setState({ authenticatedUserId: "account" });
+  useHomeStore.setState({ authenticatedUserId: "account", accountHomeId: "home" });
+  expect(canManageRoutines(useHomeStore.getState())).toBe(false);
+  useHomeStore.setState({ household: [{ id: seed.activeMemberId, userId: "account", name: "Actor", role: "Member", status: "home" }] });
   expect(canManageRoutines(useHomeStore.getState())).toBe(true);
 });
 

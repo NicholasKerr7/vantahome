@@ -71,6 +71,25 @@ it('renders only assigned room navigation and visible device cards, without full
   expect(dock).toContain('1 devices active');
 });
 
+it('shows the routines shortcut only for an explicit grant on the current embedded device', () => {
+  vi.stubGlobal('__VANTAHOME_EMBEDDED__', true);
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+  const shortcut = 'aria-label="Open device routines"';
+  const access = { ...FULL_SCENE_ACCESS, controllableDeviceIds: [] };
+  /** Render the same view-only monitor as the host adds and withdraws routine access. */
+  const renderMonitor = () => renderToStaticMarkup(<DeviceControlSheet deviceId="family-smoke" onClose={() => undefined} />);
+  useHomeStore.getState().applyAccessSnapshot({}, FULL_SCENE_ACCESS);
+  expect(renderMonitor()).not.toContain(shortcut);
+  useHomeStore.getState().applyAccessSnapshot({}, { ...access, routineDeviceIds: ['family-smoke'] });
+  expect(renderMonitor()).toContain(shortcut);
+  expect(renderMonitor()).toContain('View only.');
+  useHomeStore.getState().applyAccessSnapshot({}, { ...access, routineDeviceIds: ['living-light'] });
+  expect(renderMonitor()).not.toContain(shortcut);
+  vi.stubGlobal('__VANTAHOME_EMBEDDED__', false);
+  useHomeStore.getState().applyAccessSnapshot({}, { ...access, routineDeviceIds: ['family-smoke'] });
+  expect(renderMonitor()).not.toContain(shortcut);
+});
+
 it('removes revoked hotspot sheets and hides editable controls for view-only devices', () => {
   useHomeStore.getState().applyAccessSnapshot({}, { fullHome: false, roomIds: ['master'], deviceIds: ['master-light'], controllableDeviceIds: [] });
   expect(renderToStaticMarkup(<QuickDeviceControls deviceId="living-light" onClose={() => undefined} onFullControls={() => undefined} />)).toBe('');

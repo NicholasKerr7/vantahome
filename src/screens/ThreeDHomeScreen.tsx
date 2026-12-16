@@ -4,7 +4,7 @@ import type { HomeStackParamList } from '../app/HomeNavigator';
 import { consumeCameraLocation, openCameraViewer, resolveCameraDeviceId } from '../features/cameras/cameraNavigation';
 import type { AssistantVoiceRequest } from '../features/home-assistant/useAssistantVoiceRequests';
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +19,7 @@ import HomeWorkspace from '../features/home-shell/HomeWorkspace';
 import HomePanelBoundary from '../features/home-shell/HomePanelBoundary';
 import { theme } from '../theme/theme';
 import { isThreeDHomeEnabled } from '../config/threeDHome';
-import { useDeviceRoutines } from '../features/three-d-home/useDeviceRoutines';
+import { useDeviceRoutinePanel } from '../features/routines/useDeviceRoutinePanel';
 import { useScenePresentationPaused } from '../features/home-shell/ScenePresentationContext';
 import UnifiedHomeHeader from '../features/home-shell/UnifiedHomeHeader';
 import type { HomeChromeCommand, HomeChromeSnapshot } from '../../packages/home-scene/src/homeChromeProtocol';
@@ -49,18 +49,27 @@ const SimulationDeviceEditor = React.lazy(() => import('../features/devices/Simu
 type SessionProps = Pick<SceneSurfaceProps, 'onChromeSnapshot' | 'chromeCommand' | 'allowChromePreferencesWhileSuspended' | 'onDeviceEdit' | 'onCameraWatch' | 'onSceneEndReview' | 'previewCommand' | 'onPreviewReport'> & {
   onRetry: () => void; onDevices: () => void; covered: boolean; onSceneStatus: (status: SceneStatus | 'loading') => void;
   unifiedArrival: boolean;
+  onVoiceCovered: (value: boolean) => void;
 };
 
 /** Bound loading time while the surrounding home navigation always remains available. */
-function SceneSession({ onRetry, onDevices, covered, onSceneStatus, onChromeSnapshot, chromeCommand, allowChromePreferencesWhileSuspended, unifiedArrival, onDeviceEdit, onCameraWatch, onSceneEndReview, previewCommand, onPreviewReport }: SessionProps) {
+function SceneSession({ onVoiceCovered, onRetry, onDevices, covered, onSceneStatus, onChromeSnapshot, chromeCommand, allowChromePreferencesWhileSuspended, unifiedArrival, onDeviceEdit, onCameraWatch, onSceneEndReview, previewCommand, onPreviewReport }: SessionProps) {
   const workspaceCovered = useScenePresentationPaused();
-  const openDeviceRoutines = useDeviceRoutines();
   const [status, setStatus] = useState<SceneStatus | 'loading'>('loading');
   const [saveStatus, setSaveStatus] = useState<SimulationSaveStatus>('saving');
   const loadFailure = simulationLoadFailureMessage(saveStatus);
   const sharedNotice = sharedSimulationNotice(saveStatus);
   const sharedRecovery = saveStatus === 'offline' || saveStatus === 'conflict';
   const recoveryNeeded = Boolean(loadFailure || sharedRecovery);
+  const routines = useDeviceRoutinePanel(status === 'ready' && !covered && !workspaceCovered
+    && !loadFailure && !sharedNotice && saveStatus !== 'disconnected');
+  const voiceCovered = workspaceCovered || Boolean(routines.content);
+  // A wake request must not open a competing panel and discard a device draft.
+  useLayoutEffect(() => {
+    onVoiceCovered(voiceCovered);
+    return () => onVoiceCovered(false);
+  }, [voiceCovered, onVoiceCovered]);
+
   /** A reconnect refreshes shared state while retaining the existing camera and renderer. */
   function reconnectControls(): void {
     if (sharedRecovery) void reconnectHouseholdSimulation();
@@ -77,8 +86,9 @@ function SceneSession({ onRetry, onDevices, covered, onSceneStatus, onChromeSnap
     return () => clearTimeout(timeout);
   }, [status, updateStatus, recoveryNeeded]);
   return <View style={styles.scene}>
-    {status !== 'error' && <SceneSurface suspended={covered || workspaceCovered} onStatus={updateStatus} onSaveStatus={setSaveStatus} onDeviceRoutines={openDeviceRoutines}
+    {status !== 'error' && <SceneSurface suspended={covered || workspaceCovered || Boolean(routines.content)} onStatus={updateStatus} onSaveStatus={setSaveStatus} onDeviceRoutines={routines.open}
       onChromeSnapshot={onChromeSnapshot} chromeCommand={chromeCommand} onDeviceEdit={onDeviceEdit} onCameraWatch={onCameraWatch} onSceneEndReview={onSceneEndReview} previewCommand={previewCommand} onPreviewReport={onPreviewReport} allowChromePreferencesWhileSuspended={allowChromePreferencesWhileSuspended && !workspaceCovered} />}
+    {routines.content && <Modal visible animationType="none" onRequestClose={routines.back}>{routines.content}</Modal>}
     {(loadFailure || sharedNotice || (status === 'ready' && (saveStatus === 'error' || saveStatus === 'disconnected'))) && <View style={styles.saveNotice} accessibilityLiveRegion="polite">
       <Text style={styles.saveNoticeText}>{loadFailure ?? sharedNotice ?? (saveStatus === 'error'
         ? 'A change couldn’t be completed or saved. Review your controls and try again.'
@@ -106,6 +116,7 @@ export default function ThreeDHomeScreen({ route }: { route?: RouteProp<HomeStac
   const needsModelSetup = useHomeStore(canPrepareModelSimulation);
   const focused = useIsFocused();
   const { active, retained, suspended } = useRetainedScene(focused && accessCurrent && !needsModelSetup);
+  const [voiceCovered, setVoiceCovered] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [panel, setPanel] = useState<'voice' | 'devices' | 'account' | 'preferences' | null>(null);
   const [editing, setEditing] = useState<{ key: string; deviceId: string } | null>(null);
@@ -137,7 +148,7 @@ export default function ThreeDHomeScreen({ route }: { route?: RouteProp<HomeStac
   }, [assistantRoomId]);
   const voice = useForegroundAssistantVoice({
     scopeKey: `${assistantIdentity}:${assistantRoomId ?? 'all'}`,
-    allowed: authenticated && focused && active && accessCurrent && !needsModelSetup && !previewing && !editing && (panel === null || panel === 'voice'),
+    allowed: authenticated && !voiceCovered && focused && active && accessCurrent && !needsModelSetup && !previewing && !editing && (panel === null || panel === 'voice'),
     onQuestion: receiveSpokenQuestion,
     contextualStrings: permittedVoiceVocabulary(useHomeStore.getState(), assistantRoomId),
   });
@@ -270,7 +281,7 @@ export default function ThreeDHomeScreen({ route }: { route?: RouteProp<HomeStac
     <HomeWorkspace section="home">
     <UnifiedHomeHeader scene={visibleChrome} ready={sceneReady && Boolean(visibleChrome)}
       voiceActive={voice.enabled} onEnvironment={() => sendChromeCommand({ type: 'open-environment' })} onVoice={() => setPanel('voice')} onAccount={() => setPanel('account')} />
-    {needsModelSetup ? (focused && active ? <ModelSimulationSetup /> : <View style={styles.scene} />) : retained && sceneEnabled ? <SceneSession key={sessionKey} unifiedArrival={unifiedArrival} covered={(panel !== null && !previewing) || editorVisible || suspended || !accessCurrent} onRetry={() => setAttempt((value) => value + 1)} onDevices={openControls}
+    {needsModelSetup ? (focused && active ? <ModelSimulationSetup /> : <View style={styles.scene} />) : retained && sceneEnabled ? <SceneSession key={sessionKey} onVoiceCovered={setVoiceCovered} unifiedArrival={unifiedArrival} covered={(panel !== null && !previewing) || editorVisible || suspended || !accessCurrent} onRetry={() => setAttempt((value) => value + 1)} onDevices={openControls}
       onSceneStatus={updateRendererStatus} onChromeSnapshot={updateChrome} chromeCommand={command?.key === sessionKey ? command.request : undefined}
       previewCommand={previewCommand?.key === sessionKey ? previewCommand.command : undefined} onPreviewReport={receivePreviewReport}
       onDeviceEdit={openDeviceEditor} onCameraWatch={watchCamera} onSceneEndReview={reviewSceneEnd}

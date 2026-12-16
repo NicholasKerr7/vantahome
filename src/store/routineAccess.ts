@@ -1,5 +1,6 @@
 import { runtimePolicy } from "../config/runtimeMode";
 import { sceneIsVisible } from "../features/scenes/sceneScope";
+import { hasCurrentMembershipAccess } from "../security/guestAccess";
 import { roleHasPermission } from "../security/permissions";
 import type { Device, HomeState, HouseholdMember, Room, Scene } from "./useHomeStore";
 import type { RoutineDraft } from "./routineModel";
@@ -13,12 +14,14 @@ type RoutineDirectory = {
 
 /** Read-only capability shared by controls and synchronous store mutation guards. */
 export function canManageRoutines(state: HomeState): boolean {
-  if (state.accountUserId && (!state.membershipReady ||
-    state.authenticatedUserId !== state.accountUserId || !state.activeHomeId)) return false;
-  if (runtimePolicy.requireRealTransport && (!state.membershipReady ||
-    !state.authenticatedUserId || !state.activeHomeId)) return false;
+  if (state.authTaskBlockingHome) return false;
   const member = state.household.find((candidate) => candidate.id === state.activeMemberId);
-  if (!member) return false;
+  if (!member || !hasCurrentMembershipAccess(member)) return false;
+  if (state.accountUserId || state.accountHomeId || state.authenticatedUserId || state.activeHomeId) {
+    if (!state.membershipReady || !state.accountUserId || !state.activeHomeId ||
+      state.authenticatedUserId !== state.accountUserId || state.activeHomeId !== state.accountHomeId ||
+      (member.userId ?? member.id) !== state.authenticatedUserId) return false;
+  } else if (!runtimePolicy.allowUnauthenticatedDemo) return false;
   const overrides = state.memberPermissionOverrides.filter((item) => item.memberId === member.id);
   return roleHasPermission(member.role, "automation.manage", overrides);
 }

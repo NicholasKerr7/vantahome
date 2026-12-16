@@ -55,6 +55,15 @@ function cloneScenes(scenes: Scene[]) {
   }));
 }
 
+/** Match verified account, active membership and the current household in signed-in tests. */
+function verifiedOwner(accountId: string, homeId: string) {
+  return {
+    accountUserId: accountId, authenticatedUserId: accountId, activeHomeId: homeId, accountHomeId: homeId,
+    activeMemberId: accountId, membershipReady: true,
+    household: [{ id: accountId, userId: accountId, name: "Owner", role: "Owner" as const, status: "home" as const }],
+  };
+}
+
 const seed = useHomeStore.getState();
 let testSession = 0;
 
@@ -71,6 +80,7 @@ beforeEach(() => {
 
   useHomeStore.setState({
     accountUserId: seed.accountUserId,
+    accountHomeId: seed.accountHomeId,
     authenticatedUserId: seed.authenticatedUserId,
     activeHomeId: seed.activeHomeId,
     membershipReady: seed.membershipReady,
@@ -187,16 +197,15 @@ describe("flowRuntime", () => {
   });
 
   it("keeps each home's minute history while isolating a new account session", async () => {
-    const scope = { accountUserId: 'owner', authenticatedUserId: 'owner', membershipReady: true };
-    useHomeStore.setState({ ...scope, activeHomeId: 'home-a', flows: [{ id: "shared-time", name: "Shared", enabled: true,
+    useHomeStore.setState({ ...verifiedOwner('owner', 'home-a'), flows: [{ id: "shared-time", name: "Shared", enabled: true,
       triggers: [{ type: "time", hour: 6, minute: 30 }], conditions: [], actions: [{ type: "notify", message: "Once" }] }] });
     let stop = startFlowRuntime(); await flushPromises(); stop();
-    useHomeStore.setState({ activeHomeId: 'home-b' });
+    useHomeStore.setState(verifiedOwner('owner', 'home-b'));
     stop = startFlowRuntime(); await flushPromises(); stop();
-    useHomeStore.setState({ activeHomeId: 'home-a' });
+    useHomeStore.setState(verifiedOwner('owner', 'home-a'));
     stop = startFlowRuntime(); await flushPromises(); stop();
     expect(sendLocalNotification).toHaveBeenCalledTimes(2);
-    useHomeStore.setState({ accountUserId: 'next', authenticatedUserId: 'next', sessionEpoch: 1000 });
+    useHomeStore.setState({ ...verifiedOwner('next', 'home-a'), sessionEpoch: 1000 });
     stop = startFlowRuntime(); await flushPromises(); stop();
     expect(sendLocalNotification).toHaveBeenCalledTimes(3);
   });
@@ -282,7 +291,7 @@ describe("flowRuntime", () => {
     let finishNotification!: () => void;
     jest.mocked(sendLocalNotification).mockImplementationOnce(() => new Promise<void>((resolve) => { finishNotification = resolve; }));
     useHomeStore.setState({
-      accountUserId: "account", authenticatedUserId: "account", activeHomeId: "home", membershipReady: true,
+      ...verifiedOwner("account", "home"),
       flows: [{ id: "membership", name: "Membership", enabled: true,
         triggers: [{ type: "time", hour: 6, minute: 30 }], conditions: [],
         actions: [{ type: "notify", message: "Private notification" }] }],

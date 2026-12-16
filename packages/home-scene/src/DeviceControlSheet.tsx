@@ -2,7 +2,7 @@ import { useCoordinatedEnergyStatus, useDeviceSupplyPaused } from './useDeviceSu
 import { requestCameraWatch } from './requestCameraWatch';
 import { canViewSceneDevice, canControlSceneDevice } from './sceneAccess';
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
-import { Pencil, Power, X } from 'lucide-react';
+import { Clock3, Pencil, Power, X } from 'lucide-react';
 import { deviceCardIcon } from './DeviceControlCard';
 import { PagedDeviceControls } from './PagedDeviceControls';
 import { deviceActionFeedback, deviceStatus } from './deviceCapabilities';
@@ -11,7 +11,7 @@ import { primaryDeviceAction } from './quickDevicePresentation';
 import { getDevice, getRoom, type DeviceDefinition, type DeviceId } from './data';
 import { useHomeStore, type DeviceState } from './state';
 import './device-control-sheet.css';
-import { isEmbeddedScene } from './embeddedHost';
+import { isEmbeddedScene, requestDeviceRoutines } from './embeddedHost';
 import { requestDeviceEditing } from './requestDeviceEditing';
 import { TvRemoteControl } from './TvRemoteControl';
 import { ClimateController } from './ClimateControlPanel';
@@ -93,6 +93,7 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
   // Whole-home history remains inspectable without granting equipment commands.
   const energyOverviewVisible = useHomeStore((state) => deviceId === 'utility-energy' && canViewEnergyFlow(state.access));
   const tempUnit = useHomeStore((state) => state.tempUnit);
+  const routines = useHomeStore((state) => state.access.routineDeviceIds?.includes(deviceId) === true);
   const editable = useHomeStore((state) => canViewSceneDevice(state.access, deviceId) && state.access.editableDeviceIds?.includes(deviceId) === true);
   const water = device.kind === 'water-heater' ? readWaterControllerState(device, current) : null;
   const refrigerator = device.kind === 'fridge' ? readRefrigeratorControllerState(device, current) : null;
@@ -152,6 +153,9 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
           <p className="device-sheet-state" aria-live="polite"><span className={presentation.active ? 'is-on' : ''} aria-hidden="true" />{status}</p>
         </div>
         {device.kind === 'camera' && !controllable && isEmbeddedScene() && <button type="button" className="quick-device-full" aria-label="Watch camera demo preview" onClick={() => requestCameraWatch(deviceId)}>Watch</button>}
+        {routines && isEmbeddedScene() && <button type="button" className="quick-device-close device-routines-shortcut"
+          aria-label="Open device routines" title="Routines" onClick={() => requestDeviceRoutines(deviceId)}>
+          <Clock3 size={19} aria-hidden="true" /></button>}
         {editable && isEmbeddedScene() && <button type="button" className="quick-device-close" aria-label="Edit device" title="Edit device"
           onClick={() => { requestDeviceEditing(deviceId); dismiss(); }}><Pencil size={18} aria-hidden="true" /></button>}
         <button type="button" className="quick-device-close" aria-label="Close full controls" onClick={dismiss}><X size={20} aria-hidden="true" /></button>

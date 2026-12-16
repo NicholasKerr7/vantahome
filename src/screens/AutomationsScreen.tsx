@@ -7,6 +7,9 @@ import type { RootStackParamList } from "../app/AppNavigator";
 import { openHomeFeature } from "../app/homeNavigation";
 import { useHomeStore } from "../store/useHomeStore";
 import { canManageRoutines } from "../store/routines";
+import { routineIncludesDevice } from "../features/routines/deviceRoutinePresets";
+import { useRoutineMutation } from "../features/routines/useRoutineMutation";
+import type { RoutineTarget } from "../features/three-d-home/useDeviceRoutines";
 import { selectReviewableRoutines } from "../features/devices/definitionReviewAccess";
 import { getRoutineDependencyHealth } from "../features/devices/deviceChangeImpact";
 import { EmbeddedAutomations } from "./components/EmbeddedCollections";
@@ -21,69 +24,60 @@ type AutomationsScreenProps = {
 export default function AutomationsScreen({ deviceId }: AutomationsScreenProps = {}) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  return <RoutineCollection
+    deviceId={deviceId}
+    onClearFilter={deviceId ? () => openHomeFeature(navigation.dispatch, "Automations", {}) : undefined}
+    onCreate={() => navigation.navigate("AutomationBuilder", deviceId ? { deviceId, preset: "time" } : {})}
+    onOpen={(routineId) => navigation.navigate("AutomationBuilder", { routineId })}
+  />;
+}
+
+type CollectionProps = AutomationsScreenProps & {
+  target?: RoutineTarget;
+  onClearFilter?: () => void;
+  onCreate: () => void;
+  onOpen: (routineId: string) => void;
+  onSaving?: (pending: boolean) => void;
+  renderSuggestions?: (compact: boolean) => React.ReactNode;
+  notice?: string;
+};
+
+/** Share one permission-aware list between the main tab and the full-controls panel. */
+export function RoutineCollection({ deviceId, target, onClearFilter, onCreate, onOpen, onSaving, renderSuggestions, notice }: CollectionProps) {
   const routines = useHomeStore(useShallow(selectReviewableRoutines));
   const reviewRoutineIds = useHomeStore(useShallow((state) =>
     selectReviewableRoutines(state).filter((routine) => getRoutineDependencyHealth(routine, state).needsReview)
       .map((routine) => routine.id),
   ));
   const canManage = useHomeStore(canManageRoutines);
-  const [error, setError] = useState<string | null>(null);
-  const toggleRoutine = useHomeStore((state) => state.toggleRoutine);
+  const { submit, pending, error } = useRoutineMutation(target, onSaving);
+  const [status, setStatus] = useState(notice);
   const directory = useCollectionDirectory();
   const device = directory.devices.find((entry) => entry.id === deviceId);
   const filtered = deviceId
-    ? routines.filter((routine) =>
-        [...routine.triggers, ...routine.conditions, ...routine.actions].some(
-          (step) => {
-            if ("deviceId" in step) return step.deviceId === deviceId;
-            return (
-              "sceneId" in step &&
-              directory.scenes.some(
-                (scene) =>
-                  scene.id === step.sceneId &&
-                  scene.actions.some((action) => action.deviceId === deviceId),
-              )
-            );
-          },
-        ),
-      )
+    ? routines.filter((routine) => routineIncludesDevice(routine, deviceId, directory.scenes))
     : routines;
-  /** A role may change between render and activation; store authorization errors remain visible. */
-  function handleToggle(routineId: string) {
-    try {
-      toggleRoutine(routineId);
-      setError(null);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "The routine could not be updated.",
-      );
-    }
+
+  /** Only report a successful pause or resume when local storage acknowledges it. */
+  function handleToggle(id: string) {
+    const wasEnabled = filtered.find((item) => item.id === id)?.enabled;
+    void submit({ type: 'toggle', id }, () =>
+      setStatus(wasEnabled ? 'Paused · Saved on this device' : 'Enabled · Saved on this device'));
   }
 
   return (
     <View style={styles.content} testID="automations-screen-content">
       <EmbeddedAutomations
-        routines={filtered}
+        routines={target ? [...filtered].reverse() : filtered}
         reviewRoutineIds={reviewRoutineIds}
-        canManage={canManage}
+        canManage={canManage && !pending}
+        renderSuggestions={renderSuggestions}
+        status={pending ? 'Saving…' : canManage ? status : undefined}
         error={error}
         deviceName={deviceId ? (device?.name ?? "This device") : undefined}
-        onClearFilter={
-          deviceId
-            ? () => openHomeFeature(navigation.dispatch, "Automations", {})
-            : undefined
-        }
-        onCreate={() =>
-          navigation.navigate(
-            "AutomationBuilder",
-            deviceId ? { deviceId, preset: "time" } : {},
-          )
-        }
-        onOpen={(routineId) =>
-          navigation.navigate("AutomationBuilder", { routineId })
-        }
+        onClearFilter={onClearFilter}
+        onCreate={onCreate}
+        onOpen={onOpen}
         onToggle={handleToggle}
       />
     </View>

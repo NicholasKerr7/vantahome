@@ -9,6 +9,7 @@ const scene = { id: 'scene', name: 'Scene', roomId: 'room', actions: [{ type: 'p
 const seed = useHomeStore.getState();
 
 test.each([
+  { flows: [{ ...flow, simulationOnly: false }] },
   { flows: [{ ...flow, triggers: null }] },
   { flows: [{ ...flow, conditions: {} }] },
   { flows: [{ ...flow, actions: [null] }] },

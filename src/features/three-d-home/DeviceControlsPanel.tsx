@@ -3,6 +3,8 @@ import { energyAdvancedDisplayState } from '../../../packages/home-scene/src/ene
 import { canManageEnergyFlow, canViewEnergyFlow } from '../../../packages/home-scene/src/energyAccess';
 import type { SimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
 import { getFireIncident } from '../../../packages/home-scene/src/fireSafetySimulation';
+import { Ionicons } from '@expo/vector-icons';
+import { theme } from '../../theme/theme';
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -99,6 +101,8 @@ export interface DeviceControlsProps {
 }
 
 interface PanelProps extends DeviceControlsProps {
+  routinePanel?: React.ReactNode;
+  onRoutineBack?: () => void;
   openDeviceRoutines?: (deviceId: string) => void;
   onEdit?: () => void;
   editor?: React.ReactNode;
@@ -108,7 +112,7 @@ interface PanelProps extends DeviceControlsProps {
 /** Present the same inspector in both apps. Only the household host supplies editing and routine actions. */
 export function DeviceControlsPanel({
   deviceId, client, snapshot, motionAllowed, onClose, onSelect, allowedDeviceIds, onRetry,
-  onWatchCamera, openDeviceRoutines, onEdit, editor, removal,
+  onWatchCamera, openDeviceRoutines, routinePanel, onRoutineBack, onEdit, editor, removal,
 }: PanelProps) {
   const { width, height, fontScale } = useWindowDimensions();
   const landscape = width >= 760 && width > height;
@@ -133,8 +137,8 @@ export function DeviceControlsPanel({
   const supplyPaused = Boolean(device && snapshot.state.powerPausedDeviceIds?.includes(device.id));
   if (emergencyVisible) return null;
   if (editor) return editor;
-  return <Modal transparent visible animationType={motionAllowed ? 'fade' : 'none'} onRequestClose={onClose}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.overlay, landscape && styles.overlayLandscape]}>
+  return <Modal transparent visible animationType={motionAllowed ? 'fade' : 'none'} onRequestClose={routinePanel ? onRoutineBack : onClose}>
+    {routinePanel ?? <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.overlay, landscape && styles.overlayLandscape]}>
       <SafeAreaView style={[styles.safeArea, device?.id === 'utility-energy' && styles.powerFlowSafeArea, landscape && styles.safeAreaLandscape]}>
         <CinematicSurface style={[styles.card, compact && styles.compact]}>
           <View accessibilityViewIsModal style={[styles.cardContent, compact && styles.compactContent]}>
@@ -142,6 +146,10 @@ export function DeviceControlsPanel({
             {!showingBrowser && device && width >= 390 && fontScale <= 1.15 && <CinematicCardArtwork artwork={deviceArtwork(device)} variant="thumbnail" />}
             <View style={styles.grow}><Text numberOfLines={1} style={styles.eyebrow}>{showingBrowser ? 'YOUR HOME' : getRoom(device.roomId).name.toUpperCase()}</Text>
               <Text accessibilityRole="header" accessibilityLabel={showingBrowser ? 'Device library' : device.name} numberOfLines={compact ? 1 : 2} style={[styles.title, compact && styles.compactTitle]}>{showingBrowser ? 'Device library' : device.name}</Text></View>
+            {!showingBrowser && device && openDeviceRoutines && <Pressable accessibilityRole="button"
+              accessibilityLabel="Open device routines" onPress={() => openDeviceRoutines(device.id)} style={styles.routineShortcut}>
+              <Ionicons name="time-outline" color={theme.colors.accentText} size={22} />
+            </Pressable>}
             <Pressable accessibilityRole="button" accessibilityLabel="Close device controls" onPress={onClose} style={styles.button}><Text style={styles.label}>Done</Text></Pressable>
           </View>
           {(!snapshot.ready || sharedPaused) ? <View style={styles.content}><Text style={styles.detail}>{loadFailure ? 'Controls will stay paused until your saved settings can be restored.'
@@ -161,7 +169,7 @@ export function DeviceControlsPanel({
           </View>
         </CinematicSurface>
       </SafeAreaView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingView>}
   </Modal>;
 }
 
@@ -170,7 +178,7 @@ function DeviceInspector({ device, state, simulation, canManageEnergy, canViewEn
   device: DeviceDefinition; state: DeviceState; simulation: SimulationSnapshot; canManageEnergy: boolean; canViewEnergy: boolean; client: SimulationDeviceControls; disabled: boolean; smokeScenariosAllowed: boolean; compact: boolean; fontScale: number; motionAllowed: boolean; onBrowse: () => void; onRoutines?: () => void; onWatchCamera?: (modelDeviceId: string) => void;
 }) {
   const [advancedControls, setAdvancedControls] = useState(false);
-  const [group, setGroup] = useState<Group>('controls');
+  const [requestedGroup, setGroup] = useState<Group>('controls');
   const [pageAnchor, setPageAnchor] = useState<string | null>(null);
   const [option, setOption] = useState<EnumCapability | null>(null);
   const [optionAnchor, setOptionAnchor] = useState(0);
@@ -180,6 +188,7 @@ function DeviceInspector({ device, state, simulation, canManageEnergy, canViewEn
   const optionSize = getNativeControlCapacity(optionSpace, fontScale, compact).options;
   const inspectorPages = getInspectorPages(device, capacity.fields, capacity.actions);
   const allPages = onRoutines ? inspectorPages : inspectorPages.filter((item) => item.id !== 'shared-routines');
+  const group = allPages.some((page) => page.group === requestedGroup) ? requestedGroup : 'controls';
   const pages = allPages.filter((item) => item.group === group);
   const selectedPage = resolveControlPage(pages, pageAnchor);
   const current = pages[selectedPage];
@@ -283,15 +292,15 @@ function DeviceInspector({ device, state, simulation, canManageEnergy, canViewEn
           <Text style={[styles.tabText, group === item && styles.selectedTabText]}>{GROUP_LABELS[item]}</Text>
         </Pressable>;
       })}</View>
-      <Text accessibilityLiveRegion="polite" style={[styles.detail, tone === 'alarm' && styles.alarm, (tone === 'warning' || tone === 'closed') && styles.warning]}>{current?.note ?? (group === 'schedule' ? current?.id === 'shared-routines' ? 'Preview routines require a linked device.' : 'Device timer preferences · Simulation only'
+      <Text accessibilityLiveRegion="polite" style={[styles.detail, tone === 'alarm' && styles.alarm, (tone === 'warning' || tone === 'closed') && styles.warning]}>{current?.note ?? (group === 'schedule' ? current?.id === 'shared-routines' ? 'Routines for this device' : 'Device timer preferences · Simulation only'
         : group === 'status' ? (isEnergyDeviceKind(device.kind) && simulation.energy?.enabled
           ? 'Linked instantaneous readings · Daily totals remain sample data' : `${deviceStatus(device, state)} · Simulated readings`)
           : deviceActionFeedback(device, state) ?? deviceStatus(device, state))}</Text>
       <View testID="device-control-page" style={[styles.content, current?.compact && !capacity.singleColumn && styles.grid]} onLayout={measureSpace}>
         {current?.id === 'shared-routines' && <>
-          {space.height >= 220 * Math.max(1, fontScale) && <><Text style={styles.label}>One place for every routine</Text>
-            <Text style={styles.detail}>Open schedules and automatic actions for this device in your home catalog.</Text></>}
-          <Pressable accessibilityRole="button" accessibilityLabel="View device routines" disabled={disabled} onPress={onRoutines} style={[styles.button, styles.primary, disabled && styles.disabled]}><Text style={[styles.label, styles.primaryText]}>View device routines</Text></Pressable>
+          {space.height >= 220 * Math.max(1, fontScale) && <><Text style={styles.label}>Your device routines</Text>
+            <Text style={styles.detail}>Create a routine or change an existing one without leaving these controls.</Text></>}
+          <Pressable accessibilityRole="button" accessibilityLabel="View device routines" onPress={onRoutines} style={[styles.button, styles.primary]}><Text style={[styles.label, styles.primaryText]}>View device routines</Text></Pressable>
           <Text style={styles.detail}>Runs with app open · Hub not connected.</Text>
         </>}
         {current?.capabilities.map((capability) => <NativeCapabilityControl key={capability.id} capability={capability} device={device}

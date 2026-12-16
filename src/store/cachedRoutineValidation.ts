@@ -48,6 +48,7 @@ function validRule(value: unknown): boolean {
 /** Flows may be empty drafts, but every collection and nested discriminated union must be intact. */
 function validFlow(value: unknown): boolean {
   return cacheRecord(value) && cacheReference(value.id) && typeof value.name === 'string' && typeof value.enabled === 'boolean'
+    && (value.simulationOnly === undefined || value.simulationOnly === true)
     && (value.legacyRuleId === undefined || cacheReference(value.legacyRuleId))
     && cacheArray(value.triggers, validTrigger) && cacheArray(value.conditions, validCondition) && cacheArray(value.actions, validAction);
 }

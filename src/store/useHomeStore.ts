@@ -8,7 +8,10 @@ import { hasCurrentMembershipAccess } from "../security/guestAccess";
 import { runtimePolicy } from "../config/runtimeMode";
 import { addMissingGasDemoDevices, createGasDemoDevices } from "../features/gas/gasDemoDevices";
 import { assertCanManageRoutines, assertRoutineReferences } from "./routineAccess";
-import { nextRoutineRecordId, removeRoutineCollections, routineDraft, routineId, selectRoutines, updateRoutineCollections, type RoutineDraft } from "./routineModel";
+import {
+  nextRoutineRecordId, removeRoutineCollections, routineDraft, routineId, selectRoutines, updateRoutineCollections,
+  type RoutineChange, type RoutineCollections, type RoutineDraft,
+} from "./routineModel";
 import type { GAS_EVENTS } from "../../packages/home-scene/src/gasSimulation";
 import { projectModelSnapshot, upgradeModelHomeCatalog, type ModelCatalogArchive } from '../features/three-d-home/modelHomeCatalog';
 import { canShareModelScenes, modelPresetForScene, upgradeModelSceneCatalog } from '../features/three-d-home/modelSceneCatalog';
@@ -429,6 +432,8 @@ export type FlowAction =
 
 export type AutomationFlow = {
   id: string;
+  /** A routine saved for simulated devices must never switch to hardware. */
+  simulationOnly?: true;
   /** Preserves a schedule identity when upgraded to multiple steps/conditions. */
   legacyRuleId?: string;
   name: string;
@@ -653,19 +658,53 @@ export const selectVisibleDevices = (state: HomeState) => {
   );
 };
 
-// Demo data to keep the UI populated before a real backend is wired up.
-/** Share the same visibility rules as the routine editor at the instant of a write. */
-function assertRoutineWriteAccess(state: HomeState, draft: RoutineDraft): void {
-  assertCanManageRoutines(state);
+/** Validate the same shape that can be restored after a cold start, then check live access. */
+export function assertRoutineWriteAccess(state: HomeState, draft: RoutineDraft & { simulationOnly?: true }): boolean {
+  if (!validCachedRoutineCollections({ flows: [{ ...draft, id: "draft" }] }) || !draft.name.trim()) {
+    throw new Error("Check the routine name, time and steps before saving.");
+  }
   assertRoutineReferences(draft, {
     devices: selectVisibleDevices(state),
     rooms: selectVisibleRooms(state),
     scenes: state.scenes,
     household: state.household,
   });
-  if (getRoutineDependencyHealth(draft, state).needsReview) throw new Error('This routine needs review. Repair its devices and scenes before saving or enabling it.');
+  if (getRoutineDependencyHealth(draft, state).needsReview) {
+    throw new Error("This routine needs review. Repair its devices and scenes before saving or enabling it.");
+  }
+  // The binding and capability resolvers read this store. Load them only at submission,
+  // after selectors and device limits have initialized, just like the scene command client.
+  const { routineSimulationScope } = require("./routineSimulationScope") as typeof import("./routineSimulationScope");
+  const scope = routineSimulationScope(state, draft);
+  if (scope === "blocked") throw new Error("Use only linked simulation devices and actions you can control.");
+  return scope === "simulation";
 }
 
+/** Plan one validated mutation for both synchronous shortcuts and receipt-aware editors. */
+export function prepareRoutineChange(state: HomeState, change: RoutineChange): {
+  id: string;
+  patch: Partial<RoutineCollections>;
+} | null {
+  assertCanManageRoutines(state);
+  if (change.type === "create") {
+    const simulated = assertRoutineWriteAccess(state, change.draft);
+    const id = nextRoutineRecordId(state.flows, "f");
+    const record = { ...routineDraft(change.draft), id, ...(simulated ? { simulationOnly: true as const } : {}) };
+    return { id: routineId("flow", id), patch: { flows: [...state.flows, record] } };
+  }
+  const { id } = change;
+  const existing = selectRoutines(state).find((candidate) => candidate.id === id);
+  if (!existing) return null;
+  if (!canReviewRoutineDefinition(state, existing)) assertRoutineWriteAccess(state, existing);
+  if (change.type === "remove") return { id, patch: removeRoutineCollections(state, id) };
+  const repair = getRoutineDependencyHealth(existing, state).needsReview;
+  const patch = change.type === "toggle" ? { enabled: !existing.enabled }
+    : repair ? { ...change.draft, enabled: false } : change.draft;
+  const simulated = assertRoutineWriteAccess(state, { ...existing, ...patch, simulationOnly: existing.simulationOnly });
+  return { id, patch: updateRoutineCollections(state, id, patch, simulated) };
+}
+
+// Demo data to keep the UI populated before a real backend is wired up.
 const profileSeed: Profile = {
   name: "Nick",
   email: "nick@example.com",
@@ -1758,6 +1797,12 @@ const flowsSeed: AutomationFlow[] = [
 ];
 
 let storageWritesEnabled = true;
+
+/** The persistence middleware suppresses writes during hydration and account changes. */
+export function canWriteHomeCache(): boolean {
+  return storageWritesEnabled;
+}
+
 let accountGeneration = 0;
 const hydrationErrors = new Map<number, HomeCacheLoadError>();
 
@@ -2154,36 +2199,17 @@ export const useHomeStore = create<HomeState>()(
 
       // Every new routine uses the shared model; legacy records stay readable.
       addRoutine: (draft) => {
-        const current = get();
-        assertRoutineWriteAccess(current, draft);
-        const id = nextRoutineRecordId(current.flows, "f");
-        set((state) => ({ flows: [...state.flows, { ...routineDraft(draft), id }] }));
-        return routineId("flow", id);
+        const result = prepareRoutineChange(get(), { type: "create", draft });
+        if (!result) throw new Error("Unable to create the routine.");
+        set(result.patch);
+        return result.id;
       },
-      updateRoutine: (id, patch) => set((state) => {
-        assertCanManageRoutines(state);
-        const existing = selectRoutines(state).find((candidate) => candidate.id === id);
-        if (!existing) return {};
-        if (!canReviewRoutineDefinition(state, existing)) assertRoutineWriteAccess(state, existing);
-        const repair = getRoutineDependencyHealth(existing, state).needsReview;
-        const reviewedPatch = repair ? { ...patch, enabled: false } : patch;
-        assertRoutineWriteAccess(state, { ...existing, ...reviewedPatch });
-        return updateRoutineCollections(state, id, reviewedPatch);
-      }),
-      toggleRoutine: (id) => set((state) => {
-        assertCanManageRoutines(state);
-        const routine = selectRoutines(state).find((candidate) => candidate.id === id);
-        if (!routine) return {};
-        assertRoutineWriteAccess(state, routine);
-        return updateRoutineCollections(state, id, { enabled: !routine.enabled });
-      }),
-      removeRoutine: (id) => set((state) => {
-        assertCanManageRoutines(state);
-        const routine = selectRoutines(state).find((candidate) => candidate.id === id);
-        if (!routine) return {};
-        if (!canReviewRoutineDefinition(state, routine)) assertRoutineWriteAccess(state, routine);
-        return removeRoutineCollections(state, id);
-      }),
+      updateRoutine: (id, draft) =>
+        set((state) => prepareRoutineChange(state, { type: "update", id, draft })?.patch ?? {}),
+      toggleRoutine: (id) =>
+        set((state) => prepareRoutineChange(state, { type: "toggle", id })?.patch ?? {}),
+      removeRoutine: (id) =>
+        set((state) => prepareRoutineChange(state, { type: "remove", id })?.patch ?? {}),
 
       addRule: (rule) =>
         set((state) => ({

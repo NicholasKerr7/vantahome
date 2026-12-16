@@ -14,6 +14,12 @@ import Pressable from "../components/Pressable";
 import ThemedSwitch from '../components/ThemedSwitch';
 import { DeepAction, DeepPager, DeepScreen, DeepTabs } from '../components/deep/DeepScreen';
 import { theme } from "../theme/theme";
+import { deviceRoutinePreset, routineIncludesDevice, type DeviceRoutinePreset } from '../features/routines/deviceRoutinePresets';
+import { useRoutineMutation } from '../features/routines/useRoutineMutation';
+import { selectRoutineDeviceBindings } from '../features/three-d-home/deviceRoutineBinding';
+import type { RoutineTarget } from '../features/three-d-home/useDeviceRoutines';
+import CinematicCardArtwork from '../features/cinematic-artwork/CinematicCardArtwork';
+import { deviceArtwork } from '../features/cinematic-artwork/artwork';
 import { useRoutineTimeZone } from '../features/routines/useRoutineTimeZone';
 import { ROUTINE_EXECUTION } from "../features/routines/executionAvailability";
 import {
@@ -30,6 +36,7 @@ import {
   describeAction,
   describeCondition,
   describeTrigger,
+  describeFlow,
 } from "./components/collectionDescriptions";
 import { RoutineSectionCard } from "./routines/RoutineSectionCard";
 import { RoutineStepEditor } from "./routines/RoutineStepEditor";
@@ -56,17 +63,44 @@ type EditorSection = typeof EDITOR_SECTIONS[number]['id'];
 
 /** One editor serves existing flows, legacy time rules and device schedule shortcuts. */
 export default function AutomationBuilderScreen({ navigation, route }: Props) {
+  return <RoutineEditor params={route.params ?? {}} onClose={() => navigation.goBack()} />;
+}
+
+type EditorProps = {
+  params: RootStackParamList["AutomationBuilder"];
+  target?: RoutineTarget;
+  starter?: DeviceRoutinePreset;
+  onClose: () => void;
+  onSaving?: (pending: boolean) => void;
+  onSaved?: (notice: string) => void;
+};
+
+/** A device editor can compose steps with other permitted simulated devices, never hardware. */
+function useRoutineDirectory(target?: RoutineTarget) {
+  const directory = useCollectionDirectory();
+  const bindings = useHomeStore(useShallow((state) =>
+    target && state.accountUserId ? Object.values(selectRoutineDeviceBindings(state)) : null));
+  if (!bindings) return directory;
+  const available = new Set(bindings);
+  return {
+    ...directory,
+    devices: directory.devices.filter((device) => available.has(device.id)),
+    scenes: directory.scenes.filter((scene) => scene.actions.every((step) => available.has(step.deviceId))),
+  };
+}
+
+/** Keep the same editing, review and confirmation rules when opened inside device controls. */
+export function RoutineEditor({ params, target, starter, onClose, onSaving, onSaved }: EditorProps) {
   const guard = useRoutineEditorGuard();
+  const { pending, error, setError, submit } = useRoutineMutation(target, onSaving);
   const timeZoneLabel = useRoutineTimeZone();
+  const notifications = useHomeStore((state) => state.preferences.notifications);
   const routines = useHomeStore(useShallow(selectReviewableRoutines));
   const dependencyDirectory = useHomeStore(useShallow((state) => ({
     devices: state.devices, rooms: state.rooms, scenes: state.scenes, household: state.household,
   })));
-  const addRoutine = useHomeStore((state) => state.addRoutine);
-  const updateRoutine = useHomeStore((state) => state.updateRoutine);
-  const removeRoutine = useHomeStore((state) => state.removeRoutine);
-  const directory = useCollectionDirectory();
-  const { routineId, flowId, deviceId, preset } = route.params ?? {};
+  const directory = useRoutineDirectory(target);
+  const { routineId, flowId, deviceId, preset } = params;
   const existing = routines.find((routine) =>
     routineId
       ? routine.id === routineId
@@ -77,26 +111,26 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
   const [openingRevision] = useState(() => existing ? JSON.stringify(existing) : null);
   const device = directory.devices.find((entry) => entry.id === deviceId);
   const missing = Boolean((routineId || flowId) && !existing);
+  const [initial] = useState(() => target && device && !existing ? deviceRoutinePreset(device, starter) : undefined);
   const [name, setName] = useState(
-    existing?.name ?? (device ? `${device.name} schedule` : ""),
+    existing?.name ?? initial?.name ?? (device ? `${device.name} schedule` : ""),
   );
   const [enabled, setEnabled] = useState(existing?.enabled ?? true);
   const [triggers, setTriggers] = useState<FlowTrigger[]>(
-    existing?.triggers ??
+    existing?.triggers ?? initial?.triggers ??
       (preset === "time" ? [{ type: "time", hour: 7, minute: 0 }] : []),
   );
   const [conditions, setConditions] = useState<FlowCondition[]>(
-    existing?.conditions ?? [],
+    existing?.conditions ?? initial?.conditions ?? [],
   );
   const [actions, setActions] = useState<FlowAction[]>(
-    existing?.actions ??
+    existing?.actions ?? initial?.actions ??
       (device && supportsRoutinePower(device)
         ? [{ type: "toggle", deviceId: device.id, on: true }]
         : []),
   );
   const [editor, setEditor] = useState<Editor | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [selectedSection, setSelectedSection] = useState<EditorSection>('overview');
   const existingNeedsReview = Boolean(existing && getRoutineDependencyHealth(existing, dependencyDirectory).needsReview);
   const [openedForRepair] = useState(existingNeedsReview);
@@ -110,13 +144,18 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
     !draftHealth.hasTriggers ? 'A When step is needed' : null,
     !draftHealth.hasActions ? 'A Do step is needed' : null,
   ].filter(Boolean).join(' · ');
+  const preview = describeFlow({ triggers, conditions, actions }, directory);
+  const detached = target && !routineIncludesDevice({ name, enabled, triggers, conditions, actions }, target.deviceId, directory.scenes);
   const canSave = Boolean(
+    !detached &&
     name.trim() &&
       !missing &&
       !draftHealth.needsReview &&
       !guard.unavailable,
   );
-  const saveHint = !name.trim() || !draftHealth.hasTriggers || !draftHealth.hasActions
+  const saveHint = detached
+    ? `Keep ${device?.name ?? 'this device'} in When, Only if or Do to save here.`
+    : !name.trim() || !draftHealth.hasTriggers || !draftHealth.hasActions
     ? "Add a name, at least one When step and one Do step."
     : "Review the unavailable targets in When, Only if and Do before saving.";
 
@@ -185,17 +224,8 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
       setError(validationError);
       return;
     }
-    try {
-      if (existing) updateRoutine(existing.id, draft);
-      else addRoutine(draft);
-      navigation.goBack();
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "The routine could not be saved.",
-      );
-    }
+    void submit(existing ? { type: 'update', id: existing.id, draft } : { type: 'create', draft },
+      () => onSaved ? onSaved(draft.enabled ? 'Saved on this device · Enabled' : 'Saved on this device · Paused') : onClose());
   }
 
   /** Require an explicit second action before deleting the complete saved routine. */
@@ -210,16 +240,8 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
       setConfirmDelete(true);
       return;
     }
-    try {
-      removeRoutine(existing.id);
-      navigation.goBack();
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "The routine could not be removed.",
-      );
-    }
+    void submit({ type: 'remove', id: existing.id },
+      () => onSaved ? onSaved('Routine deleted from this device') : onClose());
   }
 
   /** Move an action earlier without changing the order of any other execution steps. */
@@ -240,9 +262,10 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
             ? conditions
             : actions)[editor.index];
   return (
-    <DeepScreen title={existing ? 'Edit routine' : 'New routine'} eyebrow="YOUR HOME / ROUTINES"
-      onBack={() => navigation.goBack()} actions={<DeepAction label={repairing ? "Save paused" : "Save"} accessibilityLabel="Save routine" primary disabled={!canSave} onPress={saveRoutine} />}>
-      <Text style={styles.timeZone}>{timeZoneLabel}</Text>
+    <DeepScreen title={existing || routineId || flowId ? 'Edit routine' : 'New routine'} eyebrow={target ? 'SIMULATION / ROUTINES' : 'YOUR HOME / ROUTINES'}
+      onBack={() => { if (!pending) onClose(); }} actions={<DeepAction label={pending ? 'Saving…' : repairing ? "Save paused" : "Save"} accessibilityLabel="Save routine" primary disabled={pending || !canSave} onPress={saveRoutine} />}>
+      <Text style={styles.timeZone} accessibilityLiveRegion="polite">{pending ? 'Saving on this device…' : timeZoneLabel}</Text>
+      {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       <DeepTabs items={EDITOR_SECTIONS} selectedId={selectedSection} onSelect={selectSection} />
       <ScrollView
         key={selectedSection}
@@ -252,7 +275,7 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
         bounces={false}
         overScrollMode="never"
       >
-        {missing || guard.unavailable ? (
+        {(missing && !pending) || guard.unavailable ? (
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Routine unavailable</Text>
             <Text style={styles.helper}>
@@ -268,8 +291,20 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
               <Text style={styles.helper}>All saved steps are preserved. Replace or remove unavailable targets in When, Only if and Do. Repair referenced scenes first, or choose a different scene.</Text>
               <Text style={styles.helper}>After repair, this routine saves paused. Enable it from Routines when you are ready.</Text>
             </View>}
+            {selectedSection === 'overview' && target && device && <View style={styles.preview}>
+                <CinematicCardArtwork artwork={deviceArtwork(device)} />
+                <View style={styles.previewHeader}>
+                  <Ionicons name="time-outline" color={theme.colors.accentText} size={20} />
+                  <Text style={styles.previewName}>{device.name}</Text>
+                </View>
+                <Text style={styles.sectionTitle}>{preview.when}</Text>
+                {preview.condition && <Text style={styles.helper}>Only if {preview.condition}</Text>}
+                <Text style={styles.helper}>{preview.then}</Text>
+                {!notifications && actions.some((action) => action.type === 'notify') &&
+                  <Text style={styles.helper}>Notifications are off in your preferences.</Text>}
+            </View>}
             {selectedSection === 'overview' && <View style={styles.card}>
-              <Text style={styles.eyebrow}>BUILT AROUND YOUR DAY</Text>
+              {!target && <Text style={styles.eyebrow}>BUILT AROUND YOUR DAY</Text>}
               <Text style={styles.label}>Routine name</Text>
               <TextInput
                 accessibilityLabel="Routine name"
@@ -351,14 +386,9 @@ export default function AutomationBuilderScreen({ navigation, route }: Props) {
               }
               onMoveUp={moveActionUp}
             />}
-            {!canSave && selectedSection === 'overview' && (
+            {!pending && !canSave && selectedSection === 'overview' && (
               <Text style={styles.helper}>
                 {saveHint}
-              </Text>
-            )}
-            {error && (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {error}
               </Text>
             )}
             {existing && selectedSection === 'overview' && (
@@ -429,6 +459,10 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
+  preview: { gap: 6, minHeight: 122, padding: 18, borderRadius: 22, borderWidth: 1, borderColor: theme.colors.stroke,
+    overflow: 'hidden', justifyContent: 'center', backgroundColor: theme.colors.bg0 },
+  previewHeader: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingBottom: 6 },
+  previewName: { flex: 1, color: theme.colors.text, fontSize: 13, fontWeight: '600' },
   summary: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   eyebrow: {
     color: theme.colors.muted,

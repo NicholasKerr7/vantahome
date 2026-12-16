@@ -4,7 +4,7 @@ import { CapabilityControls } from './CapabilityControls';
 import { getInspectorPages } from './deviceRoutinePages';
 import { isEmbeddedScene, requestDeviceRoutines } from './embeddedHost';
 import type { DeviceDefinition } from './data';
-import type { DeviceState } from './state';
+import { useHomeStore, type DeviceState } from './state';
 import { useControlPageCapacity } from './useControlPageCapacity';
 import './paged-device-controls.css';
 
@@ -32,9 +32,13 @@ export function PagedDeviceControls({ device, current, statState }: { device: De
   const short = useShortControlPages();
   const panel = useRef<HTMLDivElement>(null);
   const capacity = useControlPageCapacity(panel, short);
-  const pages = getInspectorPages(device, capacity.fields, capacity.actions);
+  const permitted = useHomeStore((state) => state.access.routineDeviceIds?.includes(device.id) === true);
+  // Device-specific timers remain available when shared routines are outside this role.
+  const pages = getInspectorPages(device, capacity.fields, capacity.actions)
+    .filter((page) => page.id !== 'shared-routines' || !isEmbeddedScene() || permitted);
   const availableGroups = GROUPS.filter(({ id }) => pages.some((page) => page.group === id));
-  const [selectedGroup, setSelectedGroup] = useState<GroupId>(pages[0]?.group ?? 'controls');
+  const [requestedGroup, setSelectedGroup] = useState<GroupId>(pages[0]?.group ?? 'controls');
+  const selectedGroup = availableGroups.some(({ id }) => id === requestedGroup) ? requestedGroup : pages[0]?.group ?? 'controls';
   const [pageAnchor, setPageAnchor] = useState<string | null>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const groupPages = pages.filter((page) => page.group === selectedGroup);
@@ -90,8 +94,8 @@ export function PagedDeviceControls({ device, current, statState }: { device: De
         : selectedGroup === 'schedule' && page?.id !== 'shared-routines' ? <p className="device-control-context">Device timer preferences · Simulation only</p> : null}
       {selectedGroup === 'status' ? <p className="device-control-context">{statState && statState !== current ? 'Linked instantaneous readings · daily totals remain samples' : 'Simulation readings'}</p> : null}
       {page?.id === 'shared-routines' ? <div className="device-routine-entry">
-        <h3>One place for every routine</h3>
-        <p>Manage schedules and automatic actions together. Device linking is required.</p>
+        <h3>Routines for {device.name}</h3>
+        <p>Create a routine or adjust when this device is used.</p>
         <button type="button" className="device-routine-open" disabled={!isEmbeddedScene()} onClick={() => requestDeviceRoutines(device.id)}>View device routines</button>
         <small>{isEmbeddedScene() ? 'Preview runs while the app is open. No hub connected.' : 'Open the VantaHome app to manage routines.'}</small>
       </div> : page ? <CapabilityControls device={device} current={current} statState={statState} capabilities={page.capabilities} prefix="sheet-" configurationExplained={Boolean(page.note)} /> : <p className="device-control-empty">No additional settings for this device.</p>}

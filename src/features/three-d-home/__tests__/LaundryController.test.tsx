@@ -7,6 +7,7 @@ import {
 } from '../../../../packages/home-scene/src/laundryController';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { FULL_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
+import { FULL_ROUTINE_ACCESS } from './routineAccessFixture';
 import type { DeviceState } from '../../../../packages/home-scene/src/simulationTypes';
 import { AppFeedback } from '../../../services/appFeedback';
 import { useHomeStore } from '../../../store/useHomeStore';
@@ -36,7 +37,7 @@ function setup(kind: 'washer' | 'dryer' = 'washer') {
 /** Exercise real inspector hydration, current grants and keyed selection boundaries. */
 function renderInspector() {
   const client = { toggle: jest.fn(), setSetting: jest.fn(), runAction: jest.fn(), setLevel: jest.fn(), setPower: jest.fn() };
-  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_SCENE_ACCESS };
+  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_ROUTINE_ACCESS };
   const props = { deviceId: 'laundry-washer', client, snapshot, motionAllowed: false, onClose: jest.fn(), onSelect: jest.fn() };
   return { screen: render(<DeviceControlsSheet {...props} />), props, client };
 }

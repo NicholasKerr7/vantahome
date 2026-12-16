@@ -28,6 +28,8 @@ export const controlStyles = StyleSheet.create({
   cardContent: { flex: 1, minHeight: 0, gap: 12 },
   compactContent: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  routineShortcut: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: colors.stroke, backgroundColor: colors.raised },
   grow: { flex: 1, minWidth: 0 },
   eyebrow: { color: colors.accentText, fontSize: 9, letterSpacing: 2, fontWeight: '600' },
   title: { color: colors.text, fontSize: 24, fontWeight: '500', letterSpacing: -0.6, marginTop: 6 },

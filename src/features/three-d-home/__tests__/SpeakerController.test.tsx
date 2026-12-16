@@ -5,6 +5,7 @@ import { getDevice } from '../../../../packages/home-scene/src/data';
 import { SPEAKER_PRESET_OPTIONS, SPEAKER_SOURCE_OPTIONS } from '../../../../packages/home-scene/src/speakerController';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { FULL_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
+import { FULL_ROUTINE_ACCESS } from './routineAccessFixture';
 import type { DeviceState } from '../../../../packages/home-scene/src/simulationTypes';
 import { AppFeedback } from '../../../services/appFeedback';
 import { useHomeStore } from '../../../store/useHomeStore';
@@ -35,7 +36,7 @@ function setup() {
 /** Exercise native inspector hydration, current-access and per-device navigation boundaries. */
 function renderInspector() {
   const client = { toggle: jest.fn(), setSetting: jest.fn(), runAction: jest.fn(), setLevel: jest.fn(), setPower: jest.fn() };
-  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_SCENE_ACCESS };
+  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_ROUTINE_ACCESS };
   const props = { deviceId: 'living-speaker', client, snapshot, motionAllowed: false, onClose: jest.fn(), onSelect: jest.fn() };
   return { screen: render(<DeviceControlsSheet {...props} />), props, client };
 }

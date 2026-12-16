@@ -6,6 +6,7 @@ import { BATTERY_RESERVE_PRESETS, BATTERY_STORAGE_OPTIONS, GENERATOR_MODE_OPTION
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { createEnergyRuntime, readEnergyFlow } from '../../../../packages/home-scene/src/energySimulation';
 import { FULL_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
+import { FULL_ROUTINE_ACCESS } from './routineAccessFixture';
 import { AppFeedback } from '../../../services/appFeedback';
 import * as simulationDeviceEditing from '../../../services/simulationDeviceEditing';
 import { useHomeStore } from '../../../store/useHomeStore';
@@ -46,7 +47,7 @@ function forwardedProp(screen: ReturnType<typeof render>, selector: string, prop
 /** Exercise the real hydrated inspector and its existing access and keyed-navigation boundary. */
 function renderInspector(kind: EnergyDeviceKind = 'energy') {
   const client = { toggle: jest.fn(), setSetting: jest.fn(), runAction: jest.fn(), setLevel: jest.fn(), setPower: jest.fn() };
-  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_SCENE_ACCESS };
+  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_ROUTINE_ACCESS };
   const props = { deviceId: `utility-${kind}`, client, snapshot, motionAllowed: false, onClose: jest.fn(), onSelect: jest.fn() };
   return { screen: render(<DeviceControlsSheet {...props} />), props, client };
 }

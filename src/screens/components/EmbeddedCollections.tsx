@@ -71,18 +71,21 @@ export function EmbeddedScenes({ scenes, rooms, activeSceneId, onCreate, onEnd, 
 }
 
 type AutomationCollectionProps = {
+  renderSuggestions?: (compact: boolean) => React.ReactNode; status?: string;
   reviewRoutineIds?: readonly string[];
   routines: readonly Routine[]; deviceName?: string; onClearFilter?: () => void; canManage?: boolean; error?: string | null;
   onCreate: () => void; onOpen: (routineId: string) => void; onToggle: (routineId: string) => void;
 };
 
 /** Keep daily schedules and advanced routines together, using their shared normalized identity. */
-export function EmbeddedAutomations({ routines, deviceName, onClearFilter, canManage = true, error, onCreate, onOpen, onToggle, reviewRoutineIds = [] }: AutomationCollectionProps) {
+export function EmbeddedAutomations({ renderSuggestions, status, routines, deviceName, onClearFilter, canManage = true, error, onCreate, onOpen, onToggle, reviewRoutineIds = [] }: AutomationCollectionProps) {
   const { height, fontScale } = useWindowDimensions();
   const compact = height < 740 || fontScale > 1.15;
   const timeZoneLabel = useRoutineTimeZone();
   const enabled = routines.filter((routine) => routine.enabled && !reviewRoutineIds.includes(routine.id)).length;
-  const pagination = useCollectionPagination(routines.length, compact ? 174 : 208, true);
+  const singleDeviceCard = Boolean(renderSuggestions && routines.length === 1);
+  const showSuggestions = singleDeviceCard && height >= 760 && fontScale <= 1.1;
+  const pagination = useCollectionPagination(routines.length, compact ? 174 : 208, !singleDeviceCard);
   const directory = useCollectionDirectory();
   return <View style={[styles.collection, compact && styles.collectionCompact]} testID="embedded-automations-collection">
     <View style={styles.collectionHeader}>
@@ -92,8 +95,8 @@ export function EmbeddedAutomations({ routines, deviceName, onClearFilter, canMa
       </View>
       <Pressable accessibilityLabel="New routine" accessibilityState={{ disabled: !canManage }} disabled={!canManage} style={[styles.createButton, !canManage && styles.disabled]} onPress={onCreate}><Ionicons name="add" size={20} color={theme.colors.accent} />{!compact && <Text style={styles.createText}>New</Text>}</Pressable>
     </View>
-    <View style={styles.runtimeStatus}><View style={styles.runtimeDot} /><View style={styles.runtimeCopy}><Text style={styles.runtimeText}>{ROUTINE_EXECUTION.summary}</Text><Text style={styles.runtimeText}>{timeZoneLabel}</Text><Text style={styles.runtimeText} accessibilityRole={error ? "alert" : undefined}>{error ?? (canManage ? ROUTINE_EXECUTION.storage : "View only · Ask your household owner to make changes")}</Text></View>{onClearFilter && <Pressable accessibilityLabel="All routines" onPress={onClearFilter} style={styles.allRoutinesButton}><Text style={styles.linkText}>All routines</Text></Pressable>}</View>
-    <View style={styles.collectionBody} onLayout={pagination.measure} testID="routine-page-area">
+    <View style={styles.runtimeStatus}><View style={styles.runtimeDot} /><View style={styles.runtimeCopy}><Text style={styles.runtimeText}>{ROUTINE_EXECUTION.summary}</Text><Text style={styles.runtimeText}>{timeZoneLabel}</Text><Text style={styles.runtimeText} accessibilityLiveRegion="polite" accessibilityRole={error ? "alert" : undefined}>{error ?? status ?? (canManage ? ROUTINE_EXECUTION.storage : "View only · Ask your household owner to make changes")}</Text></View>{onClearFilter && <Pressable accessibilityLabel="All routines" onPress={onClearFilter} style={styles.allRoutinesButton}><Text style={styles.linkText}>All routines</Text></Pressable>}</View>
+    <View style={[styles.collectionBody, showSuggestions && styles.singleRoutine]} onLayout={pagination.measure} testID="routine-page-area">
       {routines.length > 0 && <ScrollableCardPages page={pagination.page} count={pagination.pageCount} onChange={pagination.changePage}
         resetKey={`${pagination.capacity}:${routines.map((routine) => routine.id).join('|')}`} testID="routine-card-pages"
         renderPage={(page) => <View style={styles.collectionBody}>{collectionRows(routines.slice(page * pagination.capacity, (page + 1) * pagination.capacity), pagination.columns).map((row, rowIndex) => <View key={row[0].id} testID={`routine-card-row-${rowIndex}`} style={[styles.cardRow, !pagination.largeText && styles.routineRowStandard]}>
@@ -104,9 +107,10 @@ export function EmbeddedAutomations({ routines, deviceName, onClearFilter, canMa
         })}
         {row.length < pagination.columns && <View style={styles.emptyTileSpace} />}
       </View>)}</View>} />}
-      {!routines.length && <View style={styles.emptyState}><Ionicons name="git-network-outline" size={36} color={theme.colors.accent} /><Text style={styles.emptyTitle}>A little less to think about.</Text><Text style={styles.emptyCopy}>Choose when your home should act, any conditions, and what it should do.</Text></View>}
+      {!routines.length && (renderSuggestions?.(false) ?? <View style={styles.emptyState}><Ionicons name="git-network-outline" size={36} color={theme.colors.accent} /><Text style={styles.emptyTitle}>A little less to think about.</Text><Text style={styles.emptyCopy}>Choose when your home should act, any conditions, and what it should do.</Text></View>)}
     </View>
-    <CollectionPager pagination={pagination} total={routines.length} noun="routines" />
+    {showSuggestions && renderSuggestions?.(true)}
+    {(!renderSuggestions || pagination.pageCount > 1) && <CollectionPager pagination={pagination} total={routines.length} noun="routines" />}
   </View>;
 }
 
@@ -129,6 +133,7 @@ const styles = StyleSheet.create({
   cardRow: { flex: 1, minHeight: 0, flexDirection: 'row', gap: 10 },
   sceneRowStandard: { maxHeight: 280 },
   routineRowStandard: { maxHeight: 250 },
+  singleRoutine: { flexGrow: 0, flexShrink: 0, flexBasis: 236 },
   emptyTileSpace: { flex: 1 },
   pager: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   pageCount: { color: theme.colors.muted, fontSize: 11 },

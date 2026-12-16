@@ -1,3 +1,4 @@
+import { isRoutineOpening } from "../../features/routines/deviceRoutinePresets";
 import React, { useMemo, useState } from "react";
 import {
   Modal,
@@ -159,6 +160,13 @@ export function RoutineStepEditor({
   const usesDevice = ["device", "toggle", "set-ac", "set-brightness"].includes(
     draft.type,
   );
+  const opening = isRoutineOpening(deviceOptions.find((device) => device.id === draft.deviceId));
+  // A scene can be watched without granting permission to dispatch its sensitive actions.
+  const sceneOptions = draft.type === 'run-scene' ? directory.scenes.filter((scene) =>
+    scene.actions.every((step) => {
+      const device = directory.devices.find((candidate) => candidate.id === step.deviceId);
+      return device && (!device.simulationOnly || supportsRoutinePower(device));
+    })) : directory.scenes;
   const usesScene = draft.type === "scene" || draft.type === "run-scene";
   const shownDevices = deviceOptions.filter((device) =>
     device.name.toLowerCase().includes(search.trim().toLowerCase()),
@@ -191,7 +199,7 @@ export function RoutineStepEditor({
     }
     if (
       usesScene &&
-      !directory.scenes.some((scene) => scene.id === draft.sceneId)
+      !sceneOptions.some((scene) => scene.id === draft.sceneId)
     ) {
       setError("Choose an available scene.");
       return;
@@ -324,8 +332,8 @@ export function RoutineStepEditor({
               <Choices
                 label="State"
                 options={[
-                  { id: "on", label: "On" },
-                  { id: "off", label: "Off" },
+                  { id: "on", label: opening ? "Open" : "On" },
+                  { id: "off", label: opening ? "Closed" : "Off" },
                 ]}
                 selected={draft.on ? "on" : "off"}
                 onSelect={(value) => change("on", value === "on")}
@@ -334,7 +342,7 @@ export function RoutineStepEditor({
             {usesScene && (
               <Choices
                 label="Scene"
-                options={directory.scenes.map((scene) => ({
+                options={sceneOptions.map((scene) => ({
                   id: scene.id,
                   label: scene.name,
                 }))}

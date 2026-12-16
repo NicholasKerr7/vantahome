@@ -5,6 +5,7 @@ import { DEVICES, getDevice } from '../../../../packages/home-scene/src/data';
 import { LIGHT_COLOR_PRESETS, LIGHT_WHITE_PRESETS } from '../../../../packages/home-scene/src/lightingController';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { FULL_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
+import { FULL_ROUTINE_ACCESS } from './routineAccessFixture';
 import { AppFeedback } from '../../../services/appFeedback';
 import { useHomeStore } from '../../../store/useHomeStore';
 import { LightingController } from '../LightingController';
@@ -42,7 +43,7 @@ function forwardedProp(screen: ReturnType<typeof render>, selector: string, prop
 /** Exercise hydration, keyed navigation, and the existing shared inspector rather than a stub integration. */
 function renderInspector() {
   const client = { toggle: jest.fn(), setSetting: jest.fn(), runAction: jest.fn(), setLevel: jest.fn(), setPower: jest.fn() };
-  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_SCENE_ACCESS };
+  const snapshot: ControlSnapshot = { state: createDefaultSimulationSnapshot(), status: 'saved', ready: true, access: FULL_ROUTINE_ACCESS };
   const props = { deviceId: 'living-light', client, snapshot, motionAllowed: false, onClose: jest.fn(), onSelect: jest.fn() };
   return { screen: render(<DeviceControlsSheet {...props} />), props, client };
 }
