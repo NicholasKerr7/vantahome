@@ -1,3 +1,5 @@
+import { loggiaShadows } from './gardenLoggia';
+import { terraceShadows } from './terraceLiving';
 import { familyShadows } from './familyLounge';
 import { fitnessShadows } from './fitnessStudio';
 import { laundryShadows } from './laundryAtelier';
@@ -63,6 +65,7 @@ const guestShadows = Object.fromEntries([
 ]) as Record<GuestRoomId, Footprint[]>;
 const footprints = {
   ...guestShadows, living, dining: diningShadows(), kitchen, master, dressing, spa,
+  loggia: loggiaShadows, terrace: terraceShadows,
   family: familyShadows, gym: fitnessShadows, laundry: laundryShadows,
 };
 type Bounds = readonly [number, number, number, number];

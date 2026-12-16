@@ -25,6 +25,7 @@ import { addLivingRoom } from './interiorLiving';
 import { addPrimarySuite, finishSuiteCeiling } from './primarySuite';
 import { addPrimaryDressing } from './primaryDressing';
 import { addPrimarySpa } from './primarySpa';
+import { SHARED_SPACES } from './sharedSpaces';
 import { finishSuiteMirrors } from './suiteReflections';
 import { readDevice, UPPER_ELEVATION } from './types';
 
@@ -141,7 +142,7 @@ function finishFloor(b: InteriorBuilder, zone: Zone, isolated: boolean) {
 }
 
 /** Furnish only the authorized rooms of a clone, after any room isolation and before material preparation. */
-export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '', floor: FloorId = 'ground', immersiveRoom = '') {
+export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '', floor: FloorId = 'ground', immersiveRoom = '', stairOpen = false) {
   const group = interiorGroup(immersiveRoom);
   // A floor plan needs all low furniture. A close-up only needs its own connected suite.
   const active = zones.filter((zone) => {
@@ -152,6 +153,12 @@ export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '
   });
   if (!active.length || !model.getObjectByName(floor + '--furniture-linen')) return;
   cutOriginalBatches(model, active, floor, cutaway);
+  // The return flight looks directly into the exercise room above the dining area.
+  if (stairOpen && !cutaway && !isolatedRoom && floor === 'ground') {
+    const outlook = zones.filter((zone) => zone.id === 'gym');
+    cutOriginalBatches(model, outlook, 'upper', false);
+    active.push(...outlook);
+  }
   const detail = new Group();
   detail.name = INTERIOR;
   // The complete house uses world elevation. The two plan exports use floor-local coordinates.
@@ -166,6 +173,7 @@ export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '
     else if (id === 'master' || id === 'spa' || id === 'dressing') finishSuiteCeiling(builder, id);
     else finishCeiling(builder, id);
     const room = builder.build(zone.id);
+    if (zone.floor !== floor) room.position.y = UPPER_ELEVATION;
     if (id === 'laundry') addLaundryLoads(room);
     groundFurniture(room, zone.id, interiorBounds[zone.id]);
     detail.add(room);
@@ -174,12 +182,23 @@ export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '
   model.add(detail);
 }
 
+// Each luminous insert follows one existing circuit, including its permission and off state.
+const circuits = [
+  ...zones,
+  { id: 'grand-stair', light: 'living-light' },
+  { id: 'ground-hall', light: 'living-light' },
+  { id: 'upper-hall', light: 'family-light' },
+  { id: 'loggia', light: 'grounds-light' },
+  { id: 'arrival', light: 'grounds-light' },
+  { id: 'terrace', light: 'grounds-light' },
+];
+
 /** Match existing power, dimmer and colour, including a neutral unlit layout when permission is absent. */
 export function lightInteriors(model: Object3D, access: SceneAccess, states: DeviceStates) {
-  const detail = model.getObjectByName(INTERIOR);
-  if (!detail) return;
-  for (const { id, light: lightId } of zones) {
-    const lamp = detail.getObjectByName(id + '-lamp');
+  const rooms = model.getObjectByName(INTERIOR);
+  const shared = model.getObjectByName(SHARED_SPACES);
+  for (const { id, light: lightId } of circuits) {
+    const lamp = rooms?.getObjectByName(id + '-lamp') ?? shared?.getObjectByName(id + '-lamp');
     if (!(lamp instanceof Mesh && lamp.material instanceof MeshStandardMaterial)) continue;
     const device = getDevice(lightId);
     const light = device && canViewSceneDevice(access, device.id)
@@ -192,8 +211,10 @@ export function lightInteriors(model: Object3D, access: SceneAccess, states: Dev
 /** Release just the generated room surfaces and the cut indices owned by this presentation. */
 export function disposeInteriors(model: Object3D) {
   const detail = model.getObjectByName(INTERIOR);
-  if (!detail) return;
+  const shared = model.getObjectByName(SHARED_SPACES);
+  if (!detail && !shared) return;
   disposeHouseDetail(detail);
+  disposeHouseDetail(shared);
   model.traverse((node) => {
     if (node instanceof Mesh && node.userData.interiorCut) node.geometry.dispose();
   });

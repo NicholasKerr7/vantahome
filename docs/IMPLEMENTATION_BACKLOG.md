@@ -5,6 +5,18 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Seaview stair, galleries and terraces — next signed iPhone acceptance
+
+- In Living room, try Arrival with the entry controls, Stairs → Turn, then
+  Family room → Landing. Check the glass edge, pendant lights and both plans.
+  Confirm revoking layout access in the Loggia returns the resident to the
+  assigned plan or permitted exterior overview.
+- Try Balcony and Terrace from Family room, Breakfast from Primary suite
+  and Deck from Exercise room. Check door swing and touch reach, the evening
+  horizon and a grounds-light toggle. Recheck warm navigation and sustained
+  rendering on the phone. The model and browser checks do not certify device
+  thermals, construction clearances or real wiring.
+
 ## Seaview family room, exercise room and laundry — next signed iPhone acceptance
 
 - Check Cinema → Lounge → Library and Studio → Strength → Cardio on the

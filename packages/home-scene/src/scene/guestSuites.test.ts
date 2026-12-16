@@ -48,7 +48,7 @@ describe('Seaview guest rooms', () => {
         }
       }
     }
-    expect(viewsForRoom('living')).toEqual([]);
+    expect(viewsForRoom('living').every((lens) => lens.room === 'living')).toBe(true);
   });
 
   it.each(['ground', 'upper'] as const)('fits the %s cutaway and isolates every placement preview', async (floor) => {

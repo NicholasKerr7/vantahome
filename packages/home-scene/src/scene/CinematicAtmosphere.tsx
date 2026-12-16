@@ -1,3 +1,4 @@
+import { terraceSky } from './terraceSky';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, FogExp2, MathUtils, Mesh, MeshStandardMaterial, ShaderMaterial, Vector3 } from 'three';
@@ -17,6 +18,9 @@ const skyFragment = `
   uniform vec3 zenith; uniform vec3 horizon; uniform vec3 sunColor;
   uniform vec3 celestialDirection; uniform float sunVisibility; uniform float moonVisibility;
   varying vec3 skyDirection;
+  #ifdef TERRACE_SKY
+    ${terraceSky}
+  #endif
   void main() {
     vec3 direction = normalize(skyDirection);
     float elevation = max(direction.y, 0.0);
@@ -26,16 +30,20 @@ const skyFragment = `
     float disc = smoothstep(0.99991, 0.99997, alignment);
     sky += sunColor * (aureole + disc * 1.6) * sunVisibility;
     sky += vec3(0.49, 0.66, 0.89) * (pow(alignment, 120.0) * 0.026 + disc * 0.72) * moonVisibility;
+    #ifdef TERRACE_SKY
+      sky = terraceHorizon(sky, direction);
+    #endif
     gl_FragColor = vec4(sky, 1.0);
     #include <colorspace_fragment>
   }
 `;
 
-/** Replace the studio only for the tour: a quiet horizon, atmospheric depth, and grounded site. */
-export function CinematicAtmosphere({ daylight, weather, reducedMotion }: {
+/** Use the weather-aware tour sky for open balconies and terraces as well. */
+export function CinematicAtmosphere({ daylight, weather, reducedMotion, terrace = false }: {
   daylight: number;
   weather: CinematicWeather;
   reducedMotion: boolean;
+  terrace?: boolean;
 }) {
   const scene = useThree((state) => state.scene);
   const sky = useRef<Mesh>(null);
@@ -44,16 +52,20 @@ export function CinematicAtmosphere({ daylight, weather, reducedMotion }: {
   const atmosphere = useMemo(createCinematicAtmosphereState, []);
   const fog = useMemo(() => new FogExp2('#e6dfc9', 0.0028), []);
   const material = useMemo(() => new ShaderMaterial({
+    defines: terrace ? { TERRACE_SKY: 1 } : {},
     side: BackSide, depthWrite: false, toneMapped: false,
     uniforms: {
       zenith: { value: atmosphere.zenith }, horizon: { value: atmosphere.horizon },
       sunColor: { value: atmosphere.sun }, celestialDirection: { value: new Vector3(-12, 18, 16).normalize() },
+      dayAmount: { value: 1 }, overcast: { value: 0 },
       sunVisibility: { value: 1 }, moonVisibility: { value: 0 },
     },
     vertexShader: skyVertex, fragmentShader: skyFragment,
-  }), [atmosphere]);
+  }), [atmosphere, terrace]);
 
   useEffect(() => {
+    // The terrace has depth in the sky itself. Keep the indoor shader variants warm across lens changes.
+    if (terrace) return;
     const previousBackground = scene.background;
     const previousFog = scene.fog;
     scene.background = null;
@@ -62,7 +74,7 @@ export function CinematicAtmosphere({ daylight, weather, reducedMotion }: {
       if (scene.background === null) scene.background = previousBackground;
       if (scene.fog === fog) scene.fog = previousFog;
     };
-  }, [scene, fog]);
+  }, [scene, fog, terrace]);
   useEffect(() => () => { material.dispose(); }, [material]);
 
   useFrame(({ camera }, delta) => {
@@ -71,6 +83,8 @@ export function CinematicAtmosphere({ daylight, weather, reducedMotion }: {
     updateCinematicAtmosphereState(atmosphere, visibleDaylight.current, weather);
     material.uniforms.sunVisibility!.value = atmosphere.sunVisibility;
     material.uniforms.moonVisibility!.value = atmosphere.moonVisibility;
+    material.uniforms.dayAmount.value = MathUtils.clamp(visibleDaylight.current, 0, 1);
+    material.uniforms.overcast.value = MathUtils.clamp((weather?.cloudCover ?? 0) / 100, 0, 1);
     fog.color.copy(atmosphere.horizon);
     fog.density = atmosphere.fogDensity;
     terrain.current?.color.copy(atmosphere.terrain);
@@ -79,12 +93,12 @@ export function CinematicAtmosphere({ daylight, weather, reducedMotion }: {
   });
 
   return <group name="cinematic-property-atmosphere">
-    <mesh ref={sky} material={material} frustumCulled={false} renderOrder={-100}>
+    <mesh ref={sky} material={material} frustumCulled={false} renderOrder={terrace ? 100 : -100}>
       <sphereGeometry args={[400, 32, 16]} />
     </mesh>
-    <mesh name="cinematic-surrounding-terrain" position={[10, -0.495, -6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+    {!terrace && <mesh name="cinematic-surrounding-terrain" position={[10, -0.495, -6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
       <planeGeometry args={[1200, 1200]} />
       <meshStandardMaterial ref={terrain} color="#879180" roughness={1} metalness={0} />
-    </mesh>
+    </mesh>}
   </group>;
 }

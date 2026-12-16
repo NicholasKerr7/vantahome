@@ -63,7 +63,6 @@
 @container interior-tools (max-width: 409px) {
   .interior-lenses { inset: 9px 9px auto auto; }
   .interior-picker { min-width: 82px; padding: 0 5px; font-size: 11px; gap: 3px; }
-  .interior-lenses button:first-child:not(:only-child) { flex-direction: column; gap: 2px; font-size: 10px; padding: 0 5px; }
 }
 @container interior-tools (max-width: 335px) {
   .interior-lenses:not(:has(.interior-picker)) { top: 66px; }

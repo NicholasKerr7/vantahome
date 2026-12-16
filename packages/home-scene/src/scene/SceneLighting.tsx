@@ -79,7 +79,7 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     scene.environmentIntensity = MathUtils.lerp(cinematic ? 0.62 : 0.5, cinematic ? 0.12 : 0.13, amount.current);
     // A deep backdrop separates pale architecture from the atmosphere at every real-world hour.
     // The tour owns its sky mesh and haze; it must not be covered by this studio color.
-    if (!cinematic) scene.background = colors.mixed.copy(colors.day).lerp(colors.overcast, cloudAmount.current * 0.65).lerp(colors.twilight, Math.sin(amount.current * Math.PI) * 0.5).lerp(colors.night, amount.current);
+    if (!cinematic && suite?.setting !== 'outdoor') scene.background = colors.mixed.copy(colors.day).lerp(colors.overcast, cloudAmount.current * 0.65).lerp(colors.twilight, Math.sin(amount.current * Math.PI) * 0.5).lerp(colors.night, amount.current);
   });
   return <>
     <ambientLight ref={ambient} intensity={0.56} />
@@ -87,6 +87,6 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     <directionalLight ref={key} position={[focus[0] - 12, focus[1] + (cinematic ? 18 : 26), focus[2] + 16]} target={shadowTarget} color="#fff0d4" intensity={3.8} castShadow shadow-camera-left={-shadowRadius} shadow-camera-right={shadowRadius} shadow-camera-top={shadowRadius} shadow-camera-bottom={-shadowRadius} shadow-camera-near={0.1} shadow-camera-far={110} shadow-bias={-0.0006} shadow-normalBias={0.04} />
     <directionalLight ref={fill} position={[20, 10, -18]} intensity={0.85} color="#bdccdf" />
     <directionalLight ref={rim} position={[-18, 15, -24]} intensity={1.15} color={cinematic ? '#dae5ed' : '#e4d5c4'} />
-    {!detail && roomFillLights({ deviceStates, view, floor, night }, inDressingRoom(suite)).map(({ id, ...light }) => <pointLight key={id} {...light} />)}
+    {!detail && roomFillLights({ deviceStates, view, floor, night }, inDressingRoom(suite), suite).map(({ id, ...light }) => <pointLight key={id} {...light} />)}
   </>;
 }

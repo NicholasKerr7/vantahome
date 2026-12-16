@@ -1,4 +1,5 @@
 import { isFittedRoom, roomViews } from './roomViews';
+import { breakfastView, deckView, familyPassages, kitchenViews, livingViews } from './passageViews';
 import { getDevice } from '../data';
 import { bathViews } from './guestBath';
 import { guestBaths, isGuestRoom, suiteForBath, suiteKey, type GuestBedroomId } from './guestFinishes';
@@ -15,6 +16,8 @@ export interface SuiteView extends Lens {
   id: string;
   label: string;
   room: string;
+  setting?: 'passage' | 'outdoor';
+  markerId?: string;
 }
 
 // All viewpoints use floor-local coordinates. The camera adds elevation only for upper rooms.
@@ -31,6 +34,7 @@ export const suiteViews: readonly SuiteView[] = [
   },
   { id: 'vanity', label: 'Vanity', room: 'master', eye: [6.215, 1.375, -14.79], aim: [6.215, 1.24, -11.99] },
   { id: 'wardrobe', label: 'Wardrobe', room: 'master', eye: [6.015, 1.42, -12.6], aim: [6.24, 1.28, -15.56] },
+  breakfastView,
   { id: 'bath', label: 'Bath', room: 'bath-5', eye: [6.23, 1.38, -13.87], aim: [3.39, 1.23, -13.87] },
   { id: 'shower', label: 'Shower', room: 'bath-5', eye: [4.45, 1.5, -15.67], aim: [3.72, 1.1, -13.13] },
 ];
@@ -77,9 +81,18 @@ for (const bath of guestBaths) {
   guestViews.set(key, options);
 }
 
+// Cache the combined lists so changing a camera never rebuilds the available options.
+const sharedViews = {
+  family: [...roomViews.family, ...familyPassages],
+  gym: [...roomViews.gym, deckView],
+  laundry: roomViews.laundry,
+};
+
 /** Limit the picker to viewpoints within the current room or its connected suite. */
 export function viewsForRoom(room: string | null): readonly SuiteView[] {
-  if (room && isFittedRoom(room)) return roomViews[room];
+  if (room === 'living') return livingViews;
+  if (room === 'kitchen') return kitchenViews;
+  if (room && isFittedRoom(room)) return sharedViews[room];
   if (room === 'master' || room === 'bath-5') return suiteViews;
   const key = room && suiteKey(room);
   return key ? guestViews.get(key) ?? [] : [];
@@ -99,5 +112,6 @@ export function onSuiteCeiling(id: string) {
 
 /** Match projected marker positions to the devices on the visible side of the dressing wall. */
 export function showsSuiteMarker(view: SuiteView | undefined, id: string) {
+  if (view?.setting) return view.markerId === id;
   return !inDressingRoom(view) || id === 'master-dressing-door';
 }

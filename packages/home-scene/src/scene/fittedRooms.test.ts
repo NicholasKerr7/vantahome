@@ -74,7 +74,11 @@ describe('Seaview fitted rooms', () => {
     expect(interiorGroup('gym')).toBe('family');
     expect(interiorGroup('family')).toBe('family');
     expect(interiorGroup('laundry')).not.toBe(interiorGroup('kitchen'));
-    const lenses = { family: ['cinema', 'lounge', 'library'], gym: ['studio', 'strength', 'cardio'], laundry: ['stack', 'linen'] };
+    const lenses = {
+      family: ['cinema', 'lounge', 'library', 'landing', 'hall', 'balcony', 'terrace'],
+      gym: ['studio', 'strength', 'cardio', 'sundeck'],
+      laundry: ['stack', 'linen'],
+    };
     for (const id of fittedRooms) {
       const views = viewsForRoom(id);
       expect(views.map((view) => view.id)).toEqual(lenses[id]);

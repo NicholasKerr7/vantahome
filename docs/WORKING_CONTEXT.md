@@ -51,6 +51,29 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## Seaview stair, galleries and terraces — December 15 / browser built, phone pending
+
+- In Immersive, Living room adds Arrival, Stairs, Turn, Hall and Gallery.
+  Kitchen & dining has a Kitchen / Dining / Loggia menu. Family room adds
+  Landing, Hall, Balcony and Terrace. Primary suite adds Breakfast and the
+  exercise room adds Deck. The 12 new angles require interior layout access.
+  Revoking layout access restores the assigned plan or permitted overview.
+  Door markers still require their own device grants.
+- The two flights share a 16-riser stair and a half landing. The gallery
+  lights use the living and family circuits. Outdoor fittings use the grounds
+  circuit. One existing fill moves for close-ups, keeping the six-light budget.
+  The outdoor horizon is an artistic interpretation driven by light and
+  weather. No surveyed terrain, device definitions or permissions changed.
+- Browser preview `http://127.0.0.1:5188/` serves the 32,759,281-byte offline
+  scene, SHA-256 `c4c81579a587ae17dbe37c5a0d20581467d7e4f633d26b59df9881fd2d190ae1`.
+  The web and offline builds, both type checks, 2,218 scene tests and eight
+  packaging checks passed. Coverage includes stair and door clearance, cache
+  reuse, fixture states and scope. See `work/passage-quality-final.log`,
+  `work/passage-verified.log`, `work/passage-scope.log` and `work/passage-layout.log`.
+  All 12 lenses fit five phone and tablet sizes. Seaview-Galleries includes
+  a 20-second walkthrough and before, daylight and evening comparisons.
+  No iOS install.
+
 ## Seaview family room, exercise room and laundry — December 15 / browser built, phone pending
 
 - The family room has Cinema, Lounge and Library views. The exercise room has

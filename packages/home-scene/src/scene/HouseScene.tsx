@@ -1,3 +1,5 @@
+import { useInteriorView } from '../InteriorInspection';
+import { fitSharedSpaces, sharedPresentation } from './sharedSpaces';
 import { interiorGroup } from './roomViews';
 import { laundryLoads, turnLaundryLoads } from './laundryDrums';
 import { usePavilionInspection } from '../PavilionInspection';
@@ -57,6 +59,7 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
     : view === 'immersive' && !room.outdoor ? room.floor : null;
   // Connected rooms reuse their geometry while lenses and device scopes change.
   const furnishedGroup = view === 'immersive' ? interiorGroup(room.id) : undefined;
+  const shared = sharedPresentation(view, room.id, access);
   const preparedScene = useMemo(() => {
     const copy = privateRoomId ? isolateRoomGeometry(scene, getRoom(privateRoomId), model === 'exterior')
       : exteriorOnly ? prepareExteriorOverview(scene) : scene.clone(true);
@@ -71,9 +74,10 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
       }
     });
     if (model === 'exterior' && !privateRoomId) copy.add(createHouseExterior(copy));
-    if (furnishedFloor) fitInteriors(copy, model !== 'exterior', privateRoomId, furnishedFloor, furnishedGroup);
+    if (furnishedFloor) fitInteriors(copy, model !== 'exterior', privateRoomId, furnishedFloor, furnishedGroup, shared === 'downstairs');
+    fitSharedSpaces(copy, shared);
     return copy;
-  }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor, furnishedGroup]);
+  }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor, furnishedGroup, shared]);
   useSceneFrameReady(preparedScene, onReady);
 
   useLayoutEffect(() => {
@@ -131,6 +135,8 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
   const tourFrame = useMemo(createCinematicTourFrame, []);
   const roomOnly = requiresRoomIsolation(access, view);
   const inspection = usePavilionInspection();
+  const { suite } = useInteriorView();
+  const terrace = !roomOnly && view === 'immersive' && suite?.setting === 'outdoor';
   const pavilionRoom = view === 'immersive' && props.roomId === 'utility';
   const studio = pavilionRoom && Boolean(inspection);
   const showSite = !roomOnly && !studio && (view === 'exterior' || view === 'immersive');
@@ -155,7 +161,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
       <MaterialEnvironment />
       <SceneLighting key={`lighting:${presentationScope}`} cinematic={cinematic} daylight={props.daylight} environment={props.environment} night={props.night} view={view} floor={props.floor} roomId={props.roomId} deviceStates={visibleStates} reducedMotion={props.reducedMotion} shadowMapSize={quality.shadowMapSize} />
       <CameraRig roomOnly={requiresRoomIsolation(access, props.view)} exteriorOnly={exteriorOnly} view={props.view} floor={props.floor} roomId={props.roomId} reducedMotion={props.reducedMotion} suspended={suspended} tourFrame={tourFrame} tourAllowed={cinematic} />
-      {cinematic && <CinematicAtmosphere daylight={props.daylight} weather={weather} reducedMotion={props.reducedMotion} />}
+      {(cinematic || terrace) && <CinematicAtmosphere terrace={terrace} daylight={props.daylight} weather={weather} reducedMotion={props.reducedMotion} />}
       {!cinematic && !roomOnly && props.view !== 'immersive' && <CinematicStage exterior={props.view === 'exterior'} />}
       <PropertyCompassProjection markers={compassMarkers} enabled={showCompass} />
       <Suspense key={`model:${presentationScope}`} fallback={null}>

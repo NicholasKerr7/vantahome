@@ -1,4 +1,5 @@
 import { isFittedRoom } from './roomViews';
+import { kitchenViews, livingViews } from './passageViews';
 import { isGuestRoom } from './guestFinishes';
 import { useInteriorView } from '../InteriorInspection';
 import { usePavilionPresentation } from '../PavilionInspection';
@@ -42,13 +43,13 @@ interface TourReturnPose extends TourReturnLayout {
 /** Animate camera presets, then hand complete control back to the visitor. */
 export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomOnly = false, exteriorOnly = false, tourAllowed = true, tourFrame }: CameraProps) {
   const { inspection, pose: pavilionPose } = usePavilionPresentation();
-  const { dining, suite } = useInteriorView();
+  const { suite } = useInteriorView();
   const pavilionView = inspection?.view;
   const previousPavilionView = useRef(pavilionView);
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, gl, size } = useThree();
   // Keep flanking lamps, equipment and cabinetry in frame on tall phones.
-  const wideLens = suite && !roomOnly && (isGuestRoom(suite.room) || isFittedRoom(suite.room));
+  const wideLens = suite && !roomOnly && (suite.setting || isGuestRoom(suite.room) || isFittedRoom(suite.room));
   const extraAngle = wideLens ? MathUtils.clamp((0.69 - size.width / Math.max(1, size.height)) * 72, 0, 15) : 0;
   const defaultFov = view === 'immersive' ? 72 + extraAngle : 42;
   const destination = useRef(new Vector3(27, 23, 14));
@@ -173,7 +174,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   // Device inspection must not reset an orbit; only immersive room navigation moves it.
   const cameraFloor = view === 'exterior' ? 'ground' : floor;
   const cameraRoomId = view === 'exterior' ? 'grounds' : roomId;
-  const presetNavigation = `${view}:${cameraFloor}:${cameraRoomId}:${dining}:${suite?.id ?? ''}:${resetViewVersion}`;
+  const presetNavigation = `${view}:${cameraFloor}:${cameraRoomId}:${suite?.id ?? ''}:${resetViewVersion}`;
   const previousPresetNavigation = useRef(presetNavigation);
   const previousPrivacy = useRef({ roomOnly, exteriorOnly });
 
@@ -209,22 +210,12 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       target.current.set(...room.look);
       // In a tall viewport, look down the length of the seating or worktop instead of cropping both ends.
       const portrait = size.width < size.height * 0.88;
-      if (cameraRoomId === 'living' && portrait) {
-        destination.current.set(5.85, 1.41, -7.67);
-        target.current.set(8.08, 1.05, -10.18);
-      }
-      if (cameraRoomId === 'kitchen') {
-        if (dining) {
-          destination.current.set(10.56, 1.57, -10.26);
-          target.current.set(12.48, 1.11, -8.65);
-        } else if (portrait) {
-          destination.current.set(13.81, 1.55, -10.14);
-          target.current.set(15.46, 1.14, -13.27);
-        }
-      }
-      if (suite && suite.room === cameraRoomId && !roomOnly) {
-        const eye = portrait && suite.portraitEye ? suite.portraitEye : suite.eye;
-        const aim = portrait && suite.portraitAim ? suite.portraitAim : suite.aim;
+      // Keep original close-ups when a scene preview hides the viewpoint picker.
+      const original = cameraRoomId === 'living' ? livingViews[0] : cameraRoomId === 'kitchen' ? kitchenViews[0] : undefined;
+      const lens = suite && suite.room === cameraRoomId && !roomOnly ? suite : original;
+      if (lens) {
+        const eye = portrait && lens.portraitEye ? lens.portraitEye : lens.eye;
+        const aim = portrait && lens.portraitAim ? lens.portraitAim : lens.aim;
         const elevation = cameraFloor === 'upper' ? UPPER_ELEVATION : 0;
         destination.current.set(eye[0], eye[1] + elevation, eye[2]);
         target.current.set(aim[0], aim[1] + elevation, aim[2]);
@@ -296,7 +287,6 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   }, [
     finishCameraMove,
     defaultFov,
-    dining,
     suite,
     pavilionView,
     pavilionPose,
