@@ -97,8 +97,6 @@ export function addDriveLights(trim: HouseTrim) {
     const run = course(contour[edge], contour[(edge + 1) % contour.length]);
     for (let i = 0; i < count; i++) {
       const station = run.length * (i + 0.5) / count;
-      // The pedestrian walk carries its own flush guide lights along this part of the court.
-      if (edge === 9 && run.point(station, 0)[2] < -9.8) continue;
       const y = site.driveway.elevation;
       trim.block('metal', GRAPHITE, run.point(station, y + 0.007, 0.164), [0.46, 0.014, 0.077], run.yaw);
       trim.block('lamp', '#dfbf8d', run.point(station, y + 0.016, 0.164), [0.382, 0.006, 0.034], run.yaw);

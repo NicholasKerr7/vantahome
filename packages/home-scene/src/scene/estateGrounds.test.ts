@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { Box3, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Texture, Vector3, type Object3D } from 'three';
+import { Box3, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Raycaster, Texture, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBB } from 'three/addons/math/OBB.js';
 import { describe, expect, it } from 'vitest';
@@ -54,6 +54,30 @@ describe('Seaview entrance', () => {
     expect(detail.getObjectByName(GATE_DETAIL)).toBeUndefined();
     expect(detail.getObjectByName('estate-inlaid-paving')).toBeInstanceOf(Mesh);
     disposeHouseDetail(gate);
+    disposeHouseDetail(detail);
+    disposePavilionReplacement(landscape);
+  });
+
+  it('leaves the driveway paving exposed across the side gate while retaining the vehicle rail', async () => {
+    const original = await source('landscape');
+    const landscape = original.clone(true);
+    replaceBakedPavilion(landscape);
+    const detail = fitEstateGrounds(landscape);
+    const track = detail.getObjectByName('landscape-Site_Gate_metal');
+    const paving = detail.getObjectByName('estate-inlaid-paving');
+    if (!track || !paving) throw new Error('Missing entrance hardware or paving');
+    const { gate, pedestrianGate } = site.runtime;
+    const ray = new Raycaster(new Vector3(...gate.position), new Vector3(0, -1, 0));
+    expect(ray.intersectObject(track)[0].point.y).toBeGreaterThan(site.driveway.elevation);
+    for (const offset of [-0.5, 0, 0.5]) {
+      ray.ray.origin.x = pedestrianGate.centerX + offset;
+      expect(ray.intersectObject(track)).toHaveLength(0);
+      expect(ray.intersectObject(paving)[0].point.y).toBeCloseTo(site.driveway.elevation, 5);
+    }
+    // The cached GLB still contains the original full-width rail.
+    const originalRail = original.getObjectByName(track.name)!;
+    expect(ray.intersectObject(originalRail)[0].point.y).toBeGreaterThan(site.driveway.elevation);
+    expect(detail.getObjectByName('estate-pedestrian-walk')).toBeUndefined();
     disposeHouseDetail(detail);
     disposePavilionReplacement(landscape);
   });

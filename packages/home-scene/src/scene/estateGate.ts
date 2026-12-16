@@ -72,12 +72,32 @@ export function createEstateGate(): Group {
   return detail;
 }
 
+/** End the old full-width rail at the centre pier so the side gate opens onto bare pavers. */
+export function fitGateTrack(landscape: Object3D, detail: Group) {
+  const hardware = landscape.getObjectByName('landscape-Site_Gate_metal');
+  if (!(hardware instanceof Mesh)) return;
+  // The GLB batches the straight rail with the motor and reader. Only its outer end moves.
+  const geometry = hardware.geometry.clone();
+  const vertices = geometry.getAttribute('position');
+  const stop = gate.openingStart[0] - 0.02;
+  for (let i = 0; i < vertices.count; i++) {
+    if (vertices.getX(i) < stop && Math.abs(vertices.getZ(i) - gate.position[2]) < 0.025) {
+      vertices.setX(i, stop);
+    }
+  }
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  hardware.geometry = geometry;
+  hardware.material = hardware.material.clone();
+  detail.add(hardware);
+}
+
 /** Move the exported wheels inwards without squeezing the tyres or modifying the shared GLB. */
 export function fitMovingGate(leaf: Object3D) {
   const authored = leaf.getObjectByName('gate-Site_Gate_metal');
   if (authored) {
     authored.visible = false;
-    // Invisible meshes still participate in raycasting, including the old span over the footpath.
+    // Invisible meshes still participate in raycasting, including the old span across the pedestrian entrance.
     authored.layers.disableAll();
   }
   const finish = createEstateGate();

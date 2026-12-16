@@ -42,7 +42,7 @@ describe('Pedestrian entrance', () => {
     expect(getDevice('entry-gate')!.dimensions[0]).toBe(gate.width);
   });
 
-  it('clears both jambs, the entire slider travel, path and canopy for the whole swing', () => {
+  it('clears both jambs, the entire slider travel, driveway and canopy for the whole swing', () => {
     const leaf = createPedestrianLeaf();
     const vehicleLimit = Math.min(getGatePosition(0)[0], getGatePosition(100)[0]) - gate.width / 2;
     const limits = new Box3();
@@ -51,7 +51,7 @@ describe('Pedestrian entrance', () => {
     expect(limits.min.x).toBeGreaterThan(side.centerX - side.openingWidth / 2 + 0.016);
     expect(withinPortal.max.x).toBeLessThan(side.centerX + side.openingWidth / 2 - 0.016);
     expect(limits.max.x).toBeLessThan(vehicleLimit);
-    expect(limits.min.y).toBeGreaterThan(side.thresholdY + 0.02);
+    expect(limits.min.y).toBeGreaterThan(site.driveway.elevation + 0.02);
     expect(limits.max.y).toBeLessThan(1.77);
     const open = leafBounds(100, leaf);
     expect(open.max.z).toBeGreaterThan(side.pivot[2] + 1.1);

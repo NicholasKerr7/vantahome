@@ -5163,7 +5163,7 @@
       "kind": "door",
       "name": "Pedestrian gate",
       "roomId": "grounds",
-      "description": "Separate entry from the street to the front walk. Simulated opening only.",
+      "description": "Separate entry from the street onto the driveway. Simulated opening only.",
       "levelLabel": "Opening",
       "lowLabel": "Closed",
       "highLabel": "Open",

@@ -5,7 +5,7 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Preview 124 — pedestrian gate and front walk installed on December 16
+## Preview 125 — pedestrian gate with the original driveway installed on December 16
 
 - Check independent operation on the phone through the walking-person marker
   and Devices. After saving, reopen and confirm a partial position is retained

@@ -2,10 +2,9 @@ import { Group, type Object3D } from 'three';
 import site from '../site-layout.json';
 import { addEstateBorders } from './estateBorders';
 import { addDriveLights, addEstateBoundary } from './estateBoundary';
-import { addEntrySign, addGatePiers, createEstateGate } from './estateGate';
+import { addEntrySign, addGatePiers, createEstateGate, fitGateTrack } from './estateGate';
 import { addEstatePalms } from './estatePalms';
 import { addEstatePaving } from './estatePaving';
-import { addEstateWalk } from './estateWalk';
 import { addPedestrianPortal, createPedestrianLeaf } from './pedestrianEntrance';
 import { createHouseTrim } from './houseTrim';
 
@@ -24,7 +23,7 @@ export function fitEstateGrounds(landscape: Object3D, placement = false): Group 
   const trim = createHouseTrim();
   addGatePiers(trim);
   addPedestrianPortal(trim);
-  addEstateWalk(trim, detail);
+  fitGateTrack(landscape, detail);
   addEntrySign(trim);
   addEstateBoundary(trim);
   addDriveLights(trim);

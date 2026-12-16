@@ -51,12 +51,27 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Preview 125 restores the original driveway
+
+- The user chose to remove the new pedestrian pathway. The right-hand gate
+  opens directly onto the original inlaid driveway. Its perimeter lights
+  are restored and the sliding gate rail ends at the shared pier.
+- Both gates retain their separate permissions and positions. Staging remains
+  on migration 032. No data changes were required for this revision.
+- Verified 2,288 scene tests, 241 focused native tests, eight packaging tests,
+  TypeScript, secret scan, daylight and night renders and four browser sizes.
+  Browser reload preserved a 45% pedestrian opening with the vehicle gate closed.
+- Installed signed Preview 125 over Wi-Fi and verified the on-device version.
+  Launch succeeded after unlock. The same process was running at 4 and 20 seconds.
+  The phone cache matched the signed scene with the pedestrian leaf and no added
+  walkway. See preview125-installed-receipt.json in the work folder.
+
 ## December 16 — Preview 124 pedestrian entrance installed over Wi-Fi
 
 - Facing the house from the road, the new 1.24 m opening is on the right.
   The 4.50 m vehicle slider, dressed piers and swinging gate share the original
   6.62 m frontage. The property, solar pole and 780 mm plan cut stay in place.
-  The limestone walk meets the front steps and uses Arrival path lighting.
+  The original limestone walk was removed in Preview 125.
 - Grounds & entry → Gate view → walking-person marker. The cedar leaf has its
   own Open, Close and position controls. Only the vehicle slider participates
   in the cinematic arrival and gate timer. The pedestrian gate starts closed

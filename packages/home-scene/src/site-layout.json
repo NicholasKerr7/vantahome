@@ -388,7 +388,6 @@
       "id": "side-gate",
       "centerX": -12,
       "openingWidth": 1.24,
-      "thresholdY": -0.219,
       "pivot": [-11.441, -0.169, -22.626],
       "leafWidth": 1.155,
       "leafHeight": 1.79,

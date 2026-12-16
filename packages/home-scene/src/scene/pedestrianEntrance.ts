@@ -21,7 +21,7 @@ export function addPedestrianPortal(trim: HouseTrim) {
   }
   trim.block('lamp', '#f3ce98', [x, 1.788, z - 0.244], [span - 0.08, 0.021, 0.028]);
   trim.gradient('road', [x, 1.296, z - 0.001], span, 1.01, 'wash', 0.31);
-  trim.gradient('floor', [x, walk.thresholdY + 0.012, z + 0.32], span, 1.73, 'pool', 0.43);
+  trim.gradient('floor', [x, site.driveway.elevation + 0.012, z + 0.32], span, 1.73, 'pool', 0.43);
   for (const sign of [-1, 1]) {
     trim.block('metal', GRAPHITE, [x + sign * (span / 2 - 0.008), 0.79, z + 0.104],
       [0.016, 1.98, 0.139]);
