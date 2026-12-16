@@ -51,6 +51,20 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Preview 127 packaged for later installation
+
+- Signed the staging Release from `def6870` with the dependency updates and
+  cinematic entrance. The user deferred installation. Preview 125 remains
+  the last confirmed phone install. No phone or backend changes.
+- Saved a verified copy at `work/preview127/vantahome.app` in the sibling
+  work folder. Its profile covers the previous test phone and expires at
+  2026-12-23 05:58:52 UTC. Recheck signing and the target before installation.
+  Rebuild with fresh signing if needed. The local receipt is `verification.json`.
+- The online audit, release assets and 10 packaging tests passed. Verified
+  the saved signature, preview identity, staging settings, both media sets,
+  and the 32,771,065-byte property against its manifest. Production metadata
+  and both dependency lockfiles matched their pre-build hashes.
+
 ## December 16 — dependency security after Preview 126
 
 - On Node 22.22.3 and npm 10.9.8 the full registry audit went from 50

@@ -5,7 +5,12 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Preview 126 — VantaHome Arrival packaged, installation pending
+## Preview 127 — VantaHome Arrival and security updates, installation deferred
+
+- Use the verified staging build from `def6870` when the user is ready.
+  Its profile expires December 23 at 05:58 UTC. Recheck the signature
+  and rebuild if needed. After installation, verify the Home dashboard,
+  a room light and saved settings on the physical phone.
 
 - [Cinematic account access](CINEMATIC_ACCESS_EXPERIENCE.md) covers sign-in,
   verification, invitations, recovery, owner setup and ownership transfer.
