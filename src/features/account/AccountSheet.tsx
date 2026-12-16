@@ -12,6 +12,8 @@ import { theme } from '../../theme/theme';
 import { useAccountIdentity } from './useAccountIdentity';
 import { useAccountDetails } from './useAccountDetails';
 import AccountSignOut from './AccountSignOut';
+import HomePicker from './HomePicker';
+import { useHomeSwitch } from './useHomeSwitch';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -32,6 +34,13 @@ export default function AccountSheet({ onClose, onPreferences }: { onClose: () =
   const { identity, scope } = useAccountIdentity();
   const details = useAccountDetails(scope, identity.homeId);
   const demo = identity.mode === 'demo';
+  const picker = useHomeSwitch(scope, details.homes, onClose);
+
+  /** Closing the sheet also cancels a pending switch before any late verification can act. */
+  function closeAccount() {
+    picker.dismiss();
+    onClose();
+  }
 
   /** Close the sheet before routing to an existing focused profile section. */
   function openProfile(section: 'identity' | 'household' | 'preferences' | 'security') {
@@ -51,15 +60,18 @@ export default function AccountSheet({ onClose, onPreferences }: { onClose: () =
     navigation.navigate('AccountEntry');
   }
 
-  return <Modal transparent visible animationType="none" onRequestClose={onClose}>
+  return <Modal transparent visible animationType="none" onRequestClose={closeAccount}>
     <SafeAreaView style={[styles.overlay, tablet ? styles.tabletOverlay : styles.phoneOverlay]}>
       <CinematicSurface style={styles.panel}>
-        <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={styles.content}>
+        <View accessibilityViewIsModal onAccessibilityEscape={closeAccount} style={styles.content}>
           <View style={styles.heading}>
-            <View style={styles.flexCopy}><Text style={styles.eyebrow}>VANTAHOME / PERSONAL SPACE</Text><Text accessibilityRole="header" style={styles.title}>Your account</Text></View>
-            <Pressable style={styles.close} onPress={onClose} accessibilityLabel="Close account"><Ionicons name="close" size={23} color={theme.colors.text} /></Pressable>
+            <View style={styles.flexCopy}><Text style={styles.eyebrow}>VANTAHOME / PERSONAL SPACE</Text><Text accessibilityRole="header" style={styles.title}>{picker.open ? 'Switch home' : 'Your account'}</Text></View>
+            <Pressable style={styles.close} onPress={closeAccount} accessibilityLabel="Close account"><Ionicons name="close" size={23} color={theme.colors.text} /></Pressable>
           </View>
-          <ScrollView bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
+          {picker.open && identity.homeId ? <HomePicker homes={details.homes} currentHomeId={identity.homeId}
+            pendingHomeId={picker.pendingHomeId} error={picker.error} onSelect={picker.select}
+            onBack={picker.dismiss} onRefresh={() => { picker.dismiss(); details.retry(); }} />
+            : <ScrollView bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
             <View style={styles.identity}>
               <AvatarChip name={identity.name} initials={identity.initials} size={60} decorative
                 uri={identity.avatarUri ?? undefined} color={identity.avatarColor ?? undefined}
@@ -88,6 +100,7 @@ export default function AccountSheet({ onClose, onPreferences }: { onClose: () =
               </View>}
             {details.error && <View style={styles.notice} accessibilityLiveRegion="polite"><Text style={styles.noticeText}>{details.error}</Text><Pressable onPress={details.retry} style={styles.retry} accessibilityLabel="Retry account details"><Text style={styles.retryText}>Try again</Text></Pressable></View>}
             {identity.mode !== 'unavailable' && <View style={styles.actions}>
+              {picker.available && <AccountAction title="Switch home" detail="View your homes and access levels" icon="swap-horizontal-outline" onPress={picker.show} />}
               <AccountAction title="Preferences" detail="Motion, cinematic tour and personal comfort" icon="options-outline" onPress={openPreferences} />
               <AccountAction title={demo ? 'Demo profile' : 'Profile'} detail="Your name, portrait and personal details" icon="person-circle-outline" onPress={() => openProfile('identity')} />
               {!demo && identity.homeId && <AccountAction title="Household" detail="People and permissions in this home" icon="people-outline" onPress={() => openProfile('household')} />}
@@ -95,7 +108,7 @@ export default function AccountSheet({ onClose, onPreferences }: { onClose: () =
               {demo && <AccountAction title="Preview account access" detail="Explore sign-in, invitations and owner setup" icon="key-outline" onPress={previewAccountEntry} />}
             </View>}
             {identity.mode === 'account' && <AccountSignOut onComplete={onClose} />}
-          </ScrollView>
+          </ScrollView>}
         </View>
       </CinematicSurface>
     </SafeAreaView>

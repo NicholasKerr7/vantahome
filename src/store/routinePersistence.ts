@@ -5,11 +5,22 @@ import { assertRoutineWriteAccess, canWriteHomeCache, prepareRoutineChange, useH
 
 export type { RoutineChange };
 
-const pending = new Map<string, string>();
+const pending = new Map<string, { id: string; before: HomeState }>();
+
+/** A switch can race an optimistic edit. Archive only what was saved before that edit. */
+export function confirmedRoutinesForSwitch(state: HomeState): RoutineCollections {
+  for (const { before } of pending.values()) {
+    if (before.accountUserId === state.accountUserId && before.sessionEpoch === state.sessionEpoch &&
+        before.authTaskVersion === state.authTaskVersion && before.accountHomeId === state.accountHomeId) {
+      return { rules: before.rules, flows: before.flows };
+    }
+  }
+  return { rules: state.rules, flows: state.flows };
+}
 
 /** The runtime must not activate a draft before its local write has succeeded. */
 export function isRoutineSavePending(scope: string, id: string): boolean {
-  return pending.get(scope) === id;
+  return pending.get(scope)?.id === id;
 }
 
 /** Undo only this optimistic write, never a different account, household or newer edit. */
@@ -35,7 +46,7 @@ export async function persistRoutineChange(change: RoutineChange, scope: string)
   if (pending.has(scope)) throw new Error('Please wait for the previous routine to finish saving.');
   const plan = prepareRoutineChange(before, change);
   if (!plan) throw new Error('This routine is no longer available.');
-  pending.set(scope, plan.id);
+  pending.set(scope, { id: plan.id, before });
   let written = false;
   try {
     // Zustand updates subscribers immediately but returns the scoped storage write.

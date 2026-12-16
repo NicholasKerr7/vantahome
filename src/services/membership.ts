@@ -1,6 +1,7 @@
 import { pauseInvalidRoutines } from '../features/devices/deviceChangeImpact';
 import { hasCurrentMembershipAccess } from '../security/guestAccess';
 import { captureMembershipRead, isMembershipReadCurrent, type MembershipRead } from "./membershipRevision";
+import { AppFeedback } from './appFeedback';
 import { supabase } from "./supabaseClient";
 import type {
   Device,
@@ -9,7 +10,10 @@ import type {
   MemberPermissionOverride,
   RoomMembership,
 } from "../store/useHomeStore";
-import { clearHomeAccountState, useHomeStore } from "../store/useHomeStore";
+import { invalidateHomeMembership, resetHomeAccount, useHomeStore } from "../store/useHomeStore";
+import { pauseRemovedHomes, switchHomeDefinitions } from '../store/homeDefinitionCache';
+import { confirmedRoutinesForSwitch } from '../store/routinePersistence';
+import { currentHomeMembership, membershipRole } from './homeMembership';
 import { applyDeviceStatePatch } from "../store/deviceState";
 import { parseDeviceStatePatch } from "./transportSchemas";
 import { getSimulationDeviceTemplate, parseSimulationDevicePlacement } from '../../packages/home-scene/src/devicePlacement';
@@ -68,7 +72,7 @@ export type MembershipSyncResult = {
   activeMemberId: string;
 };
 
-const snapshotReads = new WeakMap<MembershipSyncResult, MembershipRead>();
+const snapshotReads = new WeakMap<MembershipSyncResult, { read: MembershipRead; homeIds: Set<string> }>();
 
 /** Only complete household/device visibility can distinguish deleted references from policy filtering. */
 function hasCompleteDependencyDirectory(result: MembershipSyncResult): boolean {
@@ -78,22 +82,11 @@ function hasCompleteDependencyDirectory(result: MembershipSyncResult): boolean {
   return roleHasPermission(actor.role, 'device.view', overrides) && roleHasPermission(actor.role, 'camera.live', overrides);
 }
 
-/** Translate server roles into the presentation and local authorization vocabulary. */
-function mapRole(role: string): HouseholdMember["role"] {
-  switch (role) {
-    case "owner":
-      return "Owner";
-    case "admin":
-      return "Admin";
-    case "member":
-      return "Member";
-    case "tenant":
-      return "Tenant";
-    case "guest":
-      return "Guest";
-    default:
-      return "Member";
-  }
+/** A malformed directory cannot safely establish the role of the current member. */
+function mapRole(value: unknown): HouseholdMember['role'] {
+  const role = membershipRole(value);
+  if (!role) throw new Error('Household access could not be verified.');
+  return role;
 }
 
 /** Reject any failed policy or registry read before an incomplete snapshot can escape. */
@@ -125,13 +118,13 @@ export async function syncMembershipFromSupabase(
     .eq("user_id", userId)
     .order("created_at", { ascending: true });
   if (membershipError) throw membershipError;
-  const rows = (memberships ?? []) as Array<{ home_id: string; role: string }>;
+  const rows = (memberships ?? []).map(currentHomeMembership).filter((row) => row !== null);
   const current = useHomeStore.getState();
   const retainedHomeId = current.authenticatedUserId === userId ? current.accountHomeId : null;
   // An explicit invitation must never silently open a different household.
   const membership = preferredHomeId !== undefined
-    ? rows.find((row) => row.home_id === preferredHomeId)
-    : rows.find((row) => row.home_id === retainedHomeId) ?? rows[0];
+    ? rows.find((row) => row.id === preferredHomeId)
+    : rows.find((row) => row.id === retainedHomeId) ?? rows[0];
   if (!membership) return null;
 
   // These reads share the verified account/home scope, but do not depend on each
@@ -139,7 +132,7 @@ export async function syncMembershipFromSupabase(
   const roomsRequest = requireMembershipRead(client
     .from("rooms")
     .select("id, name, model_room_id")
-    .eq("home_id", membership.home_id));
+    .eq("home_id", membership.id));
   const roomMembersRequest = roomsRequest.then(async ({ data }): Promise<RoomMembership[]> => {
     const roomIds = ((data ?? []) as RoomRow[]).map((room) => room.id);
     if (!roomIds.length) return [];
@@ -167,17 +160,17 @@ export async function syncMembershipFromSupabase(
     requireMembershipRead(client
       .from("home_members")
       .select("user_id, role, access_expires_at, share_interior_layout")
-      .eq("home_id", membership.home_id)),
+      .eq("home_id", membership.id)),
     roomsRequest,
     requireMembershipRead(client
       .from("devices")
       .select("id, name, kind, room_id, model_device_id, simulation_only, model_placement, model_revision, device_state(state, updated_at)")
-      .eq("home_id", membership.home_id)),
+      .eq("home_id", membership.id)),
     // Failed overrides must never silently become the role's default permissions.
     requireMembershipRead(client
       .from("member_permission_overrides")
       .select("user_id, permission, allowed")
-      .eq("home_id", membership.home_id)),
+      .eq("home_id", membership.id)),
     roomMembersRequest,
   ]);
 
@@ -244,7 +237,7 @@ export async function syncMembershipFromSupabase(
       })) ?? [];
 
   const result: MembershipSyncResult = {
-    homeId: membership.home_id,
+    homeId: membership.id,
     rooms: ((roomsData ?? []) as RoomRow[]).map((room) => ({ id: room.id, name: room.name, modelRoomId: room.model_room_id })),
     devices,
     household,
@@ -252,22 +245,24 @@ export async function syncMembershipFromSupabase(
     permissionOverrides,
     activeMemberId: userId,
   };
-  snapshotReads.set(result, read);
+  snapshotReads.set(result, { read, homeIds: new Set(rows.map((row) => row.id)) });
   return result;
 }
 
 /** Install registry and policy atomically, and reject an old account's late response. */
 export function applyMembershipSnapshot(result: MembershipSyncResult, expectedSessionEpoch?: number) {
-  const read = snapshotReads.get(result);
-  if (read && !isMembershipReadCurrent(read)) return false;
+  const source = snapshotReads.get(result);
+  if (source && !isMembershipReadCurrent(source.read)) return false;
   const current = useHomeStore.getState();
   if (current.authTaskBlockingHome) return false;
   if (expectedSessionEpoch !== undefined && current.sessionEpoch !== expectedSessionEpoch) return false;
-  if (current.authenticatedUserId !== result.activeMemberId) return false;
-  if (!result.household.some((member) => member.id === result.activeMemberId))
+  if (!result.homeId || result.homeId.trim() !== result.homeId || !result.activeMemberId || current.accountUserId !== result.activeMemberId ||
+      current.authenticatedUserId !== result.activeMemberId) return false;
+  const actor = result.household.find((member) => member.id === result.activeMemberId);
+  if (!actor || (actor.userId ?? actor.id) !== result.activeMemberId || !hasCurrentMembershipAccess(actor)) {
+    // A rejected destination must leave the current home alone. An expired current grant must close it.
+    if (current.activeHomeId === result.homeId) invalidateHomeMembership('missing');
     return false;
-  if (current.accountHomeId && current.accountHomeId !== result.homeId) {
-    clearHomeAccountState(result.activeMemberId, true);
   }
   const previousDevices =
     current.accountHomeId === result.homeId
@@ -295,11 +290,16 @@ export function applyMembershipSnapshot(result: MembershipSyncResult, expectedSe
       device.observedAt,
     )[0];
   });
-  // Read again after a home switch: old-home definitions must never enter the new cache.
-  const definitions = useHomeStore.getState();
+  // Never publish a blank account or a new registry paired with the previous home's routines.
+  const changingHome = current.accountHomeId !== result.homeId;
+  const definitions = changingHome
+    ? switchHomeDefinitions(current, result.homeId, confirmedRoutinesForSwitch(current)) : null;
   const pausedRoutines = hasCompleteDependencyDirectory(result)
-    ? pauseInvalidRoutines({ ...definitions, devices, rooms: result.rooms, household: result.household }) : {};
-  useHomeStore.setState({
+    ? pauseInvalidRoutines({ ...(definitions ?? current), devices, rooms: result.rooms, household: result.household }) : {};
+  const saved = useHomeStore.setState({
+    ...(changingHome && current.accountHomeId ? resetHomeAccount(current, result.activeMemberId) : {}),
+    ...definitions,
+    inactiveHomeDefinitions: pauseRemovedHomes((definitions ?? current).inactiveHomeDefinitions, source?.homeIds),
     ...pausedRoutines,
     // Identity belongs to this verified account even when its household changes.
     profile: current.profile,
@@ -316,5 +316,26 @@ export function applyMembershipSnapshot(result: MembershipSyncResult, expectedSe
     memberPermissionOverrides: result.permissionOverrides,
     activeMemberId: result.activeMemberId,
   });
+  // Admission is synchronous. A failed local write must never restore the old household's authority.
+  const admitted = useHomeStore.getState();
+  void Promise.resolve(saved).catch(() => reportSaveFailure(admitted));
   return true;
+}
+
+/** Retry persistence against the latest data only if the original selection is still active. */
+function reportSaveFailure(admitted: ReturnType<typeof useHomeStore.getState>) {
+  /** The original home can be revisited later in the same login, with a different admission. */
+  function stillActive() {
+    const state = useHomeStore.getState();
+    return state.membershipReady && state.activeHomeId === admitted.activeHomeId &&
+      state.accountUserId === admitted.accountUserId && state.sessionEpoch === admitted.sessionEpoch &&
+      state.authTaskVersion === admitted.authTaskVersion;
+  }
+  if (!stillActive()) return;
+  AppFeedback.alert('Home changes weren’t saved', 'Your home is open, but reopening the app may restore older settings.', [
+    { text: 'Not now', style: 'cancel' },
+    { text: 'Retry', onPress: () => {
+      if (stillActive()) void Promise.resolve(useHomeStore.setState({})).catch(() => reportSaveFailure(admitted));
+    } },
+  ]);
 }

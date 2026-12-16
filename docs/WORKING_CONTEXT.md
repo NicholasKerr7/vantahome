@@ -51,6 +51,26 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Switch home and keep local scenes and routines
+
+- Source update after Preview 130. Account → Switch home appears for two or
+  more current memberships on the same sign-in. The list uses the verified
+  person's memberships and home names. Selecting a home requests that exact
+  registry and fresh permissions. Closing the sheet cancels a pending switch.
+- The existing account cache keeps separate scenes, rules and flows per home
+  on this device. An authorized switch publishes the new home in one update.
+  It retains personal preferences and leaves playback, previous device readings
+  and in-flight routine edits behind. Removed memberships pause saved schedules.
+  Only the active home runs foreground routines. No household definition sync.
+- All 5,331 app tests passed across 342 suites, including the opt-in voice
+  benchmark. TypeScript, version and auth redirect checks passed. The full
+  run logged React act warnings for artwork and card pages and Expo Go
+  notification warnings. See `work/homes131.3S1R8i/finalSuite.log`.
+- Verified the account sheet with synthetic data at 320 × 568, 375 × 667,
+  440 × 956, 820 × 1180 and 1180 × 820. The offline harness and screenshots
+  are in `work/account-switch-ui.7rWLJ4`. Live two-home acceptance and a new
+  signed iPhone build are pending. No hosted data or production changes.
+
 ## December 16 — Preview 130 brings signed-in routines into full controls
 
 - Signed staging Preview 130 from `0386413` is at `work/preview130/vantahome.app`.
@@ -70,10 +90,10 @@ defects from ideas or untested risks.
   save and execution. Drafts close on revocation, room moves or session changes.
   Reminders use monitor power, never a simulated hazard or sensor threshold.
   No scheduled entry or supply controls. Hands-free wake pauses during editing.
-- Definitions stay in the current account's local home cache. Reopening and
-  signing back in to the same home preserve them. Changing that account to a
-  different verified home still clears definitions. Shared simulation state
-  does not sync definitions. No hub, hardware, deployment or production change.
+- Preview 130 retains definitions after reopening or signing back in to the
+  same home. It predates the multi-home retention change above. Do not test
+  a second household with this build if the first has definitions to keep.
+  No hub, hardware, deployment or production change.
 - The foreground executor waits for a confirmed save, reads the current
   simulation and writes through its normal queue. Confirmed shared simulation
   changes may be visible to other authorized people. Property time applies.

@@ -288,3 +288,31 @@ it.each(['master-door', 'master-curtains', 'side-gate'])(
     expect(sendLocalNotification).toHaveBeenCalledTimes(1);
   },
 );
+
+it('cancels delayed actions across a quick home round trip and never replays the same minute', async () => {
+  const { home, scope, persistence, storage } = start([{ ...due, actions: [
+    { type: 'delay', seconds: 2 }, ...due.actions, { type: 'notify', message: 'Done' },
+  ] }]);
+  await persistence.load(scope);
+  await jest.advanceTimersByTimeAsync(50);
+  const directory = {
+    activeMemberId: home.activeMemberId, household: home.household,
+    rooms: home.rooms, devices: home.devices, roomMembers: [], permissionOverrides: [],
+  };
+
+  // The two homes deliberately use identical registry IDs. The old delayed action must stay cancelled.
+  expect(applyMembershipSnapshot({ ...directory, homeId: 'second-home' })).toBe(true);
+  stop?.();
+  expect(selectVisibleRoutines(useHomeStore.getState())).toEqual([]);
+  expect(applyMembershipSnapshot({ ...directory, homeId: 'scene-home' })).toBe(true);
+  stop = startFlowRuntime({ simulationPersistence: persistence, getTimeZone: () => 'UTC' });
+  await jest.advanceTimersByTimeAsync(30_000);
+  expect(storage.setItem).not.toHaveBeenCalled();
+  expect(sendLocalNotification).not.toHaveBeenCalled();
+
+  // The next scheduled day still works after returning to the original home.
+  jest.setSystemTime(new Date('2025-01-02T06:29:45Z'));
+  await jest.advanceTimersByTimeAsync(45_000);
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+  expect(sendLocalNotification).toHaveBeenCalledTimes(1);
+});

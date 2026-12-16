@@ -5,6 +5,24 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Switch home — implemented in source after Preview 130
+
+- Include in the next signed staging build. Use one authorized test account
+  with two current homes to verify Account → Switch home, the displayed roles
+  and the selected home after relaunch. Keep the original iPhone routine test
+  on the same account and home until the multi-home build is installed.
+- Confirm a paused pendant routine and saved scene survive switching away
+  and back. Confirm an expired membership is unavailable and a removed device
+  pauses its dependent routines. Verify a single-home account has no picker.
+  These checks passed with synthetic data. The live membership query and
+  physical iPhone switch still need verification.
+- Definitions remain local to one account on one device. Household sync and
+  app-closed scheduling remain deferred.
+- Test maintenance, low priority. The app suite passes but logs React act
+  warnings for ScrollableCardPages and speaker and coffee artwork. Await
+  motion preference updates in those tests and isolate the Expo Go
+  notification warning in tests that do not exercise native notifications.
+
 ## Preview 130 — device routines installed on iPhone December 16
 
 - The signed staging build is installed over Wi-Fi. The user confirmed the
@@ -21,9 +39,6 @@ simulation-only staging scope. Recheck volatile external state before changing i
   Confirm no gate movement on save. Check editing with large text and
   foreground voice enabled. Verify the existing routine is retained when
   cancelling an edit. No real devices or background scheduling.
-- Future opportunity for multi-home accounts: preserve separate definition
-  caches per verified home. The current cache intentionally clears definitions
-  when an account moves to a different household. Maintain access isolation.
 
 ## Earlier checks still due on the phone
 

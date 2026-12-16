@@ -19,8 +19,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   useHomeStore.setState({ ...scope, profile: { name: 'Alice', email: 'forged@example.com', homeName: 'Forged home' } });
   mockGetUser.mockResolvedValue({ data: { user: { id: 'alice', email: 'alice@example.com', email_confirmed_at: '2026-10-03' } }, error: null });
-  mockHome.mockResolvedValue({ data: { name: 'Hopewell' }, error: null });
-  mockEq.mockImplementation(() => ({ maybeSingle: () => mockHome() }));
+  mockHome.mockResolvedValue({ data: [
+    { user_id: 'alice', home_id: 'home-a', role: 'owner', homes: { id: 'home-a', name: 'Hopewell' } },
+  ], error: null });
+  mockEq.mockImplementation(() => mockHome());
   mockFrom.mockImplementation(() => ({ select: () => ({ eq: (...args: unknown[]) => mockEq(...args) }) }));
 });
 afterEach(() => useHomeStore.setState(initial, true));
@@ -29,7 +31,9 @@ test('reads verified identity and scoped home name rather than editable profile 
   const screen = renderHook(() => useAccountDetails(scope, 'home-a'));
   await waitFor(() => expect(screen.result.current.loading).toBe(false));
   expect(screen.result.current).toMatchObject({ email: 'alice@example.com', emailConfirmed: true, homeName: 'Hopewell', error: null });
-  expect(mockEq).toHaveBeenCalledWith('id', 'home-a');
+  expect(mockFrom).toHaveBeenCalledWith('home_members');
+  expect(mockEq).toHaveBeenCalledWith('user_id', 'alice');
+  expect(screen.result.current.homes).toEqual([{ id: 'home-a', role: 'Owner', name: 'Hopewell' }]);
   screen.rerender({});
   expect(mockGetUser).toHaveBeenCalledTimes(1);
 });
@@ -79,4 +83,29 @@ test('makes no identity network request for a local demo', () => {
   const screen = renderHook(() => useAccountDetails(demoScope, null));
   expect(screen.result.current.loading).toBe(false);
   expect(mockGetUser).not.toHaveBeenCalled();
+});
+
+test('only offers current memberships of this person with a matching home and known role', async () => {
+  const home = { user_id: 'alice', home_id: 'home-a', role: 'owner', homes: { id: 'home-a', name: 'Hopewell' } };
+  const other = { user_id: 'alice', home_id: 'home-b', role: 'guest', homes: { id: 'home-b', name: '  Bay House ' } };
+  const blocked = { user_id: 'alice', home_id: 'home-c', role: 'guest', homes: { id: 'home-c', name: 'Hidden' } };
+  mockHome.mockResolvedValueOnce({ data: [home, other, other, null,
+    { ...blocked, user_id: 'bob' }, { ...blocked, role: 'unknown' }, { ...blocked, homes: null },
+    { ...blocked, access_expires_at: '2000-01-01T00:00:00Z' }, { ...blocked, access_expires_at: 'bad' },
+    { ...blocked, home_id: 'home-d' }], error: null });
+  const screen = renderHook(() => useAccountDetails(scope, 'home-a'));
+  await waitFor(() => expect(screen.result.current.loading).toBe(false));
+  expect(screen.result.current.homes).toEqual([
+    { id: 'home-b', name: 'Bay House', role: 'Guest' }, { id: 'home-a', name: 'Hopewell', role: 'Owner' },
+  ]);
+});
+
+test('does not show an alternate household when the current membership disappeared', async () => {
+  mockHome.mockResolvedValueOnce({ data: [
+    { user_id: 'alice', home_id: 'home-b', role: 'member', homes: { id: 'home-b', name: 'Bay House' } },
+  ], error: null });
+  const screen = renderHook(() => useAccountDetails(scope, 'home-a'));
+  await waitFor(() => expect(screen.result.current.error).toBeTruthy());
+  expect(screen.result.current.homes).toEqual([]);
+  expect(screen.result.current.homeName).toBeNull();
 });

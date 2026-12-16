@@ -15,7 +15,7 @@ function deferredRead() {
 }
 
 const mockGetUser = jest.fn();
-let mockMemberships: Array<{ home_id: string; role: string }> = [];
+let mockMemberships: Array<{ home_id: string; role: string; access_expires_at?: string }> = [];
 let mockRowsError: Error | null = null;
 let mockMemberRows: Array<{ user_id: string; role: string; access_expires_at?: string | null; share_interior_layout?: unknown }> = [];
 let mockRegistryRows: Record<string, unknown[]> = {};
@@ -49,6 +49,7 @@ jest.mock('./supabaseClient', () => ({ supabase: {
 
 import { applyMembershipSnapshot, syncMembershipFromSupabase, type MembershipSyncResult } from './membership';
 import { hydrateHomeAccount, useHomeStore } from '../store/useHomeStore';
+import { AppFeedback } from './appFeedback';
 import { beginMembershipMutation } from './membershipRevision';
 import { createDefaultDevicePlacement } from '../../packages/home-scene/src/devicePlacement';
 
@@ -428,4 +429,50 @@ test('paused dependencies remain disabled in the account cache after reopening a
   expect(applyMembershipSnapshot(dependencySnapshot())).toBe(true);
   expect(useHomeStore.getState().flows[0].enabled).toBe(false);
   expect(useHomeStore.getState().rules[0].enabled).toBe(false);
+});
+
+test('expired grants cannot be selected or displace a valid fallback', async () => {
+  mockMemberships[0] = { home_id: 'oldest-home', role: 'guest', access_expires_at: '2000-01-01T00:00:00Z' };
+  expect(await syncMembershipFromSupabase('alice', 'oldest-home')).toBeNull();
+  expect((await syncMembershipFromSupabase('alice'))?.homeId).toBe('active-home');
+  mockMemberRows = [{ user_id: 'alice', role: 'unknown' }];
+  await expect(syncMembershipFromSupabase('alice')).rejects.toThrow('could not be verified');
+});
+
+test.each([true, false])('losing membership while active=%s keeps prior schedules paused after rejoining', async (active) => {
+  seedDependencyDefinitions();
+  expect(applyMembershipSnapshot(dependencySnapshot())).toBe(true);
+  if (!active) {
+    const selected = await syncMembershipFromSupabase('alice', 'oldest-home');
+    expect(applyMembershipSnapshot(selected!)).toBe(true);
+  }
+  mockMemberships = mockMemberships.slice(0, 1);
+  const fallback = await syncMembershipFromSupabase('alice');
+  expect(applyMembershipSnapshot(fallback!)).toBe(true);
+  expect(useHomeStore.getState().accountHomeId).toBe('oldest-home');
+  await hydrateHomeAccount('alice');
+  expect(applyMembershipSnapshot(dependencySnapshot())).toBe(true);
+  expect(useHomeStore.getState().flows[0].enabled).toBe(false);
+  expect(useHomeStore.getState().rules[0].enabled).toBe(false);
+  expect(useHomeStore.getState().scenes[0].name).toBe('Evening');
+});
+
+test('a storage failure reports a temporary switch and retry saves the new home without reviving old access', async () => {
+  const alert = jest.spyOn(AppFeedback, 'alert').mockImplementation(() => undefined);
+  try {
+    seedDependencyDefinitions();
+    expect(applyMembershipSnapshot(dependencySnapshot())).toBe(true);
+    const next = await syncMembershipFromSupabase('alice', 'oldest-home');
+    jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('storage unavailable'));
+    expect(applyMembershipSnapshot(next!)).toBe(true);
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+    expect(useHomeStore.getState()).toMatchObject({ activeHomeId: 'oldest-home', flows: [] });
+    const retry = alert.mock.calls[0][2]?.find((button) => button.text === 'Retry');
+    expect(retry?.onPress).toBeDefined();
+    retry?.onPress?.();
+    await hydrateHomeAccount('alice');
+    expect(useHomeStore.getState().accountHomeId).toBe('oldest-home');
+    expect(applyMembershipSnapshot(dependencySnapshot())).toBe(true);
+    expect(useHomeStore.getState().flows[0]).toMatchObject({ name: 'Scene timer', enabled: true });
+  } finally { alert.mockRestore(); }
 });

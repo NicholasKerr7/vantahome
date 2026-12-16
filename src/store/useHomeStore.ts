@@ -25,6 +25,7 @@ import { runSimulationScene } from '../features/scenes/simulationSceneExecution'
 import { createSceneReceiptDescriptor, sceneRestorationScope } from '../features/scenes/sceneRestorationScope';
 import { homeEditorScope } from '../features/home-shell/homeEditorScope';
 import { validCachedRoutineCollections } from './cachedRoutineValidation';
+import { pausedSchedules, readInactiveDefinitions, scenesForStorage, withoutCameraUrls, type SavedHomeDefinitions } from './homeDefinitionCache';
 import type { SimulationDevicePlacement } from '../../packages/home-scene/src/devicePlacement';
 import { synchronizeRuntimeDeviceCatalog } from '../features/three-d-home/runtimeDeviceCatalog';
 
@@ -487,6 +488,8 @@ export type HomeState = {
   modelCatalogArchive?: ModelCatalogArchive;
   accountUserId: string | null;
   accountHomeId: string | null;
+  /** Local definitions for this account's other homes. Not an access grant. */
+  inactiveHomeDefinitions?: SavedHomeDefinitions[];
   authenticatedUserId: string | null;
   activeHomeId: string | null;
   membershipReady: boolean;
@@ -1815,11 +1818,6 @@ export class HomeCacheLoadError extends Error {
   }
 }
 
-function withoutCameraUrls<T extends Partial<Device>>(device: T) {
-  const { streamUrl, thumbnailUrl, lastThumbnailUrl, ...safe } = device;
-  return safe;
-}
-
 /** Validate the cache envelope before removing reusable camera credentials. */
 function sanitizeCachedState(raw: string | null) {
   if (raw === null) return null;
@@ -1862,12 +1860,9 @@ function sanitizeCachedState(raw: string | null) {
       cached.state.devices = cached.state.devices.map(withoutCameraUrls);
     }
     if (Array.isArray(cached.state?.scenes)) {
-      cached.state.scenes = cached.state.scenes.map((scene: Scene) => ({
-        ...scene,
-        actions: scene.actions.map((action) => action.type === "patch"
-          ? { ...action, patch: withoutCameraUrls(action.patch) } : action),
-      }));
+      cached.state.scenes = scenesForStorage(cached.state.scenes, Boolean(cached.state.accountUserId));
     }
+    cached.state.inactiveHomeDefinitions = readInactiveDefinitions(cached.state);
     return JSON.stringify(cached);
   } catch { throw new HomeCacheLoadError('corrupt'); }
 }
@@ -2538,8 +2533,8 @@ export const useHomeStore = create<HomeState>()(
         indoor: state.indoor,
         rooms: state.rooms,
         devices: state.devices.map(withoutCameraUrls),
-        scenes: state.scenes.map((scene) => ({ ...scene, ...(state.accountUserId ? { modelPreset: undefined } : {}), actions: scene.actions.map((action) =>
-          action.type === "patch" ? { ...action, patch: withoutCameraUrls(action.patch) } : action) })),
+        scenes: scenesForStorage(state.scenes, Boolean(state.accountUserId)),
+        inactiveHomeDefinitions: state.accountUserId ? state.inactiveHomeDefinitions : undefined,
         activeSceneId: state.activeSceneId,
         rules: state.rules,
         flows: state.flows,
@@ -2562,12 +2557,10 @@ const demoState = useHomeStore.getState();
 useHomeStore.subscribe(synchronizeRuntimeDeviceCatalog);
 synchronizeRuntimeDeviceCatalog(useHomeStore.getState());
 
-/** Clear household data; a verified same-account home switch can retain personal preferences atomically. */
-export function clearHomeAccountState(userId: string | null, retainPersonalSettings = false) {
-  const previous = useHomeStore.getState();
-  const personal = retainPersonalSettings && userId !== null && previous.accountUserId === userId && previous.authenticatedUserId === userId
-    ? { profile: previous.profile, userName: previous.userName, preferences: previous.preferences } : {};
-  useHomeStore.setState({
+/** Build a clean household boundary without publishing a temporary, empty home to storage. */
+export function resetHomeAccount(previous: HomeState, userId: string | null): Partial<HomeState> {
+  return {
+    inactiveHomeDefinitions: undefined,
     modelCatalogVersion: undefined,
     modelSceneCatalogVersion: undefined,
     modelCatalogArchive: undefined,
@@ -2589,8 +2582,7 @@ export function clearHomeAccountState(userId: string | null, retainPersonalSetti
     preferences: { haptics: true, notifications: true },
     realtime: { enabled: true, wsUrl: "", useMqtt: false },
     household: [], roomMembers: [], memberPermissionOverrides: [], activeMemberId: "",
-    ...personal,
-  });
+  };
 }
 
 /** Switch storage before hydration; never show or overwrite another account's cache. */
@@ -2600,8 +2592,7 @@ export async function hydrateHomeAccount(userId: string | null, demo = false) {
   useHomeStore.persist.setOptions({
     name: userId ? `vantahome-store:user:${userId}` : demo ? "vantahome-store" : "vantahome-store:signed-out",
   });
-  clearHomeAccountState(userId);
-  useHomeStore.setState({ sessionEpoch: generation });
+  useHomeStore.setState({ ...resetHomeAccount(useHomeStore.getState(), userId), sessionEpoch: generation });
   if (demo) useHomeStore.setState({ ...demoState, sessionEpoch: generation });
   try {
     await sanitizeLegacyCache(generation);
@@ -2636,7 +2627,9 @@ export async function hydrateHomeAccount(userId: string | null, demo = false) {
 
 /** Remove all authority immediately; a checking reason permits only hidden resource retention. */
 export function invalidateHomeMembership(reason: HomeState['membershipVerification'] = 'blocked') {
+  const current = useHomeStore.getState();
   useHomeStore.setState({
+    ...(reason === 'missing' && current.accountHomeId ? pausedSchedules(current) : {}),
     activeHomeId: null, membershipReady: false,
     membershipVerification: reason,
     household: [], roomMembers: [], memberPermissionOverrides: [], activeMemberId: "",
