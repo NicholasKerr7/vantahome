@@ -169,10 +169,10 @@ function addGallery(b: InteriorBuilder) {
   }
   b.box('stone', '#c4aa8b', [x, 0.732, -11.253], [1.177, 0.03, 0.357], 0.009);
   addReededPanel(b, 7.737, 6, height);
-  addReededPanel(b, 9.281, 7, b.cutaway ? 1.45 : height);
+  addReededPanel(b, 9.281, 7, height);
   b.box('stone', '#b8a38a', [8.636, height / 2 + 0.012, -11.469], [1.284, height, 0.041]);
-  wallSpeaker(b);
   if (b.cutaway) return;
+  wallSpeaker(b);
   b.art([8.638, 1.563, -11.447], 1.187, 1.538, 0, 0);
   for (const edge of [7.993, 9.279]) {
     b.box('metal', brass, [edge, 1.374, -11.439], [0.014, 2.698, 0.033]);

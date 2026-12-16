@@ -28,6 +28,7 @@ import {
 import { UPPER_ELEVATION, readDevice, type HouseSceneProps } from './types';
 import { usePageMotion } from './usePageMotion';
 import { openingFraction, shutterPose } from './deviceMotion';
+import { abovePlanWall, sectionPose, sectionHotspot } from './planSection';
 import { suiteHotspot } from './bedroomWindowViews';
 import { isBedroomTreatment } from '../bedroomTreatments';
 import { BLINDS_GEOMETRY, getBlindsPose } from '../blinds';
@@ -331,6 +332,7 @@ function MovingAssembly({
 /** Memoize fixture shells so one control update does not rebuild every device subtree. */
 export const Fixture = memo(function Fixture({
   device,
+  cutaway = false,
   state,
   reducedMotion,
   onSelectDevice,
@@ -343,7 +345,9 @@ export const Fixture = memo(function Fixture({
   onSelectDevice: (id: string) => void;
   canAnimate: RefObject<boolean>;
   interactionDisabled?: boolean;
+  cutaway?: boolean;
 }) {
+  const pose = cutaway ? sectionPose(device) : undefined;
   const geometry = getDeviceFixtureGeometry(device);
   const parts = useMemo(
     () => geometry?.parts.filter((part) => device.templateDeviceId || part.role !== 'static') ?? [],
@@ -351,7 +355,8 @@ export const Fixture = memo(function Fixture({
   );
   return (
     <group
-      position={device.position}
+      position={pose?.position ?? device.position}
+      scale={pose?.scale ?? 1}
       rotation={device.rotation}
       onClick={interactionDisabled ? undefined : (event) => {
         event.stopPropagation();
@@ -436,7 +441,8 @@ export function Devices({
           && showsPavilionMarker(inspection, device.id) && showsSuiteMarker(suite, device.id);
         return (
           <group key={device.id} position={[0, elevation, 0]}>
-            {!isPavilionDevice(device.id) && !isBedroomTreatment(device.id) && (full || !onSuiteCeiling(device.id)) && <Fixture
+            {!isPavilionDevice(device.id) && !isBedroomTreatment(device.id) && (full || (!onSuiteCeiling(device.id) && !abovePlanWall(device))) && <Fixture
+              cutaway={!full}
               device={device}
               state={state}
               reducedMotion={reducedMotion}
@@ -449,7 +455,7 @@ export function Devices({
                 id={device.id}
                 label={device.name}
                 icon={device.model === 'curtains' ? '◫' : SYMBOLS[device.kind] ?? '◉'}
-                position={suiteHotspot(device, suite)}
+                position={full ? suiteHotspot(device, suite) : sectionHotspot(device)}
                 on={hotspot.active}
                 monitoring={hotspot.monitoring}
                 stateLabel={hotspot.stateLabel}

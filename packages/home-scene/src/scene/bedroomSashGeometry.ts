@@ -1,4 +1,5 @@
 import { Matrix4 } from 'three';
+import { PLAN_SASH_HEIGHT, PLAN_WINDOW_HEAD } from './planSection';
 import { getRoom, type DeviceDefinition } from '../data';
 import { openingFraction } from './deviceMotion';
 import { UPPER_ELEVATION } from './types';
@@ -24,9 +25,9 @@ export function createSashParts(devices: readonly DeviceDefinition[], complete: 
     const [x, sill, z] = device.position;
     const elevation = complete && getRoom(device.roomId).floor === 'upper' ? UPPER_ELEVATION : 0;
     // A plan represents the awning as a short section on top of the 780 mm cut wall.
-    const drop = complete ? height - 0.12 : 0.36;
+    const drop = complete ? height - 0.12 : PLAN_SASH_HEIGHT;
     const leaf = width / 2 - 0.07;
-    const head = complete ? elevation + sill + height - 0.06 : 0.79 + drop;
+    const head = complete ? elevation + sill + height - 0.06 : PLAN_WINDOW_HEAD;
     const hinge = new Matrix4().makeTranslation(x, head, z).multiply(new Matrix4().makeRotationY(device.rotation[1]));
     for (const side of [-1, 1]) {
       const axis = side * (width / 4 - 0.003);

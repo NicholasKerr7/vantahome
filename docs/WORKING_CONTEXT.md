@@ -1,6 +1,6 @@
 # VantaHome working context
 
-Last maintained: **2026-12-15**. Read this before rediscovering the project.
+Last maintained: **2026-12-16**. Read this before rediscovering the project.
 
 Track remaining work and deeper implementation opportunities in the maintained
 [implementation backlog](IMPLEMENTATION_BACKLOG.md). Update it at meaningful
@@ -50,6 +50,21 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## December 16 — finished floor plan walls
+
+- Retain the 780 mm cut on both furnished plans. Matched full-height studies
+  obscured the dining area, bathrooms and gym. Immersive and exterior views
+  keep their full heights. The comparison is a design study only.
+- The plan now has capped wall runs, closed corner gaps, framed windows and
+  a shorter front door and primary blind. High wall equipment is omitted
+  from the cut. Its markers remain operable on the wall line.
+- Single-room plans rebuild plain wall segments from the assigned perimeter.
+  The kitchen and dining area share an L-shaped footprint. Access and device
+  grants, model coordinates and saved simulation state are unchanged.
+- Verified the embedded scene build, 2,275 scene tests, eight packaging tests,
+  type checks and five browser sizes from 320 × 640 to 1180 × 820, including
+  portrait tablet. The installed Preview 122 predates these visual changes.
 
 ## December 15 — Preview 122 bedroom windows and smart curtains
 

@@ -51,7 +51,7 @@ describe('Seaview living, dining and kitchen', () => {
     expect(surfaceHeight(model, 'kitchen-stone', 14.54, -13.99)).toBeCloseTo(0.9475, 4);
     expect(model.getObjectByName('kitchen-lamp')).toBeUndefined();
     const { hotspot: [x, , z] } = getDevice('living-speaker')!;
-    expect(surfaceHeight(model, 'living-matte', x, z)).toBeCloseTo(1.45);
+    expect(surfaceHeight(model, 'living-matte', x, z)).toBeUndefined();
     expect(surfaceHeight(cached, 'ground--luxury-device-walnut', 9.82, -11.405)).toBeCloseTo(1.45);
     expect(surfaceHeight(model, 'ground--luxury-device-walnut', 9.82, -11.405)).toBeUndefined();
     const releaseCut = vi.spyOn(cut, 'dispose');
@@ -68,6 +68,9 @@ describe('Seaview living, dining and kitchen', () => {
   it('batches the immersive furniture and honours each room light independently, including revoked access', async () => {
     const model = (await loadHouse('exterior')).clone(true);
     fitInteriors(model, false);
+    model.updateMatrixWorld(true);
+    const { hotspot: [x, , z] } = getDevice('living-speaker')!;
+    expect(surfaceHeight(model, 'living-matte', x, z)).toBeCloseTo(1.45);
     const interiors = model.getObjectByName(INTERIOR)!;
     let batches = 0, triangles = 0;
     interiors.traverseVisible((node) => {

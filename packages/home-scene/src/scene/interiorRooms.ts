@@ -4,7 +4,7 @@ import { addLaundryAtelier } from './laundryAtelier';
 import { addLaundryLoads } from './laundryDrums';
 import { interiorGroup, isFittedRoom, type FittedRoom } from './roomViews';
 import { finishRoomEnvelope } from './roomEnvelope';
-import { Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
+import { Group, Mesh, MeshStandardMaterial, Vector3, type Box3, type Object3D } from 'three';
 import { getDevice, getRoom, type FloorId } from '../data';
 import { readLabLightState } from '../lightAppearance';
 import { canViewSceneDevice, type SceneAccess } from '../sceneAccess';
@@ -23,6 +23,7 @@ import { finishCeiling } from './interiorEnvelope';
 import { groundFurniture } from './interiorShade';
 import { addKitchen } from './interiorKitchen';
 import { addLivingRoom } from './interiorLiving';
+import { planHardwareBounds } from './planHardware';
 import { addPrimarySuite, finishSuiteCeiling } from './primarySuite';
 import { addPrimaryDressing } from './primaryDressing';
 import { addPrimarySpa } from './primarySpa';
@@ -61,6 +62,7 @@ function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: Flo
   const footprint = active.map(({ id }) => interiorBounds[id]);
   const ceilingFootprint = active.filter(({ id }) => isGuestRoom(id) || isFittedRoom(id) || id === 'master' || id === 'spa')
     .map(({ id }) => interiorBounds[id]);
+  const wallHardware = cutaway ? planHardwareBounds(new Set(active.map(({ room }) => room))) : [];
   const replaceStack = active.some(({ id }) => id === 'laundry');
   const replaceMat = active.some(({ id }) => id === 'gym');
   const matHeight = (cutaway ? 0 : UPPER_ELEVATION) + 0.03;
@@ -68,6 +70,8 @@ function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: Flo
   const furniture = floor + '--furniture-';
   model.updateMatrixWorld(true);
   const p = new Vector3();
+  // Reuse one predicate while scanning each batch’s transformed vertices.
+  const withinHardware = (bounds: Box3) => bounds.containsPoint(p);
   model.traverseVisible((node) => {
     if (!(node instanceof Mesh)) return;
     // These six components are separate from the original appliance cabinet batches.
@@ -78,8 +82,8 @@ function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: Flo
     }
     const mat = replaceMat && node.name === 'upper--sage';
     const speaker = replaceSpeaker && /^ground--luxury-device-(graphite|linen|walnut)$/.test(node.name);
-    const ceiling = cutaway && node.name.startsWith(floor + '--luxury-device-');
-    if (!mat && !speaker && !ceiling && !node.name.startsWith(furniture) && !(floor === 'ground' && node.name === 'ground--sand')) return;
+    const planDevice = cutaway && node.name.startsWith(floor + '--luxury-device-');
+    if (!mat && !speaker && !planDevice && !node.name.startsWith(furniture) && !(floor === 'ground' && node.name === 'ground--sand')) return;
     const source = node.geometry;
     const positions = source.getAttribute('position');
     const index = source.getIndex();
@@ -92,17 +96,22 @@ function cutOriginalBatches(model: Object3D, active: readonly Zone[], floor: Flo
         inside[i] = 1;
         continue;
       }
-      if (speaker && !ceiling) continue;
+      if (speaker && !planDevice) continue;
       if (mat) {
         if (p.x > 10.79 && p.x < 11.81 && p.z > -4.045 && p.z < -2.475 && p.y < matHeight) inside[i] = 1;
         continue;
       }
-      // The fan downrods reach below the ceiling shells. Preserve lower AC units and rails.
-      if (ceiling && p.y < 2.49) {
+      // Wall hardware sits below the ceiling fixtures but above the walls in a plan.
+      if (planDevice && wallHardware.some(withinHardware)) {
+        inside[i] = 1;
+        continue;
+      }
+      // The fan downrods reach below the ceiling shells. Keep unrelated low fixtures intact.
+      if (planDevice && p.y < 2.49) {
         if (floor !== 'upper' || p.y < 2.28) continue;
         if (Math.hypot(p.x - 10.85, p.z + 9.15) > 0.16 && Math.hypot(p.x - 12.5, p.z + 5.5) > 0.16) continue;
       }
-      for (const [left, right, back, front] of ceiling ? ceilingFootprint : footprint) {
+      for (const [left, right, back, front] of planDevice ? ceilingFootprint : footprint) {
         if (p.x >= left && p.x <= right && p.z >= back && p.z <= front) inside[i] = 1;
       }
     }

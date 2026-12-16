@@ -1,4 +1,5 @@
 import { Matrix4 } from 'three';
+import { PLAN_DOOR_HEIGHT } from './planSection';
 import { roomDoorAngle, type RoomDoor } from '../roomDoors';
 import { UPPER_ELEVATION } from './types';
 
@@ -22,8 +23,7 @@ export interface DoorPart {
 export function createRoomDoorParts(doors: readonly RoomDoor[], cutaway = false): DoorPart[] {
   const parts: DoorPart[] = [];
   for (const door of doors) {
-    // Floor-plan walls end at 0.78 m; match that cut so doors do not obscure the furnished rooms.
-    const height = cutaway ? 0.75 : door.height;
+    const height = cutaway ? PLAN_DOOR_HEIGHT : door.height;
     /** Store one authored box in its leaf's local coordinate system. */
     const add = (surface: DoorSurface, position: number[], size: number[], hinge?: -1 | 1, fold = false, leafWidth = 0) => {
       parts.push({ door, surface, hinge, fold, leafWidth,

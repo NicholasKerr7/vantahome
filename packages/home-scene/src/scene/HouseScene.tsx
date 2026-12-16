@@ -1,3 +1,5 @@
+import { planFootprints } from './planPerimeter';
+import { disposePlanWalls, finishPlanWalls } from './planWalls';
 import { useInteriorView } from '../InteriorInspection';
 import { addExteriorCurtains, bedroomCurtains, moveBedroomCurtains } from './bedroomCurtains';
 import { BedroomWindows } from './BedroomWindowSashes';
@@ -81,6 +83,7 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
     if (model === 'exterior' && !privateRoomId) copy.add(createHouseExterior(copy));
     if (furnishedFloor) fitInteriors(copy, model !== 'exterior', privateRoomId, furnishedFloor, furnishedGroup, shared === 'downstairs');
     fitSharedSpaces(copy, shared);
+    if (model !== 'exterior') finishPlanWalls(copy, model, privateRoomId, scene);
     if (sashScope) addExteriorCurtains(copy, sashScope);
     return copy;
   }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor, furnishedGroup, shared, sashScope]);
@@ -105,12 +108,13 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   }, [access, deviceStates, exteriorOnly, preparedScene]);
 
   useEffect(() => () => {
+    if (model !== 'exterior') disposePlanWalls(preparedScene, model);
     disposeBedroomWindows(preparedScene);
     disposeInteriors(preparedScene);
     disposeHouseDetail(preparedScene.getObjectByName(HOUSE_DETAIL));
     if (privateRoomId) disposeRoomGeometry(preparedScene);
     if (exteriorOnly) disposeExteriorOverview(preparedScene);
-  }, [preparedScene, privateRoomId, exteriorOnly]);
+  }, [preparedScene, privateRoomId, exteriorOnly, model]);
 
   const curtains = useMemo(() => bedroomCurtains(preparedScene), [preparedScene]);
   const loads = useMemo(() => laundryLoads(preparedScene, access), [preparedScene, access]);
@@ -151,7 +155,9 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
   const showSite = !roomOnly && !studio && (view === 'exterior' || view === 'immersive');
   const exteriorOnly = props.view === 'exterior' && !canExploreInteriorLayout(access);
   const isolated = roomOnly ? getRoom(props.roomId) : undefined;
-  const bounds = isolated?.bounds;
+  // Follow the same L-shaped boundary as the walls, without drawing a slab under neighbouring rooms.
+  const slabs = isolated?.bounds && isolated.id !== 'utility'
+    ? (view === 'ground' || view === 'upper' ? planFootprints(isolated) : [isolated.bounds]) : [];
   const slabHeight = view === 'immersive' && isolated?.floor === 'upper' ? UPPER_ELEVATION : 0;
   const visibleStates = useMemo(() => scopeSceneDeviceStates(props.deviceStates, access), [props.deviceStates, access]);
   const visibleProps = { ...props, access, view, cinematic, deviceStates: visibleStates };
@@ -190,9 +196,9 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
         {showSite && <SolarLightPools deviceStates={visibleStates} reducedMotion={props.reducedMotion} />}
         {!roomOnly && !studio && weather ? <WeatherEffects weather={weather} view={view} roomId={props.roomId} reducedMotion={props.reducedMotion} /> : null}
       </Suspense>
-      {bounds && props.roomId !== 'utility' && <mesh position={[(bounds[0] + bounds[1]) / 2, slabHeight - 0.08, (bounds[2] + bounds[3]) / 2]} receiveShadow>
-        <boxGeometry args={[bounds[1] - bounds[0], 0.12, bounds[3] - bounds[2]]} /><meshStandardMaterial color="#b6aca0" roughness={0.7} />
-      </mesh>}
+      {slabs.map(([left, right, back, front]) => <mesh key={back} position={[(left + right) / 2, slabHeight - 0.08, (back + front) / 2]} receiveShadow>
+        <boxGeometry args={[right - left, 0.12, front - back]} /><meshStandardMaterial color="#b6aca0" roughness={0.7} />
+      </mesh>)}
       {!studio && <mesh position={[8, -1.02, -8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[200, 200]} /><shadowMaterial color="#02080c" transparent opacity={0.42} depthWrite={false} /></mesh>}
     </Canvas>
     {showCompass && <PropertyCompass markers={compassMarkers} />}

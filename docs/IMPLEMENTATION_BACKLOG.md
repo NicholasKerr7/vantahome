@@ -1,9 +1,16 @@
 # VantaHome implementation backlog
 
-Maintained December 15, 2026. This is the current delivery queue, not a claim that
+Maintained December 16, 2026. This is the current delivery queue, not a claim that
 every undiscovered defect has been found. Start with [working context](WORKING_CONTEXT.md)
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
+
+## December 16 — floor plan walls ready for the next Preview
+
+- The 78 cm wall cut, opening frames and room-only perimeters passed browser
+  checks. On the next iPhone build, check both floors, the front door and
+  the kitchen awning, then switch between the primary plan and Immersive.
+  Confirm a room-only account still shows just its assigned room.
 
 ## Preview 122 — bedroom controls installed on December 15
 

@@ -5,6 +5,7 @@ import { canViewSceneDevice, type SceneAccess } from '../sceneAccess';
 import type { DeviceStates } from '../simulationTypes';
 import { guestBedrooms, guestFinish, type GuestBedroomId } from './guestFinishes';
 import { HOUSE_DETAIL } from './houseExterior';
+import { PLAN_TRACK } from './planSection';
 import { interiorMaterial } from './interiorMaterials';
 import { UPPER_ELEVATION } from './types';
 
@@ -36,7 +37,7 @@ function sewPanel(fabric: Fabric, track: Track, side: number, detail: Detail, cl
   const cos = Math.cos(yaw), sin = Math.sin(yaw);
   const start = fabric.closed.length / 3;
   const simplified = detail !== 'interior';
-  const head = detail === 'plan' ? 1.29 : detail === 'distant' ? Math.max(2.14, top) : top - 0.026;
+  const head = detail === 'plan' ? PLAN_TRACK : detail === 'distant' ? Math.max(2.14, top) : top - 0.026;
   const height = head - bottom;
   const half = length / 2 - 0.013;
   const stack = Math.min(0.221, length * 0.128);
