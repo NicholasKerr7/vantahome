@@ -4,12 +4,13 @@ import { readLaundryActivity, type LaundryKind } from '../laundryActivity';
 import { canViewSceneDevice, type SceneAccess } from '../sceneAccess';
 import type { DeviceStates } from '../simulationTypes';
 import { InteriorBuilder } from './interiorBuilder';
+import { PLAN_STACK, planMachineCentre } from './planSection';
 
 const machines = ['washer', 'dryer'] as const;
 interface Load { kind: LaundryKind; id: string; rotor: Object3D }
 
 /** Fit a shallow, balanced bundle of contrasting linens between each drum and its tinted door. */
-export function addLaundryLoads(room: Group) {
+export function addLaundryLoads(room: Group, cutaway: boolean) {
   for (const kind of machines) {
     const device = getDevice('laundry-' + kind);
     if (!device) continue;
@@ -23,7 +24,12 @@ export function addLaundryLoads(room: Group) {
     b.oval('fabric', colors[2], [0.018, -0.096, 0.013], [0.207, 0.079, 0.012], [0, 0, 0.28]);
     b.oval('fabric', colors[0], [-0.068, -0.058, 0.011], [0.161, 0.034, 0.012], [0, 0, -0.5]);
     const load = b.build(device.id + '-load');
-    load.position.set(x, y + 0.4, z + 0.39);
+    if (cutaway) {
+      load.position.set(x + PLAN_STACK.drumX, planMachineCentre(device.id), z + 0.39);
+      load.scale.set(PLAN_STACK.drumScale, PLAN_STACK.drumScale, 1);
+    } else {
+      load.position.set(x, y + 0.4, z + 0.39);
+    }
     room.add(load);
   }
 }

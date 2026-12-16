@@ -5,7 +5,11 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Next iPhone preview — corridors and fitted storage
+## Next iPhone preview — corridors, fitted storage and appliances
+
+- Check the kitchen refrigerator and stacked laundry pair sit under the
+  cutaway walls. Select each machine separately and verify full height in
+  Immersive. The current phone build predates these changes.
 
 - In the ground plan, open both north suite doors and wardrobes. Check the
   doors face across the hall and the fixed linen panel stays separate. In

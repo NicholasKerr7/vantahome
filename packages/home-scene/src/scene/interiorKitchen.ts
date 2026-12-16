@@ -1,4 +1,5 @@
 import type { InteriorBuilder } from './interiorBuilder';
+import { PLAN_APPLIANCE_TOP, PLAN_FRIDGE_DISPLAY } from './planSection';
 
 const walnut = '#714633';
 const oak = '#986344';
@@ -115,26 +116,41 @@ function cookingRun(b: InteriorBuilder) {
   b.box('lamp', '#ffe0aa', [16.302, 2.012, -12.374], [0.022, 0.014, 2.917]);
 }
 
+// Preserve the original French doors and freezer drawer, with a shorter face in the floor plan.
+const fullFridge = {
+  bodyY: 0.967, bodyHeight: 1.899, doorY: 1.265, doorHeight: 1.277, handleY: 1.16, handleHeight: 0.698,
+  drawerY: 0.34, drawerHeight: 0.529, pullY: 0.554, displayY: 1.46, bezelHeight: 0.178,
+};
+const planFridge = {
+  bodyY: PLAN_APPLIANCE_TOP / 2, bodyHeight: PLAN_APPLIANCE_TOP - 0.04,
+  doorY: 0.506, doorHeight: 0.496, handleY: 0.485, handleHeight: 0.286,
+  drawerY: 0.14, drawerHeight: 0.206, pullY: 0.209, displayY: PLAN_FRIDGE_DISPLAY, bezelHeight: 0.112,
+};
+
 /** Contrast the pale shelves with satin doors and locate the display just proud of the brass bezel. */
 function coldStore(b: InteriorBuilder) {
-  const height = b.cutaway ? 1.93 : 2.532;
+  const height = b.cutaway ? PLAN_APPLIANCE_TOP : 2.532;
   b.box('wood', espresso, [13.19, height / 2 + 0.006, -12.581], [0.854, height - 0.012, 0.053]);
   for (const x of [12.777, 13.603]) {
     b.box('wood', walnut, [x, height / 2 + 0.006, -12.223], [0.042, height - 0.012, 0.752]);
   }
-  b.box('metal', shadow, [13.19, 0.967, -12.209], [0.757, 1.899, 0.689], 0.013);
+  const face = b.cutaway ? planFridge : fullFridge;
+  b.box('metal', shadow, [13.19, face.bodyY, -12.209], [0.757, face.bodyHeight, 0.689], 0.013);
   for (const x of [13.001, 13.379]) {
-    b.box('metal', '#676561', [x, 1.265, -11.825], [0.369, 1.277, 0.086], 0.013);
-    b.box('metal', brass, [x < 13.19 ? 13.147 : 13.233, 1.16, -11.764], [0.017, 0.698, 0.038], 0.004);
+    b.box('metal', '#676561', [x, face.doorY, -11.825], [0.369, face.doorHeight, 0.086], 0.013);
+    b.box('metal', brass, [x < 13.19 ? 13.147 : 13.233, face.handleY, -11.764], [0.017, face.handleHeight, 0.038], 0.004);
   }
-  b.box('metal', '#686661', [13.19, 0.34, -11.825], [0.746, 0.529, 0.086], 0.012);
-  b.box('metal', brass, [13.19, 0.554, -11.761], [0.55, 0.012, 0.045]);
-  b.box('metal', shadow, [13.33, 1.46, -11.776], [0.163, 0.178, 0.018]);
+  b.box('metal', '#686661', [13.19, face.drawerY, -11.825], [0.746, face.drawerHeight, 0.086], 0.012);
+  b.box('metal', brass, [13.19, face.pullY, -11.761], [0.55, 0.012, 0.045]);
+  b.box('metal', shadow, [13.33, face.displayY, -11.776], [0.163, face.bezelHeight, 0.018]);
   for (let i = 0; i < 17; i++) {
     b.box('wood', i % 3 ? '#87573a' : oak, [13.632, height / 2 + 0.01, -12.555 + i * 0.042],
       [0.022, height - 0.027, 0.03]);
   }
-  if (b.cutaway) return;
+  if (b.cutaway) {
+    b.box('metal', graphite, [13.19, height - 0.012, -12.209], [0.751, 0.016, 0.681], 0.005);
+    return;
+  }
   b.box('wood', espresso, [13.19, 2.225, -12.214], [0.795, 0.607, 0.688]);
   for (const x of [12.994, 13.386]) {
     b.box('wood', oak, [x, 2.225, -11.853], [0.385, 0.589, 0.035]);

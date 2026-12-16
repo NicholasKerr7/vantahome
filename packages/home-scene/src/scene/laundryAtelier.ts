@@ -1,5 +1,6 @@
 import type { InteriorBuilder } from './interiorBuilder';
 import { addLaundryStack } from './laundryStack';
+import { PLAN_APPLIANCE_TOP } from './planSection';
 import { toiletry } from './primarySpaFixtures';
 
 const petrol = '#264551';
@@ -31,12 +32,15 @@ function linens(b: InteriorBuilder, x: number, base: number, z: number, count: n
 function tower(b: InteriorBuilder) {
   addLaundryStack(b);
   b.local(13.16, -16.058, 0, () => {
-    b.box('wood', shadow, [0, 0.906, 0.11], [0.713, 1.788, 0.21]);
-    const height = b.cutaway ? 1.791 : 2.646;
+    const height = b.cutaway ? PLAN_APPLIANCE_TOP - 0.012 : 2.646;
+    const back = b.cutaway ? height : 1.788;
+    const lining = b.cutaway ? height : 1.789;
+    // On the exposed top, butt the back into the lining to avoid overlapping faces.
+    b.box('wood', shadow, [0, 0.012 + back / 2, 0.11], [b.cutaway ? 0.629 : 0.713, back, 0.21]);
     for (const side of [-1, 1]) {
       b.box('matte', petrol, [side * 0.366, 0.012 + height / 2, 0.42], [0.081, height, 0.84]);
       b.box('metal', champagne, [side * 0.334, 0.012 + height / 2, 0.842], [0.007, height, 0.005]);
-      b.box('wood', walnut, [side * 0.32, 0.907, 0.411], [0.011, 1.789, 0.819]);
+      b.box('wood', walnut, [side * 0.32, b.cutaway ? 0.012 + lining / 2 : 0.907, 0.411], [0.011, lining, 0.819]);
     }
     if (b.cutaway) return;
     b.box('wood', walnut, [0, 2.011, 0.568], [0.653, 0.414, 0.051]);

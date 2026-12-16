@@ -202,7 +202,7 @@ export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '
     const room = builder.build(zone.id);
     addBedroomCurtains(room, zone.id, cutaway);
     if (zone.floor !== floor) room.position.y = UPPER_ELEVATION;
-    if (id === 'laundry') addLaundryLoads(room);
+    if (id === 'laundry') addLaundryLoads(room, cutaway);
     groundFurniture(room, zone.id, interiorBounds[zone.id]);
     detail.add(room);
   }

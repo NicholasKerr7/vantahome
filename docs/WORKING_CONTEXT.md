@@ -51,6 +51,16 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Tall kitchen and laundry appliances after Preview 130
+
+- The fitted refrigerator and stacked machines in Floor Plan and placement
+  now top out at 770 mm under the 780 mm wall cut. Keep the plan readouts,
+  drum centres and hotspot anchors together in `scene/planSection.ts`.
+  Device records, placement footprints and full-height Immersive views are unchanged.
+- Checked 2,310 scene tests, four browser sizes and matching before/after
+  Immersive captures. Web and offline builds completed. Local comparisons
+  are in `work/appliance-section.aRbhC9`. Phone verification remains pending.
+
 ## December 16 — Both corridors and upstairs landing after Preview 130
 
 - A101 and A102 review corrected the two north suite entrances, closet returns,
