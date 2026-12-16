@@ -51,7 +51,18 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## December 16 — Tall kitchen and laundry appliances after Preview 130
+## December 16 — Preview 131 installed over Wi-Fi
+
+- Signed staging build 131 from `cf55042` is in `work/preview131/vantahome.app`.
+  All 10 packaging tests passed. Verified the signature, paired phone coverage,
+  staging identity, bundled scene hash (`8e84e577029d` prefix) and restored
+  release metadata. The signing profile expires December 23 at 05:58 UTC.
+- Updated Preview 130 in place over Wi-Fi. The iPhone reported 131 and the
+  same app process was running 18 seconds after launch. Receipt in
+  `work/preview131-installed-receipt.json`. Floor plan visual inspection and
+  live home switching remain pending. No production or hosted data changes.
+
+## December 16 — Tall kitchen and laundry appliances in Preview 131
 
 - The fitted refrigerator and stacked machines in Floor Plan and placement
   now top out at 770 mm under the 780 mm wall cut. Keep the plan readouts,
@@ -61,7 +72,7 @@ defects from ideas or untested risks.
   Immersive captures. Web and offline builds completed. Local comparisons
   are in `work/appliance-section.aRbhC9`. Phone verification remains pending.
 
-## December 16 — Both corridors and upstairs landing after Preview 130
+## December 16 — Both corridors and upstairs landing in Preview 131
 
 - A101 and A102 review corrected the two north suite entrances, closet returns,
   independent hall linen storage and door swings. The northeast bedroom floor
@@ -70,9 +81,8 @@ defects from ideas or untested risks.
   original asset coordinates. Keep the 780 mm cut and the 27 door identities.
 - Full and cutaway renders, room-only access, 21 sampled positions for each
   door and four browser sizes checked. Captures in `work/all-storage.5RxSDM`.
-  The signed phone preview still needs this update.
 
-## December 16 — Southeast corridor and wardrobe after Preview 130
+## December 16 — Southeast corridor and wardrobe in Preview 131
 
 - Ground plan A101 separates dining storage (D09) from Bedroom 4's folding
   wardrobe (D12). The shared Three.js views now complete the corridor wall,
@@ -82,11 +92,10 @@ defects from ideas or untested risks.
 - All 2,294 scene tests passed. Web and offline scenes rebuilt. Inspected
   the four doors open in a browser, the suite and dining close-ups and the
   isolated floor plan. Local captures are in `work/corridor.W09zzK`.
-  Preview 130 on the phone predates this correction.
 
 ## December 16 — Switch home and keep local scenes and routines
 
-- Source update after Preview 130. Account → Switch home appears for two or
+- In Preview 131, Account → Switch home appears for two or
   more current memberships on the same sign-in. The list uses the verified
   person's memberships and home names. Selecting a home requests that exact
   registry and fresh permissions. Closing the sheet cancels a pending switch.
@@ -101,8 +110,7 @@ defects from ideas or untested risks.
   notification warnings. See `work/homes131.3S1R8i/finalSuite.log`.
 - Verified the account sheet with synthetic data at 320 × 568, 375 × 667,
   440 × 956, 820 × 1180 and 1180 × 820. The offline harness and screenshots
-  are in `work/account-switch-ui.7rWLJ4`. Live two-home acceptance and a new
-  signed iPhone build are pending. No hosted data or production changes.
+  are in `work/account-switch-ui.7rWLJ4`. Live two-home acceptance is pending.
 
 ## December 16 — Preview 130 brings signed-in routines into full controls
 

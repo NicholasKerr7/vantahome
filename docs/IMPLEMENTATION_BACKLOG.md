@@ -5,27 +5,23 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Next iPhone preview — corridors, fitted storage and appliances
+## Preview 131 on iPhone — inspect the floor plan
 
 - Check the kitchen refrigerator and stacked laundry pair sit under the
   cutaway walls. Select each machine separately and verify full height in
-  Immersive. The current phone build predates these changes.
-
+  Immersive.
 - In the ground plan, open both north suite doors and wardrobes. Check the
   doors face across the hall and the fixed linen panel stays separate. In
   Immersive, look through the northeast bifold and northwest walk-in.
 - Open the south hall cupboard with Southeast suite open. Check both bedroom
   wardrobes, the separate dining cupboard and the upstairs guest and landing
   cupboards. Confirm no tall cabinets protrude above the plan or into a passage.
-  Browser and model checks passed. A signed phone build and on-device check
-  are pending.
+  Browser and model checks passed. Visual checks on the iPhone remain pending.
 
-## Switch home — implemented in source after Preview 130
+## Switch home — included in Preview 131
 
-- Include in the next signed staging build. Use one authorized test account
-  with two current homes to verify Account → Switch home, the displayed roles
-  and the selected home after relaunch. Keep the original iPhone routine test
-  on the same account and home until the multi-home build is installed.
+- Use one authorized test account with two current homes to verify
+  Account → Switch home, the displayed roles and the selected home after relaunch.
 - Confirm a paused pendant routine and saved scene survive switching away
   and back. Confirm an expired membership is unavailable and a removed device
   pauses its dependent routines. Verify a single-home account has no picker.
