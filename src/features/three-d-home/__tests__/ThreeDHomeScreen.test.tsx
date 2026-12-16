@@ -1,5 +1,7 @@
-jest.mock('../../home-voice/useForegroundAssistantVoice', () => ({ useForegroundAssistantVoice: () => ({ enabled: false, stop: jest.fn() }) }));
+jest.mock('../../home-voice/useForegroundAssistantVoice', () => ({ useForegroundAssistantVoice: jest.fn(() => ({ enabled: false, stop: jest.fn() })) }));
 import React from 'react';
+import { useForegroundAssistantVoice } from '../../home-voice/useForegroundAssistantVoice';
+import { AppFeedback } from '../../../services/appFeedback';
 import { ArrivalContext, useArrivalCoordinator } from '../../arrival/ArrivalContext';
 import { AppState } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
@@ -20,6 +22,7 @@ let mockSceneProps: SceneSurfaceProps;
 const originalAppState = AppState.currentState;
 jest.mock('@react-navigation/native', () => ({ ...jest.requireActual('@react-navigation/native'), useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate, dispatch: mockDispatch }), useIsFocused: () => mockFocused }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: require('react-native').View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('@expo/vector-icons/Ionicons', () => require('react-native').View);
 jest.mock('@expo/vector-icons', () => ({ Ionicons: require('react-native').View }));
 // Decorative motion has separate lifecycle coverage; keep navigation tests synchronous.
 jest.mock('../../../components/useDecorativeMotion', () => ({ useDecorativeMotion: () => false }));
@@ -278,4 +281,58 @@ test('cache failure releases arrival for retry without unmounting or timing out 
   fireEvent.press(screen.getByLabelText('Reconnect house controls'));
   expect(screen.queryByText('Saved controls are temporarily unavailable. Retry to restore them.')).toBeNull();
   expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'loading' }));
+});
+
+test('a Member can cancel a routine edit without a wake interruption or a stale Guest request reopening it', async () => {
+  const original = useHomeStore.getState();
+  const member = { id: 'person', userId: 'person', name: 'Person', role: 'Member', status: 'home' } as const;
+  useHomeStore.setState({
+    accountUserId: member.id, authenticatedUserId: member.id, activeMemberId: member.id, membershipReady: true,
+    accountHomeId: 'house', activeHomeId: 'house', household: [member], memberPermissionOverrides: [],
+    roomMembers: [{ memberId: member.id, roomIds: ['room'] }],
+    rooms: [{ id: 'room', modelRoomId: 'living', name: 'Living room' }],
+    devices: [{ id: 'registered', name: 'Pendant', kind: 'light', roomId: 'room',
+      modelDeviceId: 'living-light', simulationOnly: true, isOn: false }],
+    realtime: { enabled: true, useMqtt: false, wsUrl: '' }, rules: [], scenes: [],
+    flows: [{ id: 'evening', name: 'After dinner', simulationOnly: true, enabled: true,
+      triggers: [{ type: 'time', hour: 19, minute: 0 }], conditions: [],
+      actions: [{ type: 'set-brightness', deviceId: 'registered', brightness: 30 }] }],
+  });
+  const saved = useHomeStore.getState().flows;
+  const alert = jest.spyOn(AppFeedback, 'alert').mockImplementation(() => undefined);
+  const screen = render(<ThreeDHomeScreen />);
+  try {
+    act(() => mockStatus('ready'));
+    const loadedSurface = screen.getByTestId('scene-surface');
+    const open = mockSceneProps.onDeviceRoutines!;
+    const voice = jest.mocked(useForegroundAssistantVoice);
+    expect(voice.mock.lastCall?.[0].allowed).toBe(true);
+    await act(async () => open('living-light'));
+    fireEvent.press(await screen.findByLabelText('Edit After dinner'));
+    fireEvent.changeText(screen.getByLabelText('Routine name'), 'Discard me');
+    expect(voice.mock.lastCall?.[0].allowed).toBe(false);
+    expect(mockSceneProps.suspended).toBe(true);
+    fireEvent.press(screen.getByLabelText('Go back'));
+    expect(voice.mock.lastCall?.[0].allowed).toBe(false);
+    expect(screen.getByLabelText('Edit After dinner')).toBeTruthy();
+    expect(useHomeStore.getState().flows).toBe(saved);
+    fireEvent.press(screen.getByLabelText('Go back'));
+    expect(voice.mock.lastCall?.[0].allowed).toBe(true);
+    expect(mockSceneProps.suspended).toBe(false);
+    expect(screen.getByTestId('scene-surface')).toBe(loadedSurface);
+
+    act(() => open('living-light'));
+    fireEvent.press(screen.getByLabelText('Edit After dinner'));
+    expect(screen.getByLabelText('Routine name').props.value).toBe('After dinner');
+    act(() => { useHomeStore.setState({ household: [{ ...member, role: 'Guest' }] }); });
+    expect(screen.queryByLabelText('Routine name')).toBeNull();
+    expect(screen.queryByLabelText('Routines')).toBeNull();
+    act(() => open('living-light'));
+    expect(alert).toHaveBeenCalledWith('Routines unavailable', expect.any(String));
+    expect(screen.queryByLabelText('Edit After dinner')).toBeNull();
+    expect(useHomeStore.getState().flows).toBe(saved);
+  } finally {
+    screen.unmount();
+    useHomeStore.setState(original, true);
+  }
 });

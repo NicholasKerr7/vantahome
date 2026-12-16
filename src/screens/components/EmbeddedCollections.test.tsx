@@ -161,6 +161,29 @@ describe('Embedded feature collections', () => {
     expect(button(tree!, 'Evening reminder enabled').props.accessibilityRole).toBe('switch');
   });
 
+  it('reserves space for the saved device card and drops suggestions as text grows', () => {
+    const props = { ...routineProps(), deviceName: 'Pendant', routines: [routines[0]],
+      renderSuggestions: () => <View testID="device-suggestions" /> };
+    act(() => { tree = renderer.create(<EmbeddedAutomations {...props} />); });
+    expect(visibleIds(tree!, 'device-suggestions')).toHaveLength(1);
+    const area = tree!.root.findByProps({ testID: 'routine-page-area' });
+    expect(StyleSheet.flatten(area.props.style).flexBasis).toBeGreaterThanOrEqual(208);
+    mockFontScale = 1.6;
+    act(() => { tree!.update(<EmbeddedAutomations {...props} />); });
+    measure(tree!, 'routine-page-area', 288, 350);
+    expect(visibleIds(tree!, 'device-suggestions')).toHaveLength(0);
+    expect(visibleIds(tree!, 'routine-row-')).toHaveLength(1);
+    expect(button(tree!, 'Next routines page')).toBeUndefined();
+    act(() => {
+      button(tree!, 'New routine').props.onPress();
+      button(tree!, 'Edit Schedule 0').props.onPress();
+      button(tree!, 'Schedule 0 enabled').props.onPress();
+    });
+    expect(props.onCreate).toHaveBeenCalledTimes(1);
+    expect(props.onOpen).toHaveBeenCalledWith(routines[0].id);
+    expect(props.onToggle).toHaveBeenCalledWith(routines[0].id);
+  });
+
   it('exposes a visible escape from the device-specific routine filter', () => {
     const onClearFilter = jest.fn();
     act(() => { tree = renderer.create(<EmbeddedAutomations {...routineProps()} deviceName="Pendant" onClearFilter={onClearFilter} />); });
