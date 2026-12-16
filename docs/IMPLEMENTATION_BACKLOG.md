@@ -5,10 +5,10 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## December 16 — floor plan walls ready for the next Preview
+## Preview 123 — floor plan walls installed on December 16
 
 - The 78 cm wall cut, opening frames and room-only perimeters passed browser
-  checks. On the next iPhone build, check both floors, the front door and
+  checks. On the updated iPhone, check both floors, the front door and
   the kitchen awning, then switch between the primary plan and Immersive.
   Confirm a room-only account still shows just its assigned room.
 

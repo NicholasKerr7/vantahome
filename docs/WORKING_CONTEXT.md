@@ -51,7 +51,7 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## December 16 — finished floor plan walls
+## December 16 — Preview 123 floor plan walls installed over Wi-Fi
 
 - Retain the 780 mm cut on both furnished plans. Matched full-height studies
   obscured the dining area, bathrooms and gym. Immersive and exterior views
@@ -64,7 +64,12 @@ defects from ideas or untested risks.
   grants, model coordinates and saved simulation state are unchanged.
 - Verified the embedded scene build, 2,275 scene tests, eight packaging tests,
   type checks and five browser sizes from 320 × 640 to 1180 × 820, including
-  portrait tablet. The installed Preview 122 predates these visual changes.
+  portrait tablet.
+- Installed signed Preview 123 from `39858a0` over Wi-Fi on the paired iPhone.
+  Verified the embedded scene and native cache key match, the staging build
+  number is 123 and the same process was running at 4 and 20 seconds.
+  Physical visual checks are pending. See `preview123-installed-receipt.json`
+  in the work folder.
 
 ## December 15 — Preview 122 bedroom windows and smart curtains
 
