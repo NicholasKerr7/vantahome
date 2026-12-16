@@ -1,5 +1,6 @@
 import { createEnergyRuntime, advanceEnergySimulation } from '../../../../packages/home-scene/src/energySimulation';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
+import { BEDROOM_TREATMENT_IDS } from '../../../../packages/home-scene/src/bedroomTreatments';
 import { ROOM_DOORS } from '../../../../packages/home-scene/src/roomDoors';
 import { SimulationPersistence } from '../simulationPersistence';
 import { applySceneRestoration, type SceneRestorationDescriptor } from '../../scenes/sceneRestorationModel';
@@ -25,7 +26,7 @@ test('adds newly authored devices without resetting previous simulation settings
   expect(restored.lightingMode).toBe('night');
   expect(restored.deviceStates['utility-gas-meter'].on).toBe(true);
   expect(restored.deviceStates['kitchen-gas-leak'].on).toBe(true);
-  expect(Object.keys(restored.deviceStates)).toHaveLength(119);
+  expect(Object.keys(restored.deviceStates)).toHaveLength(135);
   expect(status).toHaveBeenLastCalledWith('saved');
 });
 
@@ -187,6 +188,7 @@ test('upgrades a Preview 116 cache without losing device settings, energy or the
   await original.awaitSaved('preview:existing-owner-home');
   const [key, raw] = [...storage.values.entries()][0];
   const legacy = JSON.parse(raw) as { state: ReturnType<typeof createDefaultSimulationSnapshot> };
+  for (const id of BEDROOM_TREATMENT_IDS) delete legacy.state.deviceStates[id];
   for (const door of ROOM_DOORS) delete legacy.state.deviceStates[door.id];
   expect(Object.keys(legacy.state.deviceStates)).toHaveLength(92);
   const legacyRaw = JSON.stringify(legacy);

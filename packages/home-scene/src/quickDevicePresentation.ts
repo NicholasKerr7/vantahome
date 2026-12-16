@@ -1,3 +1,4 @@
+import { isSmartCurtain } from './bedroomTreatments';
 import { isPositionDevice, type DeviceDefinition } from './data';
 import { formatCapabilityValue, getCapabilities, isMonitor, quickActionLabel, readDeviceSetting, type DeviceCapability, type DeviceKind } from './deviceCapabilities';
 import type { DeviceState } from './simulationTypes';
@@ -24,13 +25,19 @@ export function primaryDeviceRange(device: DeviceDefinition, state: DeviceState)
   };
 }
 
+/** Name the physical treatment consistently across abbreviated and complete controls. */
+export function coverAccessibleName(device: DeviceDefinition): string {
+  if (isSmartCurtain(device)) return 'smart curtains';
+  return `smart ${device.kind === 'garage' ? 'shutter' : device.kind}`;
+}
+
 /** Keep sensor, appliance and opening actions distinct from ordinary power switches. */
 export function primaryDeviceAction(device: DeviceDefinition, state: DeviceState): { isSwitch: boolean; label: string; accessibleLabel: string } {
   const position = isPositionDevice(device);
   const isSwitch = !position && !isMonitor(device.kind) && !ACTION_KINDS.has(device.kind);
   const label = quickActionLabel(device, state);
   const accessibleLabel = position
-    ? `${state.level > 0 ? 'Close' : 'Open'} smart ${device.kind === 'garage' ? 'shutter' : device.kind}`
+    ? `${state.level > 0 ? 'Close' : 'Open'} ${coverAccessibleName(device)}`
     : isSwitch ? `${device.name} quick power` : `${label} ${device.name}`;
   return { isSwitch, label, accessibleLabel };
 }

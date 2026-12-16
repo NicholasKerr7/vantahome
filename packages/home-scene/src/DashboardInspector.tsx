@@ -7,7 +7,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Grid2X2, Home, SlidersHorizont
 import { DEVICES, ROOMS, getDevice, getRoom, type DeviceDefinition, type DeviceId } from './data';
 import { roomIcon } from './DashboardChrome';
 import { paginateItems } from './dashboardPagination';
-import { DEVICE_ICONS } from './DeviceControlCard';
+import { deviceCardIcon } from './DeviceControlCard';
 import { deviceStatus } from './deviceCapabilities';
 import { PrimaryDeviceRange } from './PrimaryDeviceRange';
 import { primaryDeviceAction } from './quickDevicePresentation';
@@ -55,7 +55,7 @@ function SelectedDeviceSummary({ device, onFullControls }: { device: DeviceDefin
   const toggleDevice = useHomeStore((state) => state.toggleDevice);
   const current = storedState ?? { on: device.defaultOn, level: device.defaultLevel };
   const energyStatus = useCoordinatedEnergyStatus(device, current);
-  const Icon: LucideIcon = DEVICE_ICONS[device.kind];
+  const Icon: LucideIcon = deviceCardIcon(device);
   const action = primaryDeviceAction(device, current);
   const controllable = useHomeStore((state) => canControlSceneDevice(state.access, device.id));
   const reading = supplyPaused ? { value: 'Waiting', caption: 'On · power deferred' } : deviceCardReading(device, current);
@@ -91,7 +91,7 @@ function DashboardDeviceCard({ device, selected }: { device: DeviceDefinition; s
   const selectDevice = useHomeStore((state) => state.selectDevice);
   const current = storedState ?? { on: device.defaultOn, level: device.defaultLevel };
   const energyStatus = useCoordinatedEnergyStatus(device, current);
-  const Icon = DEVICE_ICONS[device.kind];
+  const Icon = deviceCardIcon(device);
   const presentation = hotspotPresentation(device, current);
   return <button type="button" className={`dashboard-device-row dashboard-device-card has-cinematic-artwork ${selected ? 'is-selected' : ''}`} data-inspector-device={device.id} data-device-active={presentation.active && !supplyPaused} data-device-monitoring={presentation.monitoring} data-device-tone={presentation.tone} aria-pressed={selected} onClick={() => selectDevice(device.id)}>
     <CinematicArtwork artwork={deviceArtwork(device)} />

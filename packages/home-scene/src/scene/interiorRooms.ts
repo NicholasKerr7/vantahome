@@ -14,6 +14,7 @@ import { guestBaths, guestBedrooms, guestFinish, isGuestRoom, type GuestRoomId }
 import { addGuestBed } from './guestBed';
 import { addGuestLounge } from './guestLounge';
 import { addGuestBath } from './guestBath';
+import { addBedroomCurtains } from './bedroomCurtains';
 import { addGuestCurtains, guestCeiling } from './guestEnvelope';
 import { InteriorBuilder } from './interiorBuilder';
 import { interiorBounds } from './interiorBounds';
@@ -173,6 +174,7 @@ export function fitInteriors(model: Object3D, cutaway: boolean, isolatedRoom = '
     else if (id === 'master' || id === 'spa' || id === 'dressing') finishSuiteCeiling(builder, id);
     else finishCeiling(builder, id);
     const room = builder.build(zone.id);
+    addBedroomCurtains(room, zone.id, cutaway);
     if (zone.floor !== floor) room.position.y = UPPER_ELEVATION;
     if (id === 'laundry') addLaundryLoads(room);
     groundFurniture(room, zone.id, interiorBounds[zone.id]);

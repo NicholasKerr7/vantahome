@@ -111,3 +111,38 @@ describe('tactile blinds controller', () => {
     expect(position()).toEqual(before);
   });
 });
+
+describe('center-parting curtain controller', () => {
+  it('operates the two fabric panels without changing either window or the original blinds', () => {
+    const id = 'master-curtains';
+    const before = useHomeStore.getState().deviceStates;
+    act(() => root.render(<DeviceControlSheet deviceId={id} onClose={() => undefined} />));
+    expect(container.querySelectorAll('.curtain-panel')).toHaveLength(2);
+    expect(container.querySelector('.blinds-slat')).toBeNull();
+    expect(container.querySelector('input')?.value).toBe('100');
+    click('Close');
+    expect(useHomeStore.getState().deviceStates[id]).toMatchObject({ on: false, level: 0 });
+    for (const panel of container.querySelectorAll('.curtain-panel')) expect(panel.getAttribute('transform')).toBe('scale(1 1)');
+    click('Half50%');
+    click('Close curtains by 5 percent');
+    expect(container.querySelector('output')?.textContent).toBe('45%');
+    click('Open curtains by 5 percent');
+    for (const panel of container.querySelectorAll('.curtain-panel')) expect(panel.getAttribute('transform')).toBe('scale(0.6 1)');
+    click('Open');
+    expect(useHomeStore.getState().deviceStates[id]).toMatchObject({ on: true, level: 100 });
+    for (const other of ['master-window', 'master-window-2', 'master-blinds', 'bedroom-1-curtains']) {
+      expect(useHomeStore.getState().deviceStates[other]).toEqual(before[other]);
+    }
+  });
+
+  it('keeps the fabric preset and restores focus through the advanced controls', () => {
+    act(() => root.render(<DeviceControlSheet deviceId="bedroom-1-curtains" onClose={() => undefined} />));
+    click('Privacy25%');
+    click('More curtains settings');
+    expect(container.textContent).toContain('Routines');
+    expect(document.activeElement?.textContent).toBe('Back to curtains');
+    click('Back to curtains');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('More curtains settings');
+    expect(container.querySelector('input')?.value).toBe('25');
+  });
+});

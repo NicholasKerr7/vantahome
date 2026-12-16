@@ -30,7 +30,7 @@ defects from ideas or untested risks.
 - Device hotspots: quick controls on mobile, full controls available; tablet
   avoids duplicating the adjacent inspector's quick toggle.
 - Simulation first. No hub purchased or connected; NUC 15 is the user's intended
-  hub direction. The 20-space/119-authored-device model and up to 32 household-added
+  hub direction. The 20-space/135-authored-device model and up to 32 household-added
   fixtures are simulation-only.
 - Accepted November 1: bring physical-device detail screens into the same console
   design when preparing real-device integration. Reuse artwork/layout through
@@ -50,6 +50,36 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## December 15 — Preview 122 bedroom windows and smart curtains
+
+- Each suite has its own Smart curtains control. The primary, northwest,
+  southwest and upper guest suites each have two windows and paired tracks.
+  The northeast and southeast suites each have one window. Each of the ten
+  awning windows has a separate position. The primary blind remains independent.
+- Select a bedroom, then Immersive and Window or Window 1 / Window 2. The
+  visible track shares the suite motor. The console has 25%, 50%, 75% presets
+  and 5% steps. Voice resolves curtains and drapes independently of blinds.
+  Bedroom window commands require the on-screen opening controls.
+- The 3D scene uses one pleated mesh per suite and at most three instanced
+  sash batches. Reduced motion settles immediately. Restricted views retain
+  existing scope and do not inherit permissions from the architecture.
+- Migration 031 applied to staging only. Verified one prepared home, 16 new
+  simulation fixtures and a catalog of 135. Existing devices, membership,
+  shared states, physical records and commands stayed unchanged. No shared
+  simulation was active. Local SQL verifies shared upgrades and 167-device limit.
+- All ten views passed at five sizes. In a browser demo, an actual 119-device
+  manifest upgraded and kept curtains at 45%, the primary blind at 37%, left
+  window closed and right window open across reloads. See the treatments
+  logs in the work folder. All 31 migrations passed 1,023 checks locally.
+- Signed Preview 122 installed over Wi-Fi. Verified build number, bundled
+  scene, signature and launch on the paired iPhone after 4 and 20 seconds.
+  The user confirmed paired curtains at Half, with the right window opening
+  independently and the left window and blind unchanged. The final runs passed
+  2,263 scene tests, 1,591 native tests and eight packaging tests, plus types
+  and the tracked-file and history secret scan.
+  Production settings were restored. See preview122-verification.json,
+  preview122-installed-app.json and preview122-processcheck.log in work.
 
 ## December 15 — Preview 121 installed over Wi-Fi
 

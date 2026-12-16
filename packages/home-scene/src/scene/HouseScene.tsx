@@ -1,4 +1,7 @@
 import { useInteriorView } from '../InteriorInspection';
+import { addExteriorCurtains, bedroomCurtains, moveBedroomCurtains } from './bedroomCurtains';
+import { BedroomWindows } from './BedroomWindowSashes';
+import { bedroomWindowScope, prepareBedroomWindows, disposeBedroomWindows } from './bedroomWindows';
 import { fitSharedSpaces, sharedPresentation } from './sharedSpaces';
 import { interiorGroup } from './roomViews';
 import { laundryLoads, turnLaundryLoads } from './laundryDrums';
@@ -59,6 +62,7 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
     : view === 'immersive' && !room.outdoor ? room.floor : null;
   // Connected rooms reuse their geometry while lenses and device scopes change.
   const furnishedGroup = view === 'immersive' ? interiorGroup(room.id) : undefined;
+  const sashScope = model === 'exterior' && !exteriorOnly && !privateRoomId ? bedroomWindowScope(access) : '';
   const shared = sharedPresentation(view, room.id, access);
   const preparedScene = useMemo(() => {
     const copy = privateRoomId ? isolateRoomGeometry(scene, getRoom(privateRoomId), model === 'exterior')
@@ -73,11 +77,13 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
         node.receiveShadow = true;
       }
     });
+    if (sashScope) prepareBedroomWindows(copy, sashScope);
     if (model === 'exterior' && !privateRoomId) copy.add(createHouseExterior(copy));
     if (furnishedFloor) fitInteriors(copy, model !== 'exterior', privateRoomId, furnishedFloor, furnishedGroup, shared === 'downstairs');
     fitSharedSpaces(copy, shared);
+    if (sashScope) addExteriorCurtains(copy, sashScope);
     return copy;
-  }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor, furnishedGroup, shared]);
+  }, [scene, model, exteriorOnly, privateRoomId, furnishedFloor, furnishedGroup, shared, sashScope]);
   useSceneFrameReady(preparedScene, onReady);
 
   useLayoutEffect(() => {
@@ -99,14 +105,17 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   }, [access, deviceStates, exteriorOnly, preparedScene]);
 
   useEffect(() => () => {
+    disposeBedroomWindows(preparedScene);
     disposeInteriors(preparedScene);
     disposeHouseDetail(preparedScene.getObjectByName(HOUSE_DETAIL));
     if (privateRoomId) disposeRoomGeometry(preparedScene);
     if (exteriorOnly) disposeExteriorOverview(preparedScene);
   }, [preparedScene, privateRoomId, exteriorOnly]);
 
+  const curtains = useMemo(() => bedroomCurtains(preparedScene), [preparedScene]);
   const loads = useMemo(() => laundryLoads(preparedScene, access), [preparedScene, access]);
   useFrame((_, delta) => {
+    moveBedroomCurtains(curtains, access, deviceStates, delta, canAnimate.current && !cinematic);
     if (loads.length && canAnimate.current && !cinematic) turnLaundryLoads(loads, deviceStates, delta);
   });
 
@@ -136,7 +145,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
   const roomOnly = requiresRoomIsolation(access, view);
   const inspection = usePavilionInspection();
   const { suite } = useInteriorView();
-  const terrace = !roomOnly && view === 'immersive' && suite?.setting === 'outdoor';
+  const terrace = !roomOnly && view === 'immersive' && (suite?.setting === 'outdoor' || Boolean(suite?.windowId));
   const pavilionRoom = view === 'immersive' && props.roomId === 'utility';
   const studio = pavilionRoom && Boolean(inspection);
   const showSite = !roomOnly && !studio && (view === 'exterior' || view === 'immersive');
@@ -168,6 +177,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
         <group visible={!studio}>
           <HouseModel access={access} roomId={props.roomId} view={view} cinematic={cinematic} deviceStates={visibleStates} reducedMotion={props.reducedMotion} onReady={props.onReady} />
         </group>
+        {!studio && !cinematic && <BedroomWindows {...visibleProps} />}
         {!studio && <RoomDoors {...visibleProps} />}
         {!cinematic && !props.interactionDisabled && studio
           && canViewEnergyFlow(access) && props.pavilionEnergy !== undefined

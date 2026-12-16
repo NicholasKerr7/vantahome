@@ -1,7 +1,7 @@
 import { getDevice } from '../../../packages/home-scene/src/data';
 import { isComfortKind, MAX_CONCIERGE_CONTEXT_AGE_MS, MAX_CONCIERGE_DEVICES } from '../../../shared/home-concierge/contract';
 import { normalizeVoiceText, spokenWholeNumber } from '../home-voice/voiceCommandLanguage';
-import { parseHomeVoiceCommand, type HomeVoiceCommand } from '../home-voice/voiceCommandParser';
+import { parseHomeVoiceCommand, spokenDeviceKind, type HomeVoiceCommand } from '../home-voice/voiceCommandParser';
 import type { AssistantContext, AssistantDevice } from './assistantContext';
 import { localVoiceReply, resolveLocalAssistantVoice, type LocalAssistantResolution } from './localAssistantVoice';
 import { hasVoiceCorrectionPrefix, normalizeVoiceChoice, normalizeVoiceFollowUp } from './voiceConversationLanguage';
@@ -126,6 +126,12 @@ export function currentVoiceClarification(memory: VoiceConversationMemory | null
     choices: options.map(({ id, label }) => ({ id, label, reply: id })) };
 }
 
+// A clarification must probe the exact treatment model, even in a room with both motors.
+function spokenKind(device: AssistantDevice) {
+  const definition = getDevice(device.modelDeviceId);
+  return definition ? spokenDeviceKind(definition) : device.kind;
+}
+
 /** Resolve room vocabulary with the same ambiguity checks as commands, without relying on the original wording. */
 function spokenRoom(question: string, options: PendingChoice[], context: AssistantContext): string | null {
   const definitions = context.devices.flatMap((device) => {
@@ -138,11 +144,14 @@ function spokenRoom(question: string, options: PendingChoice[], context: Assista
     return modelRoomId ? [{ id: modelRoomId, name: room.name }] : [];
   });
   const kinds = new Set(options.filter((option) => option.id.startsWith('room:'))
-    .map((option) => context.devices.find((device) => device.id === option.deviceIds[0])?.kind));
+    .map(option => {
+      const first = context.devices.find(device => device.id === option.deviceIds[0]);
+      return first && spokenKind(first);
+    }));
   const matchingRooms = new Set<string>();
   for (const kind of kinds) {
     if (!kind) continue;
-    const action = kind === 'blinds' ? 'open blinds' : `turn ${kind === 'light' ? 'lights' : kind === 'ac' ? 'air conditioning' : kind} on`;
+    const action = kind === 'blinds' || kind === 'curtains' ? `open ${kind}` : `turn ${kind === 'light' ? 'lights' : kind === 'ac' ? 'air conditioning' : kind} on`;
     // This is a vocabulary probe only: the stored command is separately rebuilt and checked for current permission.
     const probe = parseHomeVoiceCommand(`${action} in ${question.replace(/^(?:in|for) /, '')}`, { devices: definitions, rooms });
     if ('error' in probe) continue;
@@ -202,9 +211,9 @@ function completedRoomCorrection(question: string, targets: AssistantDevice[], c
   if (!hasVoiceCorrectionPrefix(question)) return false;
   const text = normalizeVoiceChoice(question);
   if (!text) return false;
-  const kinds = new Set(targets.map((device) => device.kind));
+  const kinds = new Set(targets.map(spokenKind));
   const options = context.availableRooms.flatMap((room) => {
-    const deviceIds = context.devices.filter((device) => device.roomId === room.id && device.controllable && kinds.has(device.kind))
+    const deviceIds = context.devices.filter((device) => device.roomId === room.id && device.controllable && kinds.has(spokenKind(device)))
       .map((device) => device.id);
     return deviceIds.length ? [{ id: `room:${room.id}`, deviceIds }] : [];
   });

@@ -4613,6 +4613,550 @@
         1.18,
         -6.819
       ]
+    },
+    {
+      "id": "master-window",
+      "kind": "window",
+      "name": "Left window",
+      "roomId": "master",
+      "description": "Primary suite · left window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        8.139,
+        0.93,
+        -16.642
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.854,
+        1.159,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        8.139,
+        1.99,
+        -16.397
+      ]
+    },
+    {
+      "id": "master-window-2",
+      "kind": "window",
+      "name": "Right window",
+      "roomId": "master",
+      "description": "Primary suite · right window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        11.818,
+        0.93,
+        -16.642
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.854,
+        1.159,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        11.818,
+        1.4747,
+        -16.397
+      ]
+    },
+    {
+      "id": "master-curtains",
+      "kind": "blinds",
+      "name": "Smart curtains",
+      "roomId": "master",
+      "description": "Primary suite · Centre-opening drapery for both windows.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        11.818,
+        0.036,
+        -16.21
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        1.28,
+        2.384,
+        0.095
+      ],
+      "mount": "wall",
+      "model": "curtains",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        11.818,
+        2.3,
+        -16.21
+      ]
+    },
+    {
+      "id": "bedroom-1-window",
+      "kind": "window",
+      "name": "Main window",
+      "roomId": "bedroom-1",
+      "description": "Northwest suite · main window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        3.1,
+        1.046,
+        -16.14
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.854,
+        1.159,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        3.1,
+        1.5907,
+        -15.895
+      ]
+    },
+    {
+      "id": "bedroom-1-window-2",
+      "kind": "window",
+      "name": "Side window",
+      "roomId": "bedroom-1",
+      "description": "Northwest suite · side window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        0,
+        0.88,
+        -13.748
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        2.074,
+        1.464,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        0.245,
+        1.5681,
+        -13.748
+      ]
+    },
+    {
+      "id": "bedroom-1-curtains",
+      "kind": "blinds",
+      "name": "Smart curtains",
+      "roomId": "bedroom-1",
+      "description": "Northwest suite · Centre-opening drapery for both windows.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        0.29,
+        0.036,
+        -13.748
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        2.466,
+        2.434,
+        0.095
+      ],
+      "mount": "wall",
+      "model": "curtains",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        0.29,
+        2.35,
+        -13.748
+      ]
+    },
+    {
+      "id": "bedroom-2-window",
+      "kind": "window",
+      "name": "Bedroom window",
+      "roomId": "bedroom-2",
+      "description": "Northeast suite · bedroom window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        10.6,
+        0.94,
+        -16.14
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        1.464,
+        1.159,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        10.6,
+        1.4847,
+        -15.895
+      ]
+    },
+    {
+      "id": "bedroom-2-curtains",
+      "kind": "blinds",
+      "name": "Smart curtains",
+      "roomId": "bedroom-2",
+      "description": "Northeast suite · Centre-opening drapery for the window.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        10.6,
+        0.036,
+        -15.852
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        1.856,
+        2.434,
+        0.095
+      ],
+      "mount": "wall",
+      "model": "curtains",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        10.6,
+        2.35,
+        -15.852
+      ]
+    },
+    {
+      "id": "bedroom-3-window",
+      "kind": "window",
+      "name": "Main window",
+      "roomId": "bedroom-3",
+      "description": "Southwest suite · main window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        6.883,
+        0.94,
+        0
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "dimensions": [
+        0.854,
+        1.159,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        6.883,
+        1.4847,
+        -0.245
+      ]
+    },
+    {
+      "id": "bedroom-3-window-2",
+      "kind": "window",
+      "name": "Side window",
+      "roomId": "bedroom-3",
+      "description": "Southwest suite · side window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        3.083,
+        0.94,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        1.464,
+        1.159,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        3.328,
+        1.4847,
+        -2.2
+      ]
+    },
+    {
+      "id": "bedroom-3-curtains",
+      "kind": "blinds",
+      "name": "Smart curtains",
+      "roomId": "bedroom-3",
+      "description": "Southwest suite · Centre-opening drapery for both windows.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        3.372,
+        0.036,
+        -2.2
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        1.856,
+        2.434,
+        0.095
+      ],
+      "mount": "wall",
+      "model": "curtains",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        3.372,
+        2.35,
+        -2.2
+      ]
+    },
+    {
+      "id": "bedroom-4-window",
+      "kind": "window",
+      "name": "Bedroom window",
+      "roomId": "bedroom-4",
+      "description": "Southeast suite · bedroom window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        14.553,
+        0.94,
+        -4.723
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        1.464,
+        1.159,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        14.308,
+        1.34,
+        -4.723
+      ]
+    },
+    {
+      "id": "bedroom-4-curtains",
+      "kind": "blinds",
+      "name": "Smart curtains",
+      "roomId": "bedroom-4",
+      "description": "Southeast suite · Centre-opening drapery for the window.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        14.264,
+        0.933,
+        -4.723
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        1.856,
+        1.147,
+        0.095
+      ],
+      "mount": "wall",
+      "model": "curtains",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        14.264,
+        1.96,
+        -5.18
+      ]
+    },
+    {
+      "id": "bedroom-5-window",
+      "kind": "window",
+      "name": "Main window",
+      "roomId": "bedroom-5",
+      "description": "Upper guest suite · main window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        6.835,
+        0.93,
+        -0.085
+      ],
+      "rotation": [
+        0,
+        3.141592653589793,
+        0
+      ],
+      "dimensions": [
+        0.854,
+        1.159,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        6.835,
+        1.4747,
+        -0.33
+      ]
+    },
+    {
+      "id": "bedroom-5-window-2",
+      "kind": "window",
+      "name": "Side window",
+      "roomId": "bedroom-5",
+      "description": "Upper guest suite · side window. Top-hinged glazing opens outwards.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        3.156,
+        0.93,
+        -2.315
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        1.464,
+        1.159,
+        0.045
+      ],
+      "mount": "wall",
+      "model": "window-panel",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        3.401,
+        1.4747,
+        -2.315
+      ]
+    },
+    {
+      "id": "bedroom-5-curtains",
+      "kind": "blinds",
+      "name": "Smart curtains",
+      "roomId": "bedroom-5",
+      "description": "Upper guest suite · Centre-opening drapery for both windows.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        3.467,
+        0.036,
+        -2.315
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        1.856,
+        2.374,
+        0.095
+      ],
+      "mount": "wall",
+      "model": "curtains",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        3.467,
+        2.29,
+        -2.315
+      ]
     }
   ],
   "designNotes": [

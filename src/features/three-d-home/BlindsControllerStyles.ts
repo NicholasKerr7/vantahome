@@ -1,4 +1,5 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type Animated } from 'react-native';
+import { CURTAIN_STACK } from '../../../packages/home-scene/src/BlindsControllerArtwork';
 import { theme } from '../../theme/theme';
 
 /** Quiet onyx surfaces keep the saved-position preview in the same family as TV and climate controls. */
@@ -7,6 +8,11 @@ export const blindsControllerMaterials = {
   body: ['#2A2436', '#14101F', '#21172E'] as const,
   window: ['#171220', '#372741', '#191321'] as const,
 };
+
+/** Animate only the fabric widths. Each panel stays fixed to its outer track end. */
+export function curtainPanelMotion(position: Animated.Value) {
+  return { transform: [{ scaleX: position.interpolate({ inputRange: [0, 100], outputRange: [1, CURTAIN_STACK], extrapolate: 'clamp' }) }] };
+}
 
 /** Reflow for larger text while retaining native momentum and full-sized control targets. */
 export const blindsControllerStyles = StyleSheet.create({
@@ -32,6 +38,10 @@ export const blindsControllerStyles = StyleSheet.create({
   keyHint: { color: theme.colors.subtext, fontSize: 10, textAlign: 'center' },
   window: { width: '100%', height: 190, borderRadius: 22, borderWidth: 1, borderColor: '#5E486E', overflow: 'hidden', shadowColor: '#08050D', shadowOpacity: 0.65, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } },
   windowCompact: { height: 142, borderRadius: 18 },
+  curtainFrame: { alignSelf: 'center', height: '100%', aspectRatio: 1.3, maxWidth: '100%' },
+  curtainPanel: { position: 'absolute', top: 0, width: '50%', height: '100%' },
+  curtainLeft: { left: 0, transformOrigin: 'left center' },
+  curtainRight: { right: 0, transformOrigin: 'right center' },
   positionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   positionLarge: { flexWrap: 'wrap' },
   reading: { flex: 1, minWidth: 0, alignItems: 'center' },

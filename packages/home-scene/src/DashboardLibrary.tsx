@@ -2,7 +2,8 @@ import { canNavigateSceneRoom, canViewSceneRoom, canViewSceneDevice } from './sc
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { DEVICES, ROOMS, getRoom, type DeviceDefinition, type DeviceId, type RoomDefinition } from './data';
-import { DEVICE_ICONS } from './DeviceControlCard';
+import { deviceCardIcon } from './DeviceControlCard';
+import { deviceMatchesQuery } from './deviceBrowserSearch';
 import { deviceStatus } from './deviceCapabilities';
 import { useHomeStore } from './state';
 import { roomIcon } from './DashboardChrome';
@@ -57,7 +58,7 @@ function LibraryRoomCard({ room, selected, onSelect }: { room: RoomDefinition; s
 function LibraryDeviceCard({ device, onSelect }: { device: DeviceDefinition; onSelect: () => void }) {
   const storedState = useHomeStore((state) => state.deviceStates[device.id]);
   const current = storedState ?? { on: device.defaultOn, level: device.defaultLevel };
-  const Icon = DEVICE_ICONS[device.kind];
+  const Icon = deviceCardIcon(device);
   const presentation = hotspotPresentation(device, current);
   return <button className="library-item library-device-card has-cinematic-artwork" data-library-device={device.id} data-device-active={presentation.active} data-device-monitoring={presentation.monitoring} data-device-tone={presentation.tone} aria-label={`${device.name}, ${getRoom(device.roomId).name}, ${deviceStatus(device, current)}. Open full controls`} onClick={onSelect}>
     <CinematicArtwork artwork={deviceArtwork(device)} />
@@ -80,7 +81,7 @@ export function DashboardLibrary({ environment, onEnvironment, view, onClose, on
   const assignedOnly = view === 'assigned-rooms';
   const search = query.trim().toLocaleLowerCase();
   const rooms = ROOMS.filter((room) => (assignedOnly ? canViewSceneRoom(access, room.id) : canNavigateSceneRoom(access, room.id)) && `${room.name} ${room.floor} ${room.outdoor ? 'outdoors' : ''}`.toLocaleLowerCase().includes(search)).sort((a, b) => Number(canViewSceneRoom(access, b.id)) - Number(canViewSceneRoom(access, a.id)));
-  const devices = DEVICES.filter((device) => canViewSceneDevice(access, device.id) && `${device.name} ${device.kind} ${getRoom(device.roomId).name}`.toLocaleLowerCase().includes(search));
+  const devices = DEVICES.filter((device) => canViewSceneDevice(access, device.id) && deviceMatchesQuery(device, search));
   const roomPage = paginateItems(rooms, requestedPage, pageSize);
   const devicePage = paginateItems(devices, requestedPage, pageSize);
   const current = roomsView ? roomPage : devicePage;

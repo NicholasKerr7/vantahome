@@ -3,12 +3,14 @@ import { AUTHORED_DEVICES } from './data';
 import { createDefaultDevicePlacement, replaceRuntimeDevices, type RuntimePlacedDevice } from './devicePlacement';
 import { advanceEnergySimulation, createEnergyRuntime } from './energySimulation';
 import { GAS_DEVICE_IDS } from './gasSimulation';
+import { BEDROOM_TREATMENT_IDS } from './bedroomTreatments';
 import { ROOM_DOORS } from './roomDoors';
 import { createDefaultSimulationSnapshot, parseSimulationSnapshotMessage, parseStoredSimulationSnapshotMessage, SIMULATION_CHANNEL, type SimulationSnapshotMessage } from './simulationBridgeProtocol';
 
 /** Reproduce a real pre-117 persisted catalog instead of starting with today's added doors. */
 function previousSnapshot(): SimulationSnapshotMessage {
   const state = createDefaultSimulationSnapshot();
+  for (const id of BEDROOM_TREATMENT_IDS) delete state.deviceStates[id];
   for (const door of ROOM_DOORS) delete state.deviceStates[door.id];
   state.deviceStates['living-light'] = { on: true, level: 27, settings: { color: '#B69CFF', lightColorMode: 'color', scheduleHour: 19 } };
   state.deviceStates['master-blinds'] = { on: true, level: 37, settings: { scheduleEnabled: true } };
@@ -82,5 +84,30 @@ describe('pre-117 stored room-door catalog migration', () => {
     expect(parseSimulationSnapshotMessage(previous)).toBeNull();
     expect(parseSimulationSnapshotMessage(JSON.stringify(previous))).toBeNull();
     expect(parseStoredSimulationSnapshotMessage(previous)).not.toBeNull();
+  });
+});
+
+describe('bedroom windows and curtain upgrade', () => {
+  it('restores a 119-device home, retaining the original blind, door and energy state', () => {
+    const state = createDefaultSimulationSnapshot();
+    for (const id of BEDROOM_TREATMENT_IDS) delete state.deviceStates[id];
+    state.deviceStates['master-blinds'] = { on: true, level: 37, settings: { scheduleEnabled: true } };
+    state.deviceStates['bedroom-1-door'] = { on: true, level: 65 };
+    expect(Object.keys(state.deviceStates)).toHaveLength(119);
+    const saved = JSON.stringify({ channel: SIMULATION_CHANNEL, version: 1, type: 'snapshot', state });
+    expect(parseSimulationSnapshotMessage(saved)).toBeNull();
+    const restored = parseStoredSimulationSnapshotMessage(saved)!.state;
+    const { deviceStates, ...settings } = restored;
+    expect({ ...settings, deviceStates: state.deviceStates }).toEqual(state);
+    expect(deviceStates).toMatchObject(state.deviceStates);
+    for (const id of BEDROOM_TREATMENT_IDS) {
+      const open = id.endsWith('-curtains');
+      expect(deviceStates[id]).toMatchObject({ on: open, level: open ? 100 : 0 });
+    }
+    deviceStates['master-curtains'] = { on: true, level: 45 };
+    deviceStates['master-window'] = { on: true, level: 80 };
+    const updated = JSON.stringify({ ...JSON.parse(saved), state: restored });
+    expect(parseStoredSimulationSnapshotMessage(updated)?.state).toEqual(restored);
+    expect(parseSimulationSnapshotMessage(updated)?.state).toEqual(restored);
   });
 });

@@ -49,7 +49,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera, gl, size } = useThree();
   // Keep flanking lamps, equipment and cabinetry in frame on tall phones.
-  const wideLens = suite && !roomOnly && (suite.setting || isGuestRoom(suite.room) || isFittedRoom(suite.room));
+  const wideLens = suite && !roomOnly && (suite.setting || suite.windowId || isGuestRoom(suite.room) || isFittedRoom(suite.room));
   const extraAngle = wideLens ? MathUtils.clamp((0.69 - size.width / Math.max(1, size.height)) * 72, 0, 15) : 0;
   const defaultFov = view === 'immersive' ? 72 + extraAngle : 42;
   const destination = useRef(new Vector3(27, 23, 14));

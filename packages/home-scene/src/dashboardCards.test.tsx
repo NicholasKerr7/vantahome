@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DEVICES, ROOMS, getDevice } from "./data";
 import { DashboardInspector } from "./DashboardInspector";
 import { DashboardLibrary } from "./DashboardLibrary";
+import { deviceMatchesQuery } from "./deviceBrowserSearch";
 import {
   deviceCardReading,
   libraryCardPageSize,
@@ -92,6 +93,18 @@ describe("selected device reading", () => {
         settings: { gasLeakDetected: true },
       }),
     ).toEqual({ value: "Leak", caption: "Simulation sample" });
+  });
+});
+
+describe("device library search", () => {
+  it("finds renamed drapery by its visible type without matching the blinds motor", () => {
+    const curtain = { ...getDevice("master-curtains")!, name: "Linen" };
+    const blinds = getDevice("master-blinds")!;
+    expect(deviceMatchesQuery(curtain, "Primary curtain")).toBe(true);
+    expect(deviceMatchesQuery(curtain, "linen")).toBe(true);
+    expect(deviceMatchesQuery(curtain, "blinds")).toBe(false);
+    expect(deviceMatchesQuery(blinds, "primary blinds")).toBe(true);
+    expect(deviceMatchesQuery(blinds, "curtains")).toBe(false);
   });
 });
 

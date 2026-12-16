@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowUpRight, Power, X } from 'lucide-react';
 import { getDevice, getRoom, type DeviceDefinition, type DeviceId } from './data';
 import { deviceActionFeedback, deviceStatus, isMonitor } from './deviceCapabilities';
-import { DEVICE_ICONS } from './DeviceControlCard';
+import { deviceCardIcon } from './DeviceControlCard';
 import { PrimaryDeviceRange } from './PrimaryDeviceRange';
 import { primaryDeviceAction, primaryDeviceRange } from './quickDevicePresentation';
 import { hotspotPresentation } from './hotspotPresentation';
@@ -38,7 +38,7 @@ function QuickDeviceControlsContents({ device, current, onClose, onFullControls 
   const controllable = useHomeStore((state) => canControlSceneDevice(state.access, deviceId));
   const action = primaryDeviceAction(device, current);
   const range = primaryDeviceRange(device, current);
-  const Icon = DEVICE_ICONS[device.kind];
+  const Icon = deviceCardIcon(device);
   const ActionIcon = action.isSwitch ? Power : Icon;
   const presentation = hotspotPresentation(device, current);
 

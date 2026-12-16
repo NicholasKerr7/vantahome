@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { DEVICES } from '../../../../../packages/home-scene/src/data';
 import { useHomeStore } from '../../../../store/useHomeStore';
 
 const mockPrepare = jest.fn();
@@ -25,7 +26,7 @@ test('owner sees an explicit simulation introduction without automatic seeding',
   const screen = render(<ModelSimulationSetup />);
   expect(screen.getByText('Your home, in 3D')).toBeTruthy();
   expect(screen.getByText('20 modeled spaces')).toBeTruthy();
-  expect(screen.getByText('92 virtual devices')).toBeTruthy();
+  expect(screen.getByText(`${DEVICES.length} virtual devices`)).toBeTruthy();
   expect(screen.getByText(/^Simulation only/)).toBeTruthy();
   expect(mockPrepare).not.toHaveBeenCalled();
 });

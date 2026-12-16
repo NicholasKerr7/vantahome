@@ -12,33 +12,39 @@ interface Opening {
   operable?: boolean;
 }
 
-/** Blender exports equal-topology panes consecutively in each of the two glazing batches.
- * Read their geometry rather than material names so restricted and full views share the trim.
- */
+/** The GLB keeps one contiguous, equal-sized vertex range per pane on each floor. */
+export function glazingRanges(glass: Mesh) {
+  const panes: (Opening & { start: number; end: number })[] = [];
+  const count = glass.userData.sourceObjectCount;
+  const positions = glass.geometry.getAttribute('position');
+  if (!positions || !Number.isInteger(count) || count <= 0 || positions.count % count !== 0) return panes;
+  const point = new Vector3();
+  const stride = positions.count / count;
+  glass.updateWorldMatrix(true, false);
+  for (let start = 0; start < positions.count; start += stride) {
+    const box = new Box3();
+    for (let i = start; i < start + stride; i++) {
+      box.expandByPoint(point.fromBufferAttribute(positions, i).applyMatrix4(glass.matrixWorld));
+    }
+    const size = box.getSize(new Vector3());
+    const width = Math.max(size.x, size.z);
+    // Reject unrelated geometry if a later export repacks the source objects.
+    if (Math.min(size.x, size.z) > 0.04 || width < 0.4 || width > 2.5 || size.y < 0.4 || size.y > 2.3) continue;
+    const centre = box.getCenter(new Vector3());
+    const yaw = size.x > size.z ? (centre.z < -8 ? Math.PI : 0) : (centre.x < 8 ? -Math.PI / 2 : Math.PI / 2);
+    const operable = glass.userData.movingPaneStarts?.includes(start) === true;
+    panes.push({ centre, yaw, width, height: size.y, start, end: start + stride, operable });
+  }
+  return panes;
+}
+
+/** Keep the fixed surround on every opening, including the ones with moving glass. */
 function exteriorOpenings(source: Object3D): Opening[] {
   const openings: Opening[] = [];
-  const point = new Vector3();
-  source.updateWorldMatrix(true, true);
   for (const floor of ['ground', 'upper']) {
     const glass = source.getObjectByName(`${floor}--glass`);
     if (!(glass instanceof Mesh) || !glass.visible) continue;
-    const count = glass.userData.sourceObjectCount;
-    const positions = glass.geometry.getAttribute('position');
-    if (!positions || !Number.isInteger(count) || count <= 0 || positions.count % count !== 0) continue;
-    const stride = positions.count / count;
-    for (let start = 0; start < positions.count; start += stride) {
-      const box = new Box3();
-      for (let i = start; i < start + stride; i++) {
-        box.expandByPoint(point.fromBufferAttribute(positions, i).applyMatrix4(glass.matrixWorld));
-      }
-      const size = box.getSize(new Vector3());
-      const width = Math.max(size.x, size.z);
-      // Reject unrelated geometry if a later export repacks the source objects.
-      if (Math.min(size.x, size.z) > 0.04 || width < 0.4 || width > 2.5 || size.y < 0.4 || size.y > 2.3) continue;
-      const centre = box.getCenter(new Vector3());
-      const yaw = size.x > size.z ? (centre.z < -8 ? Math.PI : 0) : (centre.x < 8 ? -Math.PI / 2 : Math.PI / 2);
-      openings.push({ centre, yaw, width, height: size.y });
-    }
+    openings.push(...glazingRanges(glass));
     // The kitchen sash is a separate moving device. Only dress the fixed masonry opening.
     if (floor === 'ground') openings.push({
       centre: new Vector3(16.606, 1.595, -11.71), yaw: Math.PI / 2, width: 1.464, height: 0.73, operable: true,

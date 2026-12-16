@@ -1,3 +1,4 @@
+import { suiteHotspot } from './bedroomWindowViews';
 import { showsSuiteMarker } from './suiteViews';
 import { useInteriorView } from '../InteriorInspection';
 import { arrangePavilionMarkers } from './pavilionViews';
@@ -44,8 +45,9 @@ export function HotspotLayout({
       device.roomId === roomId && canViewSceneDevice(access, device.id) && showsPavilionMarker(inspection, device.id)
         && showsSuiteMarker(suite, device.id),
     ).map((definition) => {
-      const { id, hotspot: [x, y, z] } = presentPavilionDevice(definition, pose);
-      return { id, world: new Vector3(x, y + elevation, z) };
+      const device = presentPavilionDevice(definition, pose);
+      const [x, y, z] = suiteHotspot(device, suite);
+      return { id: device.id, world: new Vector3(x, y + elevation, z) };
     });
   }, [roomId, view, access, inspection, pose, markers, suite]);
   useFrame(() => {

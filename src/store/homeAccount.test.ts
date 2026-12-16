@@ -273,7 +273,9 @@ test("the explicitly selected demo remains available without an account", async 
     .toEqual(['entry-camera', 'drive-camera', 'terrace-camera']);
   const cache = JSON.parse((await AsyncStorage.getItem('vantahome-store'))!);
   expect(cache.state.modelCatalogVersion).toBe(1);
-  expect(cache.state.devices).toHaveLength(92);
+  expect(cache.state.devices.map(({ id }: { id: string }) => id)).toEqual(
+    DEVICES.map(({ id }) => id),
+  );
 });
 
 test('a model demo survives reopening without leaking its catalog into an account', async () => {

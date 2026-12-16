@@ -10,6 +10,7 @@
 .blinds-brand strong { font-size: 12px; font-weight: 500; letter-spacing: 4px; }
 .blinds-visual { grid-area: visual; display: grid; justify-items: center; gap: 5px; }
 .blinds-window { width: 250px; max-width: 100%; height: 208px; overflow: visible; filter: drop-shadow(0 9px 7px #06020A80); }
+.curtain-panel { transition: transform 480ms cubic-bezier(.2,.7,.2,1); }
 .blinds-slat { transition: y 480ms cubic-bezier(.2,.7,.2,1), height 480ms cubic-bezier(.2,.7,.2,1); }
 .blinds-reading { text-align: center; }
 .blinds-reading > span { display: block; font-size: 8px; line-height: 1.5; letter-spacing: 1.4px; color: #B7ACCB; }

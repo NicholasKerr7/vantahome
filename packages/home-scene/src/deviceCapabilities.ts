@@ -1,3 +1,4 @@
+import { isSmartCurtain } from './bedroomTreatments';
 import { gateSafetySummary, readGateSetting } from './gateSafetySimulation';
 import type { FireCommand } from './fireSafetySimulation';
 import inventory from './device-capabilities.json';
@@ -49,9 +50,17 @@ const extractorCapabilities = profiles.fan
   .map((capability) => 'field' in capability && capability.field === 'fanSleepMode'
     ? { ...capability, label: 'Quiet mode' } : capability);
 
+// Curtain motors draw horizontally. Their existing signed action IDs stay stable.
+const curtainCapabilities = profiles.blinds.map(capability => {
+  if (capability.id === 'blinds-position-up') return { ...capability, label: 'Open 5%' };
+  if (capability.id === 'blinds-position-down') return { ...capability, label: 'Close 5%' };
+  return capability;
+});
+
 /** Resolve model-specific controls while preserving kind-only schema and persistence callers. */
 export function getCapabilities(kindOrDevice: DeviceKind | FanDeviceProfile): readonly DeviceCapability[] {
   if (typeof kindOrDevice === 'string') return profiles[kindOrDevice];
+  if (isSmartCurtain(kindOrDevice)) return curtainCapabilities;
   return isExtractorFan(kindOrDevice) ? extractorCapabilities : profiles[kindOrDevice.kind];
 }
 
@@ -230,6 +239,7 @@ export function formatCapabilityValue(capability: DeviceCapability, value: Setti
 export function quickActionLabel(device: DeviceDefinition, state: DeviceState): string {
   if (isMonitor(device.kind)) return device.kind === 'smoke' || device.kind === 'gas-leak' ? 'Run self-test' : 'Refresh sample';
   if (device.kind === 'camera') return readDeviceSetting(device, state, 'armed') ? 'Disarm' : 'Arm';
+  if (isSmartCurtain(device)) return state.level > 0 ? 'Close curtains' : 'Open curtains';
   if (['gate', 'garage', 'blinds', 'window', 'door'].includes(device.kind)) return `${state.level > 0 ? 'Close' : 'Open'} ${device.kind === 'garage' ? 'shutter' : device.kind}`;
   if (isLaundryKind(device.kind)) return state.on ? 'Pause' : readLaundryActivity(device.kind, state) === 'paused' ? 'Resume' : 'Start';
   if (device.kind === 'dishwasher') return state.on ? 'Pause' : readDishwasherActivity(state) === 'paused' ? 'Resume' : 'Start';

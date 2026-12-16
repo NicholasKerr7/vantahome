@@ -42,6 +42,17 @@ describe('consistent quick controls across the property', () => {
     }
   });
 
+  it('announces the visible treatment type in both quick-control directions', () => {
+    const curtain = getDevice('master-curtains')!;
+    expect(primaryDeviceAction(curtain, { on: true, level: 35 })).toMatchObject({
+      label: 'Close curtains', accessibleLabel: 'Close smart curtains', isSwitch: false,
+    });
+    expect(primaryDeviceAction(curtain, { on: false, level: 0 })).toMatchObject({
+      label: 'Open curtains', accessibleLabel: 'Open smart curtains', isSwitch: false,
+    });
+    expect(primaryDeviceAction(getDevice('master-blinds')!, { on: false, level: 0 }).accessibleLabel).toBe('Open smart blinds');
+  });
+
   it('updates opening state and volume through their actual settings', () => {
     const blinds = getDevice('master-blinds')!;
     const partial = applyDeviceSetting(blinds.id, { on: false, level: 0 }, 'openPercent', 35);

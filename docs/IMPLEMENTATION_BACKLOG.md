@@ -5,6 +5,17 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Preview 122 — bedroom controls installed on December 15
+
+- Staging and the iPhone now have six smart curtain motors and ten separate
+  bedroom windows. The user confirmed paired curtains at Half and independent
+  right window, left window and blind operation in the primary suite.
+- Reopen from Devices after saving and confirm the same percentages. Check
+  the short southeast curtains above the desk and a two-window guest suite.
+  Exercise room-only permissions on the next household acceptance pass.
+- Keep the fixtures simulated. A physical window integration requires
+  equipment-specific capabilities and independent safety review.
+
 ## Preview 121 — iOS 27 startup verified on December 15
 
 - Installed over Wi-Fi. The user confirmed that the upgraded property loads.

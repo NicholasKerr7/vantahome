@@ -30,7 +30,7 @@ import { deviceCardReading } from "../../../packages/home-scene/src/dashboardCar
 import { hotspotPresentation } from "../../../packages/home-scene/src/hotspotPresentation";
 import type { ControlSnapshot } from "./simulationControlClient";
 import { ControlPagination } from "./ControlPagination";
-import { deviceMatchesQuery } from "./deviceBrowserSearch";
+import { deviceMatchesQuery } from "../../../packages/home-scene/src/deviceBrowserSearch";
 import { useDeviceBrowserFavorites } from "./useDeviceBrowserFavorites";
 import { deviceBrowserStyles as styles } from "./deviceBrowserStyles";
 import CinematicCardArtwork from "../cinematic-artwork/CinematicCardArtwork";

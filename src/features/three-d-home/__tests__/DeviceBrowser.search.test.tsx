@@ -222,6 +222,18 @@ test("explains empty favorites, guards hydration, and hides favorites outside it
   expect(screen.getByLabelText("Living room, 1 devices")).toBeTruthy();
 });
 
+test('finds independent primary curtains and blinds by room without leaking their shared motor kind', () => {
+  const screen = render(<DeviceBrowser snapshot={snapshot} client={client} onSelect={jest.fn()} />);
+  const search = screen.getByLabelText('Search all devices and rooms');
+  fireEvent(search, 'focus');
+  fireEvent.changeText(search, 'primary blinds');
+  expect(screen.getByLabelText(/Window blinds.*Full controls$/)).toBeTruthy();
+  expect(screen.queryByLabelText(/Smart curtains.*Full controls$/)).toBeNull();
+  fireEvent.changeText(search, 'primary curtain');
+  expect(screen.getByLabelText(/Smart curtains.*Full controls$/)).toBeTruthy();
+  expect(screen.queryByLabelText(/Window blinds.*Full controls$/)).toBeNull();
+});
+
 test("keeps compact phone search results actionable and restores cards after submit", () => {
   const onSelect = jest.fn();
   const screen = render(

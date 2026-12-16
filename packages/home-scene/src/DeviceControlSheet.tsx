@@ -3,7 +3,7 @@ import { requestCameraWatch } from './requestCameraWatch';
 import { canViewSceneDevice, canControlSceneDevice } from './sceneAccess';
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { Pencil, Power, X } from 'lucide-react';
-import { DEVICE_ICONS } from './DeviceControlCard';
+import { deviceCardIcon } from './DeviceControlCard';
 import { PagedDeviceControls } from './PagedDeviceControls';
 import { deviceActionFeedback, deviceStatus } from './deviceCapabilities';
 import { hotspotPresentation } from './hotspotPresentation';
@@ -85,7 +85,7 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const toggleDevice = useHomeStore((state) => state.toggleDevice);
-  const Icon = DEVICE_ICONS[device.kind];
+  const Icon = deviceCardIcon(device);
   const presentation = hotspotPresentation(device, current);
   const action = primaryDeviceAction(device, current);
   const ActionIcon = action.isSwitch ? Power : Icon;

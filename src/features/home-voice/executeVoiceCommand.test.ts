@@ -77,6 +77,24 @@ test('turn all lights off reaches all 37 lights in the demo host, voice, scene a
   voice.dispose(); scene.dispose();
 });
 
+test('a spoken drapery position reaches the saved scene without changing the blind or either sash', async () => {
+  const { voice, scene, persistence } = await sharedDemo();
+  const before = scene.getSnapshot().state.deviceStates;
+  const request = parseHomeVoiceCommand('set the primary suite curtains to forty percent');
+  if ('error' in request) throw new Error(request.error);
+  expect(executeVoiceCommand(voice, request.command)).toEqual({ status: 'completed' });
+  await settle();
+  const saved = await persistence.load('demo');
+  for (const states of [voice.getSnapshot().state.deviceStates, scene.getSnapshot().state.deviceStates, saved.deviceStates]) {
+    expect(states['master-curtains']).toMatchObject({ level: 40, on: true });
+    for (const id of ['master-blinds', 'master-window', 'master-window-2', 'bedroom-1-curtains']) {
+      expect(states[id]).toEqual(before[id]);
+    }
+  }
+  voice.dispose();
+  scene.dispose();
+});
+
 test('reports ten held lights for active, acknowledged and cleared fire previews, then completes after reset', async () => {
   const { store, voice, scene, factory } = await sharedDemo();
   scene.runAction('family-smoke', 'smoke-test-alarm');

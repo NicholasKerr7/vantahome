@@ -31,6 +31,7 @@ import { canManageSimulationDevices } from '../../services/simulationDeviceRegis
 import { homeEditorScope } from '../home-shell/homeEditorScope';
 import { TvRemoteControl } from './TvRemoteControl';
 import { ClimateController } from './ClimateController';
+import { isSmartCurtain } from '../../../packages/home-scene/src/bedroomTreatments';
 import { BlindsController } from './BlindsController';
 import { LightingController } from './LightingController';
 import { EnergyController } from './EnergyController';
@@ -197,7 +198,9 @@ function DeviceInspector({ device, state, simulation, canManageEnergy, canViewEn
   const visibleOptionPage = Math.min(Math.floor(optionAnchor / optionSize), Math.max(0, optionCount - 1));
   const options = option?.options.slice(visibleOptionPage * optionSize, (visibleOptionPage + 1) * optionSize);
   const { tone } = hotspotPresentation(device, state);
-  const controllerReturn = device.kind === 'gate' && device.id !== GATE_DEVICE_ID ? undefined : CONTROLLER_RETURN_LABELS[device.kind];
+  const controllerReturn = isSmartCurtain(device)
+    ? { accessible: 'Back to curtains controller', visible: 'Back to curtains' }
+    : device.kind === 'gate' && device.id !== GATE_DEVICE_ID ? undefined : CONTROLLER_RETURN_LABELS[device.kind];
 
   /** Measure the space left by real header, feedback, footer and Dynamic Type sizes. */
   function measureSpace(event: LayoutChangeEvent, choices = false): void {
@@ -215,7 +218,7 @@ function DeviceInspector({ device, state, simulation, canManageEnergy, canViewEn
     disabled={disabled} compact={compact} onMore={() => setAdvancedControls(true)} />;
   if (device.kind === 'ac' && !advancedControls) return <ClimateController device={device} state={state} client={client}
     disabled={disabled} compact={compact} fontScale={fontScale} onMore={() => setAdvancedControls(true)} />;
-  if (device.kind === 'blinds' && !advancedControls) return <BlindsController device={device} state={state} client={client}
+  if (device.kind === 'blinds' && !advancedControls) return <BlindsController device={device} state={state} client={client} motionAllowed={motionAllowed}
     disabled={disabled} compact={compact} fontScale={fontScale} onMore={() => setAdvancedControls(true)} />;
   if (device.kind === 'light' && !advancedControls) return <LightingController device={device} state={state} client={client}
     disabled={disabled} compact={compact} fontScale={fontScale} onMore={() => setAdvancedControls(true)} />;

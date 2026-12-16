@@ -1,4 +1,5 @@
-import { BufferGeometry, Float32BufferAttribute, Shape, ShapeGeometry } from 'three';
+import { Shape, ShapeGeometry } from 'three';
+import { curtainTracks } from './bedroomCurtains';
 import type { InteriorBuilder, Point } from './interiorBuilder';
 
 const champagne = '#c4995d';
@@ -50,34 +51,6 @@ function coastalRelief(b: InteriorBuilder) {
   }
 }
 
-/** Pleated drapery pools just above the floor. Its folds run in front of the blind's full travel. */
-function curtain(b: InteriorBuilder, x: number, width: number, lean: number) {
-  const vertices: number[] = [], indices: number[] = [];
-  const columns = 32;
-  const hem: Point[] = [];
-  for (let row = 0; row <= 8; row++) {
-    const v = row / 8;
-    for (let i = 0; i <= columns; i++) {
-      const u = i / columns;
-      const fold = 8 * Math.PI * u + 0.33 * Math.sin(Math.PI * v) * Math.sin(5 * u);
-      const px = x + (u - 0.5) * width * (1 + 0.15 * v) + Math.sin(Math.PI * v) * lean;
-      const py = 2.479 - 2.439 * v + 0.012 * v ** 4 * Math.sin(fold);
-      const pz = -16.292 + (0.035 + 0.016 * v) * Math.sin(fold) + 0.025 * v ** 5;
-      vertices.push(px, py, pz);
-      if (row === 8 && i % 2 === 0) hem.push([px, py + 0.036, pz]);
-      if (row && i) {
-        const a = row * (columns + 1) + i;
-        indices.push(a, a - 1, a - columns - 1, a - 1, a - columns - 2, a - columns - 1);
-      }
-    }
-  }
-  const folds = new BufferGeometry();
-  folds.setAttribute('position', new Float32BufferAttribute(vertices, 3));
-  folds.setIndex(indices);
-  b.mesh('fabric', '#bba58b', folds);
-  b.tube('fabric', '#9f8972', hem, 0.005);
-}
-
 /** Centre the fluted millwork between the blind track and terrace-side window. Keep the AC fascia clear. */
 export function addPrimaryGallery(b: InteriorBuilder) {
   if (b.cutaway) return;
@@ -91,11 +64,9 @@ export function addPrimaryGallery(b: InteriorBuilder) {
     const x = 10 + sign * 1.218;
     b.box('metal', champagne, [x, 1.269, -16.458], [0.028, 2.506, 0.016]);
     b.box('lamp', '#f1c988', [x, 1.269, -16.446], [0.01, 2.49, 0.009]);
-    const axis = sign < 0 ? 8.139 : 11.818;
-    b.box('wood', shadow, [axis, 2.482, -16.315], [1.28, 0.054, 0.193]);
-    b.box('metal', champagne, [axis, 2.452, -16.22], [1.25, 0.011, 0.015]);
-    curtain(b, axis + sign * 0.484, 0.268, sign * 0.042);
-    curtain(b, axis - sign * 0.464, 0.202, -sign * 0.018);
+    const [axis, , , length, top] = curtainTracks.master[sign < 0 ? 0 : 1]!;
+    b.box('wood', shadow, [axis, top, -16.315], [length, 0.054, 0.193]);
+    b.box('metal', champagne, [axis, top - 0.03, -16.22], [length - 0.03, 0.011, 0.015]);
     // A brass band and vertical ribs turn the existing switchable drum shade into a pleated lamp.
     const lampX = 10 + sign * 1.345;
     for (const y of [0.844, 1.004]) b.drum('metal', champagne, [lampX, y, -15.9], [0.259, 0.008, 0.259], 1, 0, 32);

@@ -230,3 +230,26 @@ test.each([320, 360, 375])('a narrow %spt tall phone retains the compact panel',
   const { screen } = renderInspector();
   expect(screen.UNSAFE_getByType(BlindsController).props.compact).toBe(true);
 });
+
+test('curtain controls target their own track and preserve advanced settings navigation', () => {
+  const { screen, props, client } = renderInspector();
+  const deviceId = 'master-curtains';
+  screen.rerender(<DeviceControlsSheet {...props} deviceId={deviceId} />);
+  expect(screen.getByTestId('curtain-panel-left', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByTestId('curtain-panel-right', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryByTestId('blinds-window-preview', { includeHiddenElements: true })).toBeNull();
+  expect(screen.getByLabelText('Curtains 100 percent open')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Close curtains fully'));
+  expect(client.runAction).toHaveBeenLastCalledWith(deviceId, 'blinds-command-close');
+  fireEvent.press(screen.getByLabelText('Close curtains by 5 percent'));
+  expect(client.runAction).toHaveBeenLastCalledWith(deviceId, 'blinds-position-down');
+  fireEvent.press(screen.getByRole('radio', { name: 'Privacy: 25 percent open' }));
+  expect(client.setSetting).toHaveBeenLastCalledWith(deviceId, 'openPercent', 25);
+  fireEvent.press(screen.getByLabelText('More curtains controls'));
+  expect(screen.getByLabelText('Open position')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Back to curtains controller'));
+  expect(screen.getByTestId('curtain-window-preview', { includeHiddenElements: true })).toBeTruthy();
+  screen.rerender(<DeviceControlsSheet {...props} />);
+  expect(screen.getByTestId('blinds-window-preview', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryByTestId('curtain-window-preview', { includeHiddenElements: true })).toBeNull();
+});

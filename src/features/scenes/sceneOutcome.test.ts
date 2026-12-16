@@ -18,6 +18,17 @@ function outcome(actions: SceneAction[], directory = devices) {
 }
 
 describe('scene outcome previews', () => {
+  it('separates curtain sets from blinds with the same position, including renamed devices', () => {
+    const directory: Device[] = [
+      { id: 'master-blinds', name: 'Window blinds', kind: 'blinds', roomId: 'master', isOn: true },
+      { id: 'custom', modelDeviceId: 'master-curtains', name: 'Linen', kind: 'blinds', roomId: 'master', isOn: true },
+      { id: 'bedroom-2-curtains', name: 'Smart curtains', kind: 'blinds', roomId: 'bedroom-2', isOn: true },
+    ];
+    const actions: SceneAction[] = directory.map(({ id }) => ({ type: 'patch', deviceId: id, patch: { openPercent: 50 } }));
+    expect(outcome(actions, directory).effects).toEqual(['Window blinds: 50% open', '2 curtain sets: 50% open']);
+    expect(outcome([actions[1]], directory).summary).toBe('Linen: 50% open');
+  });
+
   it('describes different authored moods from actual targets rather than the first device names', () => {
     const directory = DEVICES.map((device) => ({ ...device, isOn: true }));
     const summaries = createModelScenes().map((scene) => sceneOutcome(scene, directory, true).summary);

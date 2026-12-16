@@ -19,7 +19,7 @@ import { canPrepareModelSimulation, prepareModelSimulation } from './modelSimula
 
 const initial = useHomeStore.getInitialState();
 const owner = { id: 'owner', role: 'Owner' as const, name: 'Owner', status: 'home' as const };
-const receipt = { homeId: 'home', status: 'created', catalogVersion: 2, roomCount: 20, deviceCount: 119 };
+const receipt = { homeId: 'home', status: 'created', catalogVersion: 3, roomCount: 20, deviceCount: 135 };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -129,5 +129,8 @@ test('the server catalog contains the exact reviewed authored identities, names,
   expect(JSON.parse(rooms!)).toEqual(ROOMS.map(({ id, name }) => ({ id, name })));
   const addition = readFileSync(resolve(__dirname, '../../supabase/migrations/030_model_room_doors.sql'), 'utf8');
   const doors = JSON.parse(addition.match(/\$room_doors\$([\s\S]*?)\$room_doors\$/)![1]) as { id: string; name: string; roomId: string }[];
-  expect([...JSON.parse(devices!), ...doors.map(({ id, name, roomId }) => ({ id, name, roomId, kind: 'door' }))]).toEqual(DEVICES.map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })));
+  const upgrade = readFileSync(resolve(__dirname, '../../supabase/migrations/031_model_bedroom_treatments.sql'), 'utf8');
+  const treatments = JSON.parse(upgrade.match(/\$treatments\$([\s\S]*?)\$treatments\$/)![1]);
+  expect(treatments).toEqual(DEVICES.slice(119).map(({ id, roomId, name, kind, defaultLevel }) => ({ id, roomId, name, kind, defaultLevel })));
+  expect([...JSON.parse(devices!), ...doors.map(({ id, name, roomId }) => ({ id, name, roomId, kind: 'door' }))]).toEqual(DEVICES.slice(0, 119).map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })));
 });

@@ -171,3 +171,27 @@ test.each(['Actually, make it -1%.', 'Actually, make it 101%.'])(
     expect(isVoiceFollowUp(phrase, memory, context, now + 1)).toBe(false);
     expect(resolveVoiceConversation(phrase, context, memory, now + 1).resolution.kind).not.toBe('command');
   });
+
+test('clarifies a curtain request by permitted bedroom and retains only that motor for corrections', () => {
+  const context = reliabilityContext();
+  const pending = resolveVoiceConversation('close the curtains', context, null, now);
+  expect(pending.clarification?.choices).toHaveLength(6);
+  const selected = resolveVoiceConversation('the north west bedroom', context, pending.memory, now + 1);
+  expect(selected.resolution).toMatchObject({ kind: 'command',
+    command: { type: 'position', deviceIds: ['bedroom-1-curtains'], value: 0 } });
+  const memory = completedMemory(context, 'set primary suite curtains to forty percent');
+  expect(resolveVoiceConversation('actually make them 65 percent', context, memory, now + 1).resolution)
+    .toMatchObject({ kind: 'command', command: { type: 'position', deviceIds: ['master-curtains'], value: 65 } });
+});
+
+test('curtain commands stay inside the current voice grant, with glazing controlled separately', () => {
+  const context = reliabilityContext();
+  const guest = reliabilityContext(true);
+  const readonly = { ...context, devices: context.devices.map(device => ({ ...device, controllable: false })) };
+  for (const scope of [guest, readonly]) {
+    const result = resolveVoiceConversation('close primary suite curtains', scope, null, now);
+    expect(result.resolution.kind).toBe('reply');
+    expect(result.memory).toBeNull();
+  }
+  expect(resolveVoiceConversation('open primary suite windows', context, null, now).resolution.kind).toBe('reply');
+});

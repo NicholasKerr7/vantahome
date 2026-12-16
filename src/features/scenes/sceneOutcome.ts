@@ -1,3 +1,5 @@
+import { isSmartCurtain } from '../../../packages/home-scene/src/bedroomTreatments';
+import { getDevice } from '../../../packages/home-scene/src/data';
 import type { Device, Scene, SceneAction } from '../../store/useHomeStore';
 
 type SceneTarget = { device: Device; patch: Partial<Device>; togglesPower: boolean };
@@ -121,7 +123,7 @@ function lightEffect(targets: readonly SceneTarget[]): string | null {
   return `Lights: ${parts.join(' / ')}`;
 }
 
-/** Group equivalent climate/media targets, while preserving different explicit setpoints. */
+/** Group equivalent targets, while preserving different explicit setpoints. */
 function groupedEffects(targets: readonly SceneTarget[], label: string): string[] {
   if (!targets.length) return [];
   const intents = new Map<string, SceneTarget[]>();
@@ -139,13 +141,28 @@ export function sceneOutcome(scene: Pick<Scene, 'actions'>, devices: readonly De
   const lights = targets.filter(({ device }) => device.kind === 'light');
   const televisions = targets.filter(({ device }) => device.kind === 'tv');
   const climate = targets.filter(({ device }) => device.kind === 'ac');
-  const blinds = targets.filter(({ device }) => device.kind === 'blinds');
+  // A renamed covering keeps its model identity even when its household ID differs.
+  const blinds: SceneTarget[] = [];
+  const curtains: SceneTarget[] = [];
+  for (const target of targets) {
+    const { device } = target;
+    if (device.kind !== 'blinds') continue;
+    const model = getDevice(device.modelDeviceId ?? device.id);
+    if (model && isSmartCurtain(model)) curtains.push(target);
+    else blinds.push(target);
+  }
   const entries = targets.filter(({ device }) => ['gate', 'garage', 'door', 'window'].includes(device.kind));
   const cameras = targets.filter(({ device }) => device.kind === 'camera');
   const safety = targets.filter(({ device }) => ['gas-meter', 'gas-leak', 'smoke', 'stove', 'water'].includes(device.kind));
   const important = [...entries, ...cameras, ...safety];
   const categories = [entries.length ? 'entry' : '', cameras.length ? 'camera' : '', safety.length ? 'safety' : ''].filter(Boolean);
-  const primaryEffects = [lightEffect(lights), ...groupedEffects(televisions, 'TVs'), ...groupedEffects(climate, 'AC units'), ...groupedEffects(blinds, 'blinds')].filter((effect): effect is string => effect !== null);
+  const primaryEffects = [
+    lightEffect(lights),
+    ...groupedEffects(televisions, 'TVs'),
+    ...groupedEffects(climate, 'AC units'),
+    ...groupedEffects(blinds, 'blinds'),
+    ...groupedEffects(curtains, 'curtain sets'),
+  ].filter((effect): effect is string => effect !== null);
   const effects = primaryEffects.length ? primaryEffects : targets.map(targetEffect);
   if (unavailable) effects.push('Unavailable device actions');
   return {

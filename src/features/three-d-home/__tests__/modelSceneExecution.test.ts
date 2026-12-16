@@ -13,6 +13,7 @@ import {
 } from "../../../../packages/home-scene/src/gasSimulation";
 import { readDeviceSetting } from "../../../../packages/home-scene/src/deviceCapabilities";
 import { getDevice } from "../../../../packages/home-scene/src/data";
+import { sceneEditChangesBehavior } from "../../scenes/sceneEdits";
 import { simulationPersistence } from "../simulationPersistence";
 import {
   modelSceneCatalog,
@@ -193,13 +194,24 @@ test("a normalized no-op action save and rename retain authored atmosphere, but 
   ).toBe("night");
   await useHomeStore.getState().runScene(scene.id);
   expect((await simulationPersistence.load("demo")).night).toBe(true);
-  useHomeStore
-    .getState()
-    .updateScene(scene.id, { scope: "room", roomId: "living" });
-  expect(
-    useHomeStore.getState().scenes.find((entry) => entry.id === scene.id)
-      ?.modelPreset,
-  ).toBeUndefined();
+  const roomScope = { scope: "room", roomId: "living" } as const;
+  expect(sceneEditChangesBehavior(scene, roomScope)).toBe(true);
+
+  // Keeping the other rooms' commands would violate the new room scope.
+  const before = useHomeStore.getState();
+  expect(() => before.updateScene(scene.id, roomScope)).toThrow(
+    "A scene device or room is unavailable",
+  );
+  expect(useHomeStore.getState().scenes).toEqual(before.scenes);
+
+  const livingActions = actions.filter(
+    (action) => getDevice(action.deviceId)?.roomId === roomScope.roomId,
+  );
+  expect(livingActions.length).toBeGreaterThan(0);
+  before.updateScene(scene.id, { ...roomScope, actions: livingActions });
+  const updated = useHomeStore.getState().scenes.find((entry) => entry.id === scene.id);
+  expect(updated).toMatchObject({ ...roomScope, actions: livingActions });
+  expect(updated?.modelPreset).toBeUndefined();
 });
 
 test("a pending native gas update remains authoritative before the sync session has mounted", async () => {

@@ -1,4 +1,5 @@
 import { DEVICES, ROOMS, isPositionDevice, type DeviceDefinition, type RoomDefinition } from '../../../packages/home-scene/src/data';
+import { isBedroomTreatment, isSmartCurtain } from '../../../packages/home-scene/src/bedroomTreatments';
 import { isMonitor } from '../../../packages/home-scene/src/deviceCapabilities';
 import { hasVoicePhrase, normalizeSingleVoiceCommand, normalizeVoiceText, spokenWholeNumber } from './voiceCommandLanguage';
 
@@ -33,6 +34,7 @@ const KIND_ALIASES: Readonly<Record<string, readonly string[]>> = {
   light: ['lights', 'light', 'lamps', 'lamp', 'lighting'], fan: ['fans', 'fan'],
   ac: ['air conditioning', 'air conditioner', 'air conditioners', 'ac', 'thermostat', 'temperature'],
   tv: ['television', 'tv'], blinds: ['blinds', 'window blinds'], gate: ['gate'],
+  curtains: ['curtains', 'curtain', 'smart curtains', 'smart curtain', 'drapes', 'drapery'],
   door: ['door', 'front door'], garage: ['garage', 'roller door'], window: ['window', 'windows'],
   speaker: ['speakers', 'speaker'], sprinkler: ['irrigation', 'sprinkler'],
   washer: ['washer', 'washing machine'], dryer: ['dryer'], vacuum: ['vacuum', 'robot vacuum'],
@@ -67,8 +69,15 @@ function removeRoom(target: string, alias: string): string | null {
   return null;
 }
 
+// Curtains and blinds share a position protocol. Never treat those names as interchangeable.
+export function spokenDeviceKind(device: DeviceDefinition) {
+  return isSmartCurtain(device) ? 'curtains' : device.kind;
+}
+
 /** Exact names and IDs remain available after household additions or renaming. */
 function namedDevices(target: string, devices: readonly DeviceDefinition[]): DeviceDefinition[] {
+  // Resolve shared motor vocabulary by model even if a user renames another device to match it.
+  if (KIND_ALIASES.curtains.includes(target) || KIND_ALIASES.blinds.includes(target)) return [];
   return devices.filter((device) => [normalizeVoiceText(device.id), normalizeVoiceText(device.name)].includes(target));
 }
 
@@ -102,7 +111,7 @@ function resolveDevices(target: string, context: HomeVoiceContext): { devices: D
   if (named.length === 1) return { devices: named };
   if (named.length > 1) return { error: AMBIGUOUS };
   const kind = Object.entries(KIND_ALIASES).find(([, aliases]) => aliases.includes(name))?.[0];
-  const devices = kind ? devicesInScope.filter((device) => device.kind === kind) : [];
+  const devices = kind ? devicesInScope.filter((device) => spokenDeviceKind(device) === kind) : [];
   if (!devices.length) return { error: NOT_FOUND };
   if (devices.length > 1 && !roomId && !all) return { error: AMBIGUOUS };
   return { devices };
@@ -139,12 +148,25 @@ export function parseHomeVoiceCommand(input: string, context: HomeVoiceContext =
   const result = resolveDevices(intent.target, context);
   if ('error' in result) return result;
   const devices = result.devices;
+  // New physical openings require the explicit device console. A voice group may not silently expand.
+  if (devices.some(device => device.kind === 'window' && isBedroomTreatment(device.id))) {
+    return { error: 'Use the bedroom window controls to review that opening.' };
+  }
+  if (type === 'brightness' && devices.every(isSmartCurtain)) {
+    if (!/^set .+? to .+?(?:%|percent)(?: (?:in|for) .+)?$/.test(phrase)
+      || /\bbrightness\b/.test(phrase) || Number(value) < 0 || Number(value) > 100) {
+      return { error: 'Set the curtains to a position from 0 to 100 percent.' };
+    }
+    const deviceIds = devices.map(device => device.id);
+    const label = devices.length === 1 ? devices[0].name : `${devices.length} curtain sets`;
+    return { command: { type: 'position', deviceIds, value: Number(value) }, description: `${label} set to ${value}% open` };
+  }
   if (type === 'power' && devices.some((device) => isMonitor(device.kind) || isPositionDevice(device) || ['camera', 'gas-meter', 'gas-leak', 'battery', 'solar', 'energy'].includes(device.kind))) {
-    return { error: 'Use full controls for this device. For doors, gates, and blinds, say “open” or “close”.' };
+    return { error: 'Use full controls for this device. For doors, gates, blinds and curtains, say “open” or “close”.' };
   }
   if (type === 'brightness' && (devices.some((device) => device.kind !== 'light') || Number(value) < 0 || Number(value) > 100)) return { error: 'Brightness commands need a light and a value from 0 to 100 percent.' };
   if (type === 'temperature' && (devices.some((device) => device.kind !== 'ac') || Number(value) < 18 || Number(value) > 26)) return { error: 'Air conditioning accepts 18 to 26 degrees Celsius.' };
-  if (type === 'position' && devices.some((device) => !isPositionDevice(device))) return { error: 'Open and close commands work with blinds, gates, doors, and windows.' };
+  if (type === 'position' && devices.some((device) => !isPositionDevice(device))) return { error: 'Open and close commands work with blinds, curtains, gates, doors and windows.' };
   const deviceIds = devices.map((device) => device.id);
   const label = devices.length === 1 ? devices[0].name : `${devices.length} devices`;
   if (type === 'power') return { command: { type, deviceIds, on: Boolean(value) }, description: `${label} turned ${value ? 'on' : 'off'}` };

@@ -52,3 +52,32 @@ test('uses a supplied renamed catalog and never falls back to global model devic
   expect(parseHomeVoiceCommand('turn kitchen lights on', context)).toHaveProperty('error');
   expect(parseHomeVoiceCommand('turn all lights off', context)).toMatchObject({ command: { deviceIds: ['living-light'] } });
 });
+
+test.each([
+  ['open the primary suite blinds', 'master-blinds', 100],
+  ['close the primary bedroom curtains', 'master-curtains', 0],
+  ['open the drapes in the north west bedroom', 'bedroom-1-curtains', 100],
+  ['set northeast suite curtains to forty percent', 'bedroom-2-curtains', 40],
+  ['set smart curtains to 65% in the southwest suite', 'bedroom-3-curtains', 65],
+  ['close curtains in this room', 'bedroom-4-curtains', 0],
+  ['set the upper guest suite curtain to 0 percent', 'bedroom-5-curtains', 0],
+] as const)('separates spoken drapes from blinds and physical sashes: %s', (phrase, id, value) => {
+  expect(parseHomeVoiceCommand(phrase, { selectedRoomId: 'bedroom-4' })).toMatchObject({
+    command: { type: 'position', value, deviceIds: [id] },
+  });
+});
+
+test('whole-house treatment requests never cross from drapes to blinds or to glazing', () => {
+  const curtains = DEVICES.filter(device => device.model === 'curtains').map(device => device.id);
+  expect(curtains).toHaveLength(6);
+  expect(parseHomeVoiceCommand('open all curtains')).toMatchObject({ command: { deviceIds: curtains } });
+  expect(parseHomeVoiceCommand('close all blinds')).toMatchObject({ command: { deviceIds: ['master-blinds'] } });
+  expect(parseHomeVoiceCommand('open primary suite blinds', { devices: DEVICES.filter(device => device.model === 'curtains') })).toHaveProperty('error');
+});
+
+test.each(['open all windows', 'open primary suite windows', 'close primary suite side window',
+  'open curtains', 'set primary suite curtains to 105%', 'set primary suite curtains to 40 degrees',
+  'turn on primary suite curtains', 'dim primary suite curtains to 10%', 'set curtains brightness to 20%'])(
+  'requires deliberate, bounded treatment instructions: %s', phrase => {
+    expect(parseHomeVoiceCommand(phrase)).toHaveProperty('error');
+  });

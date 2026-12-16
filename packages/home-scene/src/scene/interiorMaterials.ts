@@ -5,7 +5,7 @@ import type { Finish } from './interiorBuilder';
 const finishSettings: Record<Finish, [roughness: number, metalness: number]> = {
   wood: [0.41, 0.02], stone: [0.34, 0.03], fabric: [0.89, 0], rug: [0.95, 0], floor: [0.53, 0.02],
   water: [0.155, 0.14], mirror: [0.27, 0.19],
-  parquet: [0.46, 0.02], pane: [0.09, 0.19], voile: [0.86, 0],
+  parquet: [0.46, 0.02], pane: [0.09, 0.19],
   matte: [0.67, 0], metal: [0.31, 0.67], glass: [0.15, 0.62], leaf: [0.57, 0], lamp: [0.38, 0.1],
 };
 
@@ -72,9 +72,9 @@ export function interiorMaterial(finish: Finish) {
   const [roughness, metalness] = finishSettings[finish];
   const material = new MeshStandardMaterial({ vertexColors: true, roughness, metalness, side: DoubleSide });
   material.name = 'Seaview ' + finish;
-  if (finish === 'pane' || finish === 'voile') {
+  if (finish === 'pane') {
     material.transparent = true;
-    material.opacity = finish === 'voile' ? 0.59 : 0.15;
+    material.opacity = 0.15;
     material.depthWrite = false;
     material.forceSinglePass = true;
   }

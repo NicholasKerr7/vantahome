@@ -28,6 +28,8 @@ import {
 import { UPPER_ELEVATION, readDevice, type HouseSceneProps } from './types';
 import { usePageMotion } from './usePageMotion';
 import { openingFraction, shutterPose } from './deviceMotion';
+import { suiteHotspot } from './bedroomWindowViews';
+import { isBedroomTreatment } from '../bedroomTreatments';
 import { BLINDS_GEOMETRY, getBlindsPose } from '../blinds';
 import { readLabLightState } from '../lightAppearance';
 import type { LabLightState } from '../renderer-lab/lightStates';
@@ -434,7 +436,7 @@ export function Devices({
           && showsPavilionMarker(inspection, device.id) && showsSuiteMarker(suite, device.id);
         return (
           <group key={device.id} position={[0, elevation, 0]}>
-            {!isPavilionDevice(device.id) && (full || !onSuiteCeiling(device.id)) && <Fixture
+            {!isPavilionDevice(device.id) && !isBedroomTreatment(device.id) && (full || !onSuiteCeiling(device.id)) && <Fixture
               device={device}
               state={state}
               reducedMotion={reducedMotion}
@@ -446,8 +448,8 @@ export function Devices({
               <Hotspot
                 id={device.id}
                 label={device.name}
-                icon={SYMBOLS[device.kind] ?? '◉'}
-                position={device.hotspot}
+                icon={device.model === 'curtains' ? '◫' : SYMBOLS[device.kind] ?? '◉'}
+                position={suiteHotspot(device, suite)}
                 on={hotspot.active}
                 monitoring={hotspot.monitoring}
                 stateLabel={hotspot.stateLabel}

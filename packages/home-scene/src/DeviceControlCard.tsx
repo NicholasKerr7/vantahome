@@ -1,16 +1,23 @@
-import { ArrowDown, ArrowUp, BatteryCharging, Camera, Coffee, DoorClosed, Droplets, Fan, Fence, Flame, Gauge, Lightbulb, Microwave, PanelTop, PlugZap, Refrigerator, ShieldAlert, SlidersHorizontal, Snowflake, Sun, Tv, Volume2, WashingMachine, Wind, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, FoldHorizontal, GalleryHorizontal, UnfoldHorizontal, BatteryCharging, Camera, Coffee, DoorClosed, Droplets, Fan, Fence, Flame, Gauge, Lightbulb, Microwave, PanelTop, PlugZap, Refrigerator, ShieldAlert, SlidersHorizontal, Snowflake, Sun, Tv, Volume2, WashingMachine, Wind, type LucideIcon } from 'lucide-react';
+import { isSmartCurtain } from './bedroomTreatments';
 import { formatDeviceLevel, getDevice, isPositionDevice, type DeviceDefinition, type DeviceId } from './data';
 import { deviceStatus, getCapabilities, hasLegacyLevel, isMonitor, quickActionLabel, readDeviceSetting } from './deviceCapabilities';
+import { coverAccessibleName } from './quickDevicePresentation';
 import { CapabilityControls } from './CapabilityControls';
 import { useHomeStore } from './state';
 
-export const DEVICE_ICONS: Record<DeviceDefinition['kind'], LucideIcon> = {
+const DEVICE_ICONS: Record<DeviceDefinition['kind'], LucideIcon> = {
   light: Lightbulb, fan: Fan, tv: Tv, washer: WashingMachine, ac: Snowflake, blinds: SlidersHorizontal, gate: Fence,
   coffee: Coffee, fridge: Refrigerator, garage: PanelTop, door: DoorClosed, vacuum: Gauge, camera: Camera, window: PanelTop,
   stove: Flame, dryer: Wind, dishwasher: Droplets, microwave: Microwave, energy: PlugZap, water: Droplets,
   'water-heater': Flame, air: Wind, sprinkler: Droplets, speaker: Volume2, smoke: ShieldAlert,
   generator: PlugZap, battery: BatteryCharging, solar: Sun, 'gas-meter': Gauge, 'gas-leak': ShieldAlert,
 };
+
+/** A shared motor type still needs separate artwork for pleated fabric and horizontal blinds. */
+export function deviceCardIcon(device: DeviceDefinition): LucideIcon {
+  return isSmartCurtain(device) ? GalleryHorizontal : DEVICE_ICONS[device.kind];
+}
 
 /** Share meaningful appliance, security and monitoring controls across both inspectors. */
 export function DeviceControlCard({ deviceId, inSheet = false }: { deviceId: DeviceId; inSheet?: boolean }) {
@@ -19,9 +26,12 @@ export function DeviceControlCard({ deviceId, inSheet = false }: { deviceId: Dev
   const setDeviceLevel = useHomeStore((state) => state.setDeviceLevel);
   const setDeviceSetting = useHomeStore((state) => state.setDeviceSetting);
   const device = getDevice(deviceId)!;
-  const Icon = DEVICE_ICONS[device.kind];
+  const curtains = isSmartCurtain(device);
+  const Icon = deviceCardIcon(device);
+  const Open = curtains ? UnfoldHorizontal : ArrowUp;
+  const Close = curtains ? FoldHorizontal : ArrowDown;
   const isCover = isPositionDevice(device);
-  const coverName = `smart ${device.kind === 'garage' ? 'shutter' : device.kind}`;
+  const coverName = coverAccessibleName(device);
   const prefix = inSheet ? 'sheet-' : '';
   const rangeId = `${prefix}level-${deviceId}`;
   const legacyRange = hasLegacyLevel(device);
@@ -38,9 +48,9 @@ export function DeviceControlCard({ deviceId, inSheet = false }: { deviceId: Dev
     <div className="device-card-top"><span className={`device-illustration ${current.on ? 'is-on' : ''}`}><Icon size={29} strokeWidth={1.25} aria-hidden="true" /></span><span className={`device-status ${current.on ? 'is-on' : ''}`}><span />{status}</span></div>
     <h3 id={inSheet ? 'sheet-device-control-title' : 'device-control-title'} tabIndex={-1}>{device.name}</h3><p>{device.description}</p>
     <div data-inline-device-actions={inSheet ? undefined : ''}>
-      {isCover ? <div className="cover-actions" role="group" aria-label={`${device.kind === 'blinds' ? 'Blind' : device.kind === 'gate' ? 'Gate' : 'Opening'} position`}>
-        <button type="button" aria-label={`Open ${coverName}`} aria-pressed={current.level === 100} onClick={() => setDeviceLevel(deviceId, 100)}><ArrowUp size={16} aria-hidden="true" />Open</button>
-        <button type="button" aria-label={`Close ${coverName}`} aria-pressed={current.level === 0} onClick={() => setDeviceLevel(deviceId, 0)}><ArrowDown size={16} aria-hidden="true" />Close</button>
+      {isCover ? <div className="cover-actions" role="group" aria-label={`${curtains ? 'Curtain' : device.kind === 'blinds' ? 'Blind' : device.kind === 'gate' ? 'Gate' : 'Opening'} position`}>
+        <button type="button" aria-label={`Open ${coverName}`} aria-pressed={current.level === 100} onClick={() => setDeviceLevel(deviceId, 100)}><Open size={16} aria-hidden="true" />Open</button>
+        <button type="button" aria-label={`Close ${coverName}`} aria-pressed={current.level === 0} onClick={() => setDeviceLevel(deviceId, 0)}><Close size={16} aria-hidden="true" />Close</button>
       </div> : actionOnly ? <button type="button" className="capability-action primary-device-action" onClick={() => toggleDevice(deviceId)}>{quickActionLabel(device, current)}</button> : <div className="power-row"><span>Power</span><button className="power-switch" role="switch" aria-checked={current.on} aria-label={`${device.name} power`} onClick={() => toggleDevice(deviceId)}><span /></button></div>}
       {readings.length ? <div className="device-readings" aria-label="Simulated readings"><p className="device-hint">Illustrative readings · no live hardware</p><CapabilityControls device={device} current={current} capabilities={readings} prefix={prefix} /></div> : null}
       {controls.length ? legacyRange || controls.length > 4 ? <details className="advanced-device-controls"><summary>{legacyRange ? 'More settings' : 'Modes & settings'}</summary><CapabilityControls device={device} current={current} capabilities={controls} prefix={prefix} /></details> : <CapabilityControls device={device} current={current} capabilities={controls} prefix={prefix} /> : null}

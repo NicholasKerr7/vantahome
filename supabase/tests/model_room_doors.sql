@@ -66,7 +66,22 @@ select pg_temp.login(1);
 delete from devices where id=pg_temp.d('bath-2-door');
 select append_model_room_doors(pg_temp.x(201));
 select is((select count(*) from devices where id=pg_temp.d('bath-2-door')),0::bigint,'deleted new door never reappears on retry');
-select is((create_model_simulation(pg_temp.x(201))->>'catalogVersion'),'2','public retry returns current receipt');
+select is((create_model_simulation(pg_temp.x(201))->>'catalogVersion'),'3','public retry returns current receipt');
+
+-- A prepared v2 home already sharing simulation state receives the new fixtures exactly once.
+select ok(not has_function_privilege('authenticated','public.append_model_bedroom_treatments(uuid)','execute'),'treatment installer is private');
+select is((select count(*) from devices where home_id=pg_temp.x(201) and metadata->>'catalogVersion'='3' and simulation_only),16::bigint,'six curtain motors and ten windows');
+select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(201) and model_device_id like '%-curtains' and state='{"on":true,"level":100}' and revision=1),6::bigint,'curtains start parted');
+select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(201) and model_device_id like '%-window%' and state='{"on":false,"level":0}' and revision=1),10::bigint,'bedroom windows start shut');
+select is((select revision from household_simulation_devices where device_id=pg_temp.d('entry-door')),9::bigint,'upgrading preserves unrelated settings');
+select pg_temp.login(4);
+select ok(can_read_household_simulation_device(pg_temp.x(201),pg_temp.d('bedroom-1-curtains'),'bedroom-1-curtains'),'assigned curtains visible');
+select ok(not can_read_household_simulation_device(pg_temp.x(201),pg_temp.d('master-window'),'master-window'),'no window readings outside assigned room');
+select pg_temp.login(1);
+delete from devices where id=pg_temp.d('bedroom-1-curtains');
+select create_model_simulation(pg_temp.x(201));
+select ok(pg_temp.d('bedroom-1-curtains') is null,'retry preserves removal of a curtain motor');
+
 select create_model_simulation_v1(pg_temp.x(202));
 delete from rooms where home_id=pg_temp.x(202) and model_room_id='bath-7';
 select append_model_room_doors(pg_temp.x(202));
@@ -75,13 +90,13 @@ select append_model_room_doors(pg_temp.x(203));
 select is((select count(*) from rooms where home_id=pg_temp.x(203)),0::bigint,'unprepared home remains untouched');
 
 -- The enlarged catalog retains the full 32-fixture allowance with bounded server batches.
-select is((create_model_simulation(pg_temp.x(204))->>'deviceCount'),'119','new homes include all doors through the original owner setup');
+select is((create_model_simulation(pg_temp.x(204))->>'deviceCount'),'135','new homes include all doors through the original owner setup');
 insert into devices(home_id,room_id,name,kind,model_device_id,simulation_only)
  select pg_temp.x(204),r.id,'Added light '||n,'light','placed-light-'||n,true
  from rooms r cross join generate_series(1,32)n where r.home_id=pg_temp.x(204) and r.model_room_id='living';
 set local role authenticated;
-select lives_ok($$select enable_household_simulation(pg_temp.x(204),pg_temp.x(504),(select jsonb_object_agg(model_device_id,jsonb_build_object('on',kind in('gas-meter','gas-leak'),'level',0)) from devices where home_id=pg_temp.x(204)))$$,'shared setup supports 119 authored and 32 additional devices');
+select lives_ok($$select enable_household_simulation(pg_temp.x(204),pg_temp.x(504),(select jsonb_object_agg(model_device_id,jsonb_build_object('on',kind in('gas-meter','gas-leak'),'level',0)) from devices where home_id=pg_temp.x(204)))$$,'shared setup supports 135 authored and 32 additional devices');
 reset role;
-select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(204)),151::bigint,'every bounded fixture receives one shared revision');
+select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(204)),167::bigint,'every bounded fixture receives one shared revision');
 select * from finish();
 rollback;

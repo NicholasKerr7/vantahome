@@ -35,11 +35,12 @@ describe('Seaview guest rooms', () => {
 
   it('offers only the active suite’s viewpoints, with no bedroom link in the shared bath', () => {
     for (const pair of pairs) {
-      const expected = pair.length === 1 ? ['vanity', 'shower'] : ['bedroom', 'lounge', 'vanity', 'shower'];
+      const windows = ['bedroom-1', 'bedroom-3', 'bedroom-5'].includes(pair[0]) ? ['window', 'window-2'] : ['window'];
+      const expected = pair.length === 1 ? ['vanity', 'shower'] : ['bedroom', 'lounge', ...windows, 'vanity', 'shower'];
       for (const id of pair) {
         const views = viewsForRoom(id);
         expect(views.map((view) => view.id)).toEqual(expected);
-        expect(views.map((view) => view.room)).toEqual(pair.flatMap((room) => [room, room]));
+        expect(views.map((view) => view.room)).toEqual(expected.map((_, index) => index < expected.length - 2 ? pair[0] : pair[pair.length - 1]));
         for (const { room, eye, portraitEye } of views) {
           const [left, right, back, front] = getRoom(room).bounds!;
           for (const [x, , z] of portraitEye ? [eye, portraitEye] : [eye]) {

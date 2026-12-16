@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import source from '../device-geometry.json';
+import { BEDROOM_TREATMENT_IDS } from '../bedroomTreatments';
 import { ROOM_DOORS } from '../roomDoors';
 import { DEVICES, getDevice } from '../data';
 import { BLINDS_GEOMETRY, getBlindsPose } from '../blinds';
@@ -20,9 +21,9 @@ function projectedHeight(part: FixturePart, angle: number): number {
 
 describe('portable device geometry contract', () => {
   it('contains one assembly for each authored manifest ID, without orphan hardware', () => {
-    expect(DEVICES).toHaveLength(119);
-    expect(new Set(DEVICES.map((device) => device.id)).size).toBe(119);
-    expect([...Object.keys(FIXTURE_LIBRARY.devices), ...ROOM_DOORS.map((door) => door.id)].sort()).toEqual(DEVICES.map((device) => device.id).sort());
+    expect(DEVICES).toHaveLength(135);
+    expect(new Set(DEVICES.map((device) => device.id)).size).toBe(135);
+    expect([...Object.keys(FIXTURE_LIBRARY.devices), ...ROOM_DOORS.map((door) => door.id), ...BEDROOM_TREATMENT_IDS].sort()).toEqual(DEVICES.map((device) => device.id).sort());
     expect(Object.keys(FIXTURE_LIBRARY.materials).length).toBeLessThanOrEqual(25);
   });
 

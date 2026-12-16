@@ -1,5 +1,5 @@
 import { withMembershipMutation } from "./membershipRevision";
-import { DEVICES, ROOMS } from '../../packages/home-scene/src/data';
+import { AUTHORED_DEVICES, ROOMS } from '../../packages/home-scene/src/data';
 import { useHomeStore, type HomeState } from '../store/useHomeStore';
 import { applyMembershipSnapshot, syncMembershipFromSupabase } from './membership';
 import { supabase } from './supabaseClient';
@@ -7,7 +7,7 @@ import { supabase } from './supabaseClient';
 type SetupResult = {
   homeId: string;
   status: 'created' | 'existing';
-  catalogVersion: 2;
+  catalogVersion: 3;
   roomCount: number;
   deviceCount: number;
 };
@@ -37,7 +37,7 @@ function isSetupResult(value: unknown, homeId: string): value is SetupResult {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const result = value as Record<string, unknown>;
   return result.homeId === homeId && ['created', 'existing'].includes(String(result.status))
-    && result.catalogVersion === 2 && result.roomCount === ROOMS.length && result.deviceCount === DEVICES.length;
+    && result.catalogVersion === 3 && result.roomCount === ROOMS.length && result.deviceCount === AUTHORED_DEVICES.length;
 }
 
 /** Create only this owner's empty model registry; the RPC serializes retries and creates no observations or commands. */

@@ -8,11 +8,13 @@ import type { DeviceState } from '../../../packages/home-scene/src/simulationTyp
 import { BLINDS_POSITION_PRESETS, blindsActionId, getBlindsControllerSlats, readBlindsControllerState } from '../../../packages/home-scene/src/blindsController';
 import type { SimulationDeviceControls } from './modelDeviceControls';
 import { blindsControllerMaterials, blindsControllerStyles as styles } from './BlindsControllerStyles';
+import { isSmartCurtain } from '../../../packages/home-scene/src/bedroomTreatments';
+import { CurtainWindow } from './BlindsControllerCurtains';
 import { theme } from '../../theme/theme';
 
 interface Props {
   device: DeviceDefinition; state: DeviceState; client: SimulationDeviceControls;
-  disabled: boolean; compact: boolean; fontScale: number; onMore: () => void;
+  disabled: boolean; compact: boolean; fontScale: number; motionAllowed?: boolean; onMore: () => void;
 }
 type BlindsAction = Parameters<typeof blindsActionId>[0];
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -70,9 +72,12 @@ function BlindsWindow({ position, compact }: { position: number; compact: boolea
 }
 
 /** A single native panel sends bounded position commands through the existing guarded simulation client. */
-export function BlindsController({ device, state, client, disabled, compact, fontScale, onMore }: Props) {
+export function BlindsController({ device, state, client, disabled, compact, fontScale, motionAllowed = false, onMore }: Props) {
   const blinds = readBlindsControllerState(device, state);
   const largeText = fontScale > 1.25;
+  const curtains = isSmartCurtain(device);
+  const label = curtains ? 'Curtains' : 'Blinds';
+  const noun = label.toLowerCase();
 
   /** Resolve each relative press against current shared state rather than a potentially stale rendered percentage. */
   function run(action: BlindsAction): void { if (!disabled) client.runAction(device.id, blindsActionId(action)); }
@@ -80,9 +85,9 @@ export function BlindsController({ device, state, client, disabled, compact, fon
   /** Preset percentages reuse the same validated position field as the advanced inspector. */
   function choosePosition(position: number): void { if (!disabled) client.setSetting(device.id, 'openPercent', position); }
 
-  const lower = <BlindsKey label="Lower blinds by 5 percent" text="−5" disabled={disabled || !blinds.canLower}
+  const lower = <BlindsKey label={curtains ? 'Close curtains by 5 percent' : 'Lower blinds by 5 percent'} text="−5" disabled={disabled || !blinds.canLower}
     onPress={() => run('lower')} style={styles.keyCircle} />;
-  const raise = <BlindsKey label="Raise blinds by 5 percent" text="+5" disabled={disabled || !blinds.canRaise}
+  const raise = <BlindsKey label={curtains ? 'Open curtains by 5 percent' : 'Raise blinds by 5 percent'} text="+5" disabled={disabled || !blinds.canRaise}
     onPress={() => run('raise')} style={styles.keyCircle} />;
 
   return <ScrollView testID="blinds-controller-scroll" style={styles.viewport} contentContainerStyle={styles.scrollContent}
@@ -91,15 +96,16 @@ export function BlindsController({ device, state, client, disabled, compact, fon
       <LinearGradient colors={blindsControllerMaterials.body} style={[styles.body, compact && styles.bodyCompact]}>
         <View style={[styles.row, styles.header]}>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emblem}>
-            <Ionicons accessible={false} name="grid-outline" size={20} color={theme.colors.accentText} />
+            <Ionicons accessible={false} name={curtains ? 'albums-outline' : 'grid-outline'} size={20} color={theme.colors.accentText} />
           </View>
-          <View style={styles.identity}><Text style={styles.title}>BLINDS</Text><Text style={styles.subtitle}>{blinds.status}</Text></View>
-          <BlindsKey label="More blinds controls" icon="ellipsis-horizontal" onPress={onMore} style={styles.keyCircle} />
+          <View style={styles.identity}><Text style={styles.title}>{label.toUpperCase()}</Text><Text style={styles.subtitle}>{curtains ? 'Centre draw' : blinds.status}</Text></View>
+          <BlindsKey label={`More ${noun} controls`} icon="ellipsis-horizontal" onPress={onMore} style={styles.keyCircle} />
         </View>
-        <BlindsWindow position={blinds.position} compact={compact} />
+        {curtains ? <CurtainWindow position={blinds.position} compact={compact} motionAllowed={motionAllowed} />
+          : <BlindsWindow position={blinds.position} compact={compact} />}
         <View style={[styles.positionRow, largeText && styles.positionLarge]}>
           {!largeText && lower}
-          <View accessible accessibilityLabel={`Blinds ${blinds.position} percent open`} accessibilityLiveRegion="polite"
+          <View accessible accessibilityLabel={`${label} ${blinds.position} percent open`} accessibilityLiveRegion="polite"
             style={[styles.reading, largeText && styles.readingLarge]}>
             <Text style={[styles.value, compact && styles.valueCompact]}>{blinds.position}%</Text><Text style={styles.caption}>OPEN</Text>
           </View>
@@ -107,12 +113,12 @@ export function BlindsController({ device, state, client, disabled, compact, fon
           {largeText && <View style={styles.adjustersLarge}>{lower}{raise}</View>}
         </View>
         <View style={[styles.row, largeText && styles.optionsLarge]}>
-          <BlindsKey label="Open blinds fully" icon="chevron-up" text="Open" active={!blinds.canRaise} disabled={disabled || !blinds.canRaise}
+          <BlindsKey label={`Open ${noun} fully`} icon={curtains ? 'expand-outline' : 'chevron-up'} text="Open" active={!blinds.canRaise} disabled={disabled || !blinds.canRaise}
             onPress={() => run('open')} style={[styles.keyWide, largeText && styles.optionLarge]} />
-          <BlindsKey label="Close blinds fully" icon="chevron-down" text="Close" active={!blinds.canLower} disabled={disabled || !blinds.canLower}
+          <BlindsKey label={`Close ${noun} fully`} icon={curtains ? 'contract-outline' : 'chevron-down'} text="Close" active={!blinds.canLower} disabled={disabled || !blinds.canLower}
             onPress={() => run('close')} style={[styles.keyWide, largeText && styles.optionLarge]} />
         </View>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Blinds position presets" style={[styles.row, largeText && styles.optionsLarge]}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={`${label} position presets`} style={[styles.row, largeText && styles.optionsLarge]}>
           {BLINDS_POSITION_PRESETS.map((preset) => <BlindsKey key={preset.value} label={`${preset.label}: ${preset.value} percent open`} text={preset.label}
             hint={`${preset.value}%`} choice active={blinds.position === preset.value} disabled={disabled} onPress={() => choosePosition(preset.value)}
             style={[styles.preset, largeText && styles.optionLarge]} />)}
