@@ -113,8 +113,8 @@ has comfortable storage headroom.
 
 ## Realtime dev server
 
-Use the loopback-only synthetic server for demo/development checks in
-More → House → Settings → Tools in a development build.
+The local test server is available in demo and development builds under
+More → House → Settings → Tools.
 
 ```bash
 npm run realtime:server

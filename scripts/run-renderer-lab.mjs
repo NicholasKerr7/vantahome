@@ -11,6 +11,10 @@ if (!['web', 'ios', 'android', 'build'].includes(task)) {
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('EXPO_PUBLIC_')));
 env.EXPO_NO_DOTENV = '1';
 env.EXPO_PUBLIC_VANTA_MODE = 'demo';
+// Keep local browser storage separate from the normal Expo server on port 8081.
+if (task === 'web' && !args.some((value) => value === '--port' || value.startsWith('--port=') || value === '-p')) {
+  args.push('--port', '5190');
+}
 if (task === 'ios') {
   env.XCODE_XCCONFIG_FILE = fileURLToPath(new URL('../packages/renderer-lab/Lab.xcconfig', import.meta.url));
 }

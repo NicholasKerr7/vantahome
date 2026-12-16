@@ -5,12 +5,17 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Preview 127 — VantaHome Arrival and security updates, installation deferred
+## Preview 128 — standalone Lab and navigation cleanup, installation deferred
 
-- Use the verified staging build from `def6870` when the user is ready.
-  Its profile expires December 23 at 05:58 UTC. Recheck the signature
-  and rebuild if needed. After installation, verify the Home dashboard,
-  a room light and saved settings on the physical phone.
+- Use the signed staging build from `dcf73c4` under `work/preview128` when
+  the user is ready. It supersedes 127. Recheck the signature and phone first.
+  The current profile expires December 23 at 05:58 UTC.
+- Check Home → Devices → Scenes → Routines → Home and confirm a single dock,
+  saved room light changes and device edits. Test More → House → Settings → Feel and
+  returning to Settings. Verify restricted roles still see only eligible tools.
+- The separate [VantaHome Lab](RENDERER_COMPARISON.md) opens in the iPhone
+  simulator. Physical Filament comparison and Android native execution are
+  pending. Keep these separate from main app acceptance.
 
 - [Cinematic account access](CINEMATIC_ACCESS_EXPERIENCE.md) covers sign-in,
   verification, invitations, recovery, owner setup and ownership transfer.
@@ -125,8 +130,8 @@ simulation-only staging scope. Recheck volatile external state before changing i
   shutter and light. Confirm the cutaway leaves all saved device states intact.
 - Check charging reversal, idle sources, backup warm-up, night lighting and
   reduced motion. Return to the property and confirm the compact roof and
-  walkway alignment. Browser checks passed. The physical iPad and disabled
-  Filament lab remain deferred.
+  walkway alignment. Browser checks passed. Physical iPad testing and parity in
+  the separate Filament lab remain deferred.
 - Retain whole-home checks and the existing pause in shared mode until a
   single shared energy authority is available.
 
@@ -211,7 +216,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
   retaining performance tiers and profiling on the actual iPhone before expanding.
 - Physical iPhone installation/acceptance remains pending; no new signed app was
   built for this task. No change to the deferred iPad/hub scope.
-- **P2 renderer parity:** when re-enabling Filament, export the reference pavilion
+- **P2 renderer parity:** for the separate Filament lab, export the reference pavilion
   and its revised presentation coordinates to its asset path. The primary
   Three.js model currently owns the refit; do not claim the optional lab matches.
 - If the base landscape GLB is regenerated, re-audit connected-part replacement

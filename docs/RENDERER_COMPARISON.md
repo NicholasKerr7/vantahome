@@ -18,8 +18,8 @@ From the repository root run `npm ci`, then choose a command.
 | `npm run lab:build` | Export all three bundles to `packages/renderer-lab/dist` |
 
 Each command regenerates the comparison documents and starts Expo in the Lab
-workspace with demo settings. Use separate ports for the browser apps, for
-example `npm run lab:web -- --port 5190`. Expo Go lacks the native Filament
+workspace with demo settings. Lab defaults to port 5190 for separate browser storage.
+Choose a different unused port with `npm run lab:web -- --port 5191`. Expo Go lacks the native Filament
 modules. Rebuild native projects after changing dependencies.
 
 ## Product boundary

@@ -25,8 +25,8 @@ defects from ideas or untested risks.
   large furnished mid-poly property, cinematic but subtle motion.
 - iPhone/Android phone portrait and tablet portrait/landscape; desktop tablet
   preview. No vertical page scrolling; preserve reduced-motion/touch behavior.
-- Three.js is the main scene. Filament is an optional administrator renderer lab,
-  disabled in the current authenticated Preview. No product references to Codex.
+- Three.js is the main scene. Filament is confined to the separate offline
+  [VantaHome Lab](RENDERER_COMPARISON.md) demo. No product references to Codex.
 - Device hotspots: quick controls on mobile, full controls available; tablet
   avoids duplicating the adjacent inspector's quick toggle.
 - Simulation first. No hub purchased or connected; NUC 15 is the user's intended
@@ -50,6 +50,34 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## December 16 — Preview 128 separates VantaHome Lab and simplifies navigation
+
+- The signed staging build from `dcf73c4` is in the sibling
+  `work/preview128/vantahome.app`. Its verification receipt and source tree are
+  alongside it. Installation is deferred. Preview 125 is the last confirmed
+  physical install. Recheck the target and signature before installation.
+  The current profile expires December 23 at 05:58 UTC.
+- The signed app went from 156,673,954 to 102,926,749 raw bytes (34.3% smaller).
+  Its single 32,770,883-byte property document matched the current manifest.
+  The previous preview, all authored models and the editable Lab sources remain.
+- Home, Devices, Scenes and Routines each use one main entry. More has nine
+  secondary destinations before permission filtering. Retired unused intro,
+  alternate home, whole-home room mode and standalone presentation branches.
+  Settings opens the existing Feel and Integrations views. Bridge opens
+  Connection. The profile keeps Security and sign-out. Preserve access guards,
+  direct camera and notification routes, real device fallbacks and editor outcomes.
+- Lab uses a separate Expo workspace, app identifier and public directory.
+  Start with `npm run lab:web` on port 5190. The old public switch is inert.
+  Normal builds never import Filament, Worklets Core or loose model copies.
+  Native Lab controls exclude household routines and the placement editor.
+- Full local verification passed 7,692 tests including the voice benchmark.
+  Dependency and secret scans passed. A clean install and web build with the
+  old flag enabled excluded Lab. Browser checks passed 54 navigation steps,
+  27 access and property checks and nine Lab checks across three viewport sizes.
+  Both apps exported iOS, Android and web bundles. The Lab iOS simulator build
+  launched its Three.js bedroom. This does not verify Filament performance or
+  physical device behavior. No backend or production release changes.
 
 ## December 16 — Preview 127 packaged for later installation
 
