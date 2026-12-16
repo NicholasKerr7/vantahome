@@ -51,6 +51,40 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Preview 130 brings signed-in routines into full controls
+
+- Signed staging Preview 130 from `0386413` is at `work/preview130/vantahome.app`.
+  Verified the signature, prior phone coverage, routine UI in both bundles,
+  staging identity, absence of Lab assets, property hash and restored production
+  metadata. The profile expires December 23 at 05:58 UTC. Installation remains
+  deferred. Preview 125 is the last confirmed physical install.
+- Home → a modeled device → Full controls → clock and Devices → the same
+  device → clock open one scoped workspace. Back returns to the same device.
+  The main Routines collection uses the same editor and local save checks.
+- Only unambiguous, visible simulation bindings receive a shortcut. Recheck
+  household identity, routine rights, device grants and nested scene actions at
+  save and execution. Drafts close on revocation, room moves or session changes.
+  Reminders use monitor power, never a simulated hazard or sensor threshold.
+  No scheduled entry or supply controls. Hands-free wake pauses during editing.
+- Definitions stay in the current account's local home cache. Reopening and
+  signing back in to the same home preserve them. Changing that account to a
+  different verified home still clears definitions. Shared simulation state
+  does not sync definitions. No hub, hardware, deployment or production change.
+- The foreground executor waits for a confirmed save, reads the current
+  simulation and writes through its normal queue. Confirmed shared simulation
+  changes may be visible to other authorized people. Property time applies.
+  No catch-up for missed minutes when the app is closed.
+- 7,778 checks passed (5,291 app, 2,291 scene, 127 bridge, 69 scripts).
+  Five browser viewports from 320 × 568 to 1180 × 820 passed list, editor,
+  saving, pause, reload, removal and return from Home and Devices. In a
+  separate browser clock test, saving left the pendant at 70%. At 19:00
+  property time the simulator changed it to 30%. Browser tests used
+  offline demo data and blocked external weather.
+  The signed-in flow was tested with isolated membership and storage fixtures.
+  Physical sign-in and delivery of OS notifications remain unverified.
+- Vite 7.3.8 (f89de21) resolved the build-tool audit failure. Lockfile
+  dry run, dependency checks and tracked-file/history secret scan passed.
+
 ## December 16 — Preview 129 verifies the Lab and room controls
 
 - Signed Preview 129 from `fc60c8e` is ready at `work/preview129/vantahome.app`.

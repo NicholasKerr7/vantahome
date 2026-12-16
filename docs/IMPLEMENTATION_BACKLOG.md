@@ -5,21 +5,31 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Preview 129 — standalone Lab and room controls, installation deferred
+## Preview 130 — device routines, installation deferred
 
-- Use the signed staging build from `fc60c8e` under `work/preview129` when
-  the user is ready. It supersedes 128. Recheck the signature and phone first.
-  The current profile expires December 23 at 05:58 UTC.
+- When ready, recheck the signed staging build at `work/preview130/vantahome.app`
+  before installing. It supersedes 129. Check the phone and profile first.
+- Test a signed-in Member's eligible light via the Full controls clock. Adjust
+  the suggested brightness, set the time a few minutes ahead in property time
+  and save. Verify no immediate command, one change while the app stays open,
+  a matching routine in Devices and Routines, and a pause that survives reopening.
+  Check a restricted Guest has no shortcut and the Owner has a separate list.
+- Try one permitted gate status notification with notifications enabled.
+  Confirm no gate movement on save. Check editing with large text and
+  foreground voice enabled. Verify the existing routine is retained when
+  cancelling an edit. No real devices or background scheduling.
+- Future opportunity for multi-home accounts: preserve separate definition
+  caches per verified home. The current cache intentionally clears definitions
+  when an account moves to a different household. Maintain access isolation.
+
+## Earlier checks still due on the phone
+
 - Check Home → Devices → Scenes → Routines → Home and confirm a single dock,
   saved room light changes and device edits. Test More → House → Settings → Feel and
   returning to Settings. Verify restricted roles still see only eligible tools.
 - When testing a device without a 3D model, confirm dismissal on a room move
   and that Member, Guest and Tenant have no local edit or removal action.
   Keep the permitted Member routine shortcut filtered to that device.
-- The model's routine shortcut still relies on an explicit demo device pairing.
-  Verify signed-in bindings before enabling direct device scheduling there.
-  An unlinked device shows a linking message. The main Routines tab remains
-  available to authorized members.
 - The separate [VantaHome Lab](RENDERER_COMPARISON.md) opens in the iPhone
   simulator. Physical Filament comparison and Android native execution are
   pending. Keep these separate from main app acceptance.
