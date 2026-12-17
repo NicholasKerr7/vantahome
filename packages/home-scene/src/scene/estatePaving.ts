@@ -1,76 +1,22 @@
 import {
-  BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, ShapeUtils,
+  BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, ShapeUtils,
   Vector2, Vector3, type Group, type Object3D,
 } from 'three';
 import plan from '../site-layout.json';
 import type { HouseTrim } from './houseTrim';
+import { addWalkSurfaces, fitWalkLights } from './arrivalWalk';
+import { basalt, border, brass, inset, outline, pearl, sideFaces, triangle, type PavingBatch } from './pavingGeometry';
 
-interface PavingBatch {
-  positions: number[];
-  colors: number[];
-  courses: number[];
-}
-
-/** Surface codes select continuous strips, soldier courses, apron setts, court flags or path flags. */
-type Course = [along: number, across: number, surface: 0 | 1 | 2 | 3 | 4];
-const brass = '#bc905e';
-const basalt = '#474449';
-const pearl = '#c5b8a2';
 const field = '#ada18e';
-
-/** Return a counterclockwise XZ contour so every inset runs towards the interior, including the apron. */
-function outline(polygon: number[][]): Vector2[] {
-  const loop = polygon.map(([x, north]) => new Vector2(x, -north));
-  return ShapeUtils.isClockWise(loop) ? loop.reverse() : loop;
-}
-
-/** Intersect offset edge lines at each vertex. All bands share the same mitres at the reentrant corners. */
-function inset(loop: Vector2[], width: number): Vector2[] {
-  const normal = loop.map((point, i) => {
-    const edge = loop[(i + 1) % loop.length].clone().sub(point).normalize();
-    return new Vector2(-edge.y, edge.x);
-  });
-  return loop.map((point, i) => {
-    const a = normal[(i + loop.length - 1) % loop.length], b = normal[i];
-    return point.clone().addScaledVector(a.clone().add(b), width / (1 + a.dot(b)));
-  });
-}
-
-/** Emit top-facing triangles regardless of the winding order used by the plan or GLB. */
-function triangle(batch: PavingBatch, points: Vector2[], y: number, tint: string, courses: Course[]) {
-  const [a, b, c] = points;
-  const area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-  const color = new Color(tint);
-  for (const index of area > 0 ? [0, 2, 1] : [0, 1, 2]) {
-    batch.positions.push(points[index].x, y, points[index].y);
-    batch.colors.push(color.r, color.g, color.b);
-    batch.courses.push(...courses[index]);
-  }
-}
-
-/** Cut soldier courses parallel to the kerb; a zero pitch denotes a continuous metal or stone strip. */
-function border(batch: PavingBatch, outside: Vector2[], inside: Vector2[], y: number, tint: string, pitch: number) {
-  for (let i = 0; i < outside.length; i++) {
-    const next = (i + 1) % outside.length;
-    const start = outside[i], end = outside[next];
-    const axis = end.clone().sub(start).normalize();
-    const corners = [start, end, inside[next], inside[i]];
-    const tiles = corners.map((p): Course => [
-      pitch ? p.clone().sub(start).dot(axis) / pitch : 0.5, 0.5, pitch ? 1 : 0,
-    ]);
-    for (const indices of [[0, 1, 2], [0, 2, 3]]) {
-      triangle(batch, indices.map((j) => corners[j]), y, tint, indices.map((j) => tiles[j]));
-    }
-  }
-}
 
 /** Lay large staggered flags in the court and smaller basalt setts at the road crossing. */
 function addCourt(batch: PavingBatch, apron: boolean) {
   const { polygon, elevation } = apron ? plan.apron : plan.driveway;
   const trace = outline(polygon);
+  sideFaces(batch, trace, elevation, plan.parcel.lawnElevation);
   const bands: [number, string, number][] = apron
     ? [[0.077, basalt, 0], [0.109, brass, 0]]
-    : [[0.076, '#706960', 0], [0.248, basalt, 0.355], [0.286, brass, 0],
+    : [[0.076, '#af9f88', 0], [0.248, basalt, 0.355], [0.286, brass, 0],
       [0.357, pearl, 0], [0.398, basalt, 0]];
   let edge = trace;
   for (const [width, tint, pitch] of bands) {
@@ -165,46 +111,53 @@ function pavingMaterial() {
         stone += 0.026 * sin(vein * 14.0) + textureGain * 0.022 * sin(vein * 84.0);
         diffuseColor.rgb *= stone;
         if (vCourse.z > 2.5 && vCourse.z < 3.5) diffuseColor.rgb = courtMotif(vCourt, diffuseColor.rgb, aa);
-        if (vCourse.z > 3.5) {
+        if (vCourse.z > 3.5 && vCourse.z < 4.5) {
           float edgeDistance = abs(vCourse.x - 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.091, 0.082, 0.069), smoothstep(0.318-aa, 0.318+aa, edgeDistance));
         }
       }
     `);
   };
-  material.customProgramCacheKey = () => 'estate-travertine-v1';
+  material.customProgramCacheKey = () => 'estate-travertine-v2';
   return material;
 }
 
-/** Support the new paving down to grade and connect the inset guide lights to the arrival circuit. */
-export function fitEstateApproach(site: Object3D, trim: HouseTrim): void {
-  if (!site.getObjectByName('landscape-Site_Paving')) return;
-  // The GLB combines the former west porch steps and east kitchen landing in one batch.
-  const oldLandings = site.getObjectByName('landscape-Site_Path');
-  if (oldLandings) oldLandings.visible = false;
-  for (const { polygon, elevation } of plan.paths) {
-    const edge = outline(polygon);
-    const reveal = 0.07;
-    const height = elevation - plan.parcel.lawnElevation;
-    for (const [i, start] of edge.entries()) {
-      const end = edge[(i + 1) % edge.length];
-      const length = start.distanceTo(end);
-      const along = end.clone().sub(start).normalize();
-      const inward = new Vector2(-along.y, along.x);
-      const centre = start.clone().lerp(end, 0.5).addScaledVector(inward, reveal / 2);
-      const yaw = -Math.atan2(along.y, along.x);
-      trim.block('stone', basalt, [centre.x, elevation - height / 2, centre.y],
-        [length - 0.002, height + 0.006, reveal], yaw);
-      // Recess a warm sliver on the long runs only. The short ends meet the porch and driveway.
-      const lights = Math.floor(length / 3.8);
-      for (let k = 0; k < lights; k++) {
-        const light = centre.clone().addScaledVector(along, length * ((k + 0.5) / lights - 0.5));
-        trim.block('lamp', '#dfbf8d', [light.x, elevation + 0.005, light.y], [0.29, 0.007, 0.022], yaw);
-        light.addScaledVector(inward, 0.14);
-        trim.gradient('floor', [light.x, elevation + 0.01, light.y], 0.96, 0.78, 'pool', 0.37, false, yaw);
-      }
-    }
+/** The old driveway kerb is batched with the two roadside kerbs and the gate motor plinth. */
+function retainStreetCurb(site: Object3D, detail: Group) {
+  const curb = site.getObjectByName('landscape-Site_Curb');
+  if (!(curb instanceof Mesh)) return;
+  const geometry = curb.geometry.clone();
+  const vertices = geometry.getAttribute('position');
+  const indices = geometry.getIndex();
+  const retained: number[] = [];
+  // These three disconnected pieces lie wholly inside the street strip or the motor footprint.
+  function atEntrance(index: number) {
+    const x = vertices.getX(index), z = vertices.getZ(index);
+    return z < -23.4 || (z < -21.8 && x > -6.34 && x < -5.86);
   }
+  for (let i = 0; i < (indices?.count ?? vertices.count); i += 3) {
+    const face = [i, i + 1, i + 2].map(j => indices?.getX(j) ?? j);
+    if (face.every(atEntrance)) retained.push(...face);
+  }
+  geometry.setIndex(retained);
+  curb.geometry = geometry;
+  curb.material = curb.material.clone();
+  detail.add(curb);
+}
+
+/** Keep the gate footing while retiring the coplanar drive top and the two pre-rotation steps. */
+export function fitEstateApproach(site: Object3D, trim: HouseTrim, detail: Group): void {
+  if (!site.getObjectByName('landscape-Site_Paving')) return;
+  for (const name of ['landscape-Site_Paving', 'landscape-Site_Path']) {
+    const slab = site.getObjectByName(name);
+    if (!slab) continue;
+    slab.visible = false;
+    slab.layers.disableAll();
+  }
+  // The original rail foundation shares the drive mesh. Preserve its extent and level under both gates.
+  trim.block('stone', '#83776a', [-6.31, -0.329, -22.57], [13.62, 0.1, 0.5]);
+  retainStreetCurb(site, detail);
+  fitWalkLights(trim);
 }
 
 /** Share one shadow-receiving surface across the traced court, veranda walk, terrace and pavilion. */
@@ -214,14 +167,7 @@ export function addEstatePaving(site: Object3D, detail: Group): void {
   addCourt(batch, false);
   addCourt(batch, true);
   addPavilionWalk(batch, site);
-  for (const { polygon, elevation } of plan.paths) {
-    const edge = outline(polygon);
-    for (const face of ShapeUtils.triangulateShape(edge, [])) {
-      const points = face.map((i) => edge[i]);
-      // Centre the joint grid on the entry run so its two long edges have equal reveals.
-      triangle(batch, points, elevation, pearl, points.map(({ x, y }) => [(x - 18.238) / 1.16, (y + 19.7) / 0.58, 1]));
-    }
-  }
+  addWalkSurfaces(batch);
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(batch.positions, 3));
   geometry.setAttribute('color', new Float32BufferAttribute(batch.colors, 3));

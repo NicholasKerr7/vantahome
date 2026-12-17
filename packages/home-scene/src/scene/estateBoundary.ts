@@ -90,11 +90,23 @@ export function addEstateBoundary(trim: HouseTrim) {
   }
 }
 
+/** Trim an east-facing light run to start beyond the walk or terrace sharing its edge. */
+function driveLightRun(start: Vector2, end: Vector2) {
+  if (start.x !== end.x || start.y >= end.y) return course(start, end);
+  const clear = start.clone();
+  for (const { polygon } of site.paths) {
+    for (const [x, north] of polygon) {
+      if (x === start.x && -north < end.y) clear.y = Math.max(clear.y, -north);
+    }
+  }
+  return course(clear, end);
+}
+
 /** Flush guide lights sit on the dark inlay, clear of the gate's motor and moving wheels. */
 export function addDriveLights(trim: HouseTrim) {
   const contour = site.driveway.polygon.map(([x, north]) => new Vector2(x, -north));
-  for (const [edge, count] of [[1, 3], [2, 1], [3, 2], [7, 2], [8, 3], [9, 8]]) {
-    const run = course(contour[edge], contour[(edge + 1) % contour.length]);
+  for (const [edge, count] of [[1, 3], [2, 1], [3, 1], [5, 1], [6, 3], [7, 8]]) {
+    const run = driveLightRun(contour[edge], contour[(edge + 1) % contour.length]);
     for (let i = 0; i < count; i++) {
       const station = run.length * (i + 0.5) / count;
       const y = site.driveway.elevation;

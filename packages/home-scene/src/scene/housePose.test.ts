@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { Box3, Group, Mesh, Texture, Vector3 } from 'three';
+import { Box3, Group, Mesh, Raycaster, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { AUTHORED_DEVICES, getDevice, getRoom } from '../data';
 import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
 import { HOUSE_POSE, houseWorldPoint } from '../housePose';
-import { deviceWorldPoint } from './devicePose';
+import { deviceWorldPoint, practicalLightPoint } from './devicePose';
 import { fitEstateGrounds } from './estateGrounds';
 import { createHouseExterior, disposeHouseDetail } from './houseExterior';
 import { disposePavilionReplacement, replaceBakedPavilion } from './pavilionReplacement';
@@ -19,14 +19,14 @@ async function model(name: 'exterior' | 'landscape') {
 }
 
 /** Count only vertices belonging to the equipment batches, excluding paving and foliage. */
-function deviceVertices(root: Group, center: Vector3) {
+function deviceVertices(root: Group, center: Vector3, radius = 0.25) {
   let count = 0;
   const v = new Vector3();
   root.traverseVisible(mesh => {
     if (!(mesh instanceof Mesh) || !mesh.name.startsWith('landscape-Luxury_device_')) return;
     const positions = mesh.geometry.getAttribute('position');
     for (let i = 0; i < positions.count; i++) {
-      if (v.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld).distanceTo(center) < 0.25) count++;
+      if (v.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld).distanceTo(center) < radius) count++;
     }
   });
   return count;
@@ -48,8 +48,46 @@ describe('revised house placement on the fixed parcel', () => {
         expect(new Vector3(...houseWorldPoint(anchor)).distanceTo(new Vector3(...device.hotspot))).toBeLessThan(1e-8);
       } else if (device.id === 'drive-camera') expected.set(3.283, 2.552, -6.45);
       else if (device.id === 'grounds-sprinkler') expected.set(24, -0.01, -5.2);
+      else if (device.id === 'grounds-light') expected.set(-0.41, 0.63, -17.02);
       expect(new Vector3(...anchor).distanceTo(expected), device.id).toBeLessThan(1e-8);
     }
+  });
+
+  it('seats the complete arrival bollard beside the walk with the light inside its lantern', async () => {
+    const source = await model('landscape');
+    source.updateMatrixWorld(true);
+    const landscape = source.clone(true);
+    replaceBakedPavilion(landscape);
+    const detail = fitEstateGrounds(landscape);
+    landscape.updateMatrixWorld(true);
+    const device = getDevice('grounds-light')!;
+    const original = new Vector3(...device.position);
+    const base = new Vector3(...deviceWorldPoint(device, device.position));
+    const lamp = new Vector3(...practicalLightPoint(device, 0));
+    const marker = new Vector3(...deviceWorldPoint(device, device.hotspot));
+    expect(base.y).toBeCloseTo(site.parcel.lawnElevation);
+    expect(lamp.y - base.y).toBeCloseTo(0.7134, 5);
+    expect(lamp.x).toBeCloseTo(marker.x);
+    expect(lamp.z).toBeCloseTo(marker.z);
+    // Include the cap as well as the foot. A partial move stretches the shared shadow geometry.
+    expect(deviceVertices(source, original, 0.85)).toBe(201);
+    expect(deviceVertices(landscape, original, 0.85)).toBe(0);
+    expect(deviceVertices(landscape, base, 0.85)).toBe(201);
+    const down = new Raycaster(marker, new Vector3(0, -1, 0));
+    const cap = down.intersectObject(landscape)[0];
+    expect(cap.object.name).toBe('landscape-Luxury_device_bronze');
+    expect(cap.point.y).toBeCloseTo(base.y + device.dimensions[1], 5);
+    // Project onto solid surfaces only. A soft pool of light may reach across the grass.
+    const lawn = landscape.getObjectByName('landscape-Site_Lawn')!;
+    const paving = detail.getObjectByName('estate-inlaid-paving')!;
+    for (const dx of [-0.2, 0.2]) {
+      for (const dz of [-0.2, 0.2]) {
+        down.ray.origin.set(base.x + dx, 1, base.z + dz);
+        expect(down.intersectObjects([lawn, paving])[0].object).toBe(lawn);
+      }
+    }
+    disposeHouseDetail(detail);
+    disposePavilionReplacement(landscape);
   });
 
   it('keeps suites, closets and bathrooms paired with the new plan quadrants', () => {

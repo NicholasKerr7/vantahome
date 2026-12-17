@@ -51,6 +51,21 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Grounds & entry paving
+
+- The front walk meets the motor court squarely and widens across the veranda
+  step. The terrace landing follows the rotated house. The retired curb,
+  overlapping drive surface and old steps no longer render or intercept taps.
+- Seven pairs of guides follow the stone borders. The original arrival light
+  now sits on the lawn, with its hotspot and lamp on the same post. Saved
+  placements, gates, permissions and the pavilion approach stay unchanged.
+- The web and offline builds passed, along with app type checking, 10 packaging
+  checks and 2,347 scene tests. Reviewed day and night renders and checked
+  the three entrance markers at four viewport sizes. The packaged mobile web
+  simulation toggled the light twice and opened full controls with both gates
+  closed. Evidence in `work/arrival-court`. Native scene `b80140e3dcdc` awaits
+  the next iPhone preview. No staging or production changes.
+
 ## December 16 — Flipped house checks and Preview 133
 
 - Staging readback matched 20 room identities and names, every one of the 136

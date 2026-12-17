@@ -15,9 +15,11 @@ simulation-only staging scope. Recheck volatile external state before changing i
 - Staging matched the full catalog and grants. Confirm with a fresh sign-in
   that the same grant still opens the same bedroom, an existing scene targets
   its light and Ask uses the revised room names.
-- Check the lit veranda approach, dining terrace opening and two gate controls
-  on the iPhone. Compare final setbacks with any revised dimensioned site
-  drawing supplied by the owner.
+- In the next iPhone build after 133, check Grounds & entry → Arrival path
+  lighting at night. Inspect the light on the lawn, the seven guide pairs,
+  veranda step and west terrace. Verify both gate controls independently.
+  The browser checks passed. Compare setbacks with a revised dimensioned
+  site drawing if the owner supplies one.
 - Check the kitchen refrigerator and stacked laundry pair sit under the
   cutaway walls. Select each machine separately and verify full height in
   Immersive.

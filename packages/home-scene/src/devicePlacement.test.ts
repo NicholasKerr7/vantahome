@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AUTHORED_DEVICES, DEVICES, ROOMS, getDevice } from './data';
 import { buildRuntimeDeviceDefinitions, canPlaceDeviceInRoom, clampDevicePlacement, createDefaultDevicePlacement, getRuntimePlacements, HOUSE_PLACEMENT_EXCLUSION_BOUNDS, MAX_RUNTIME_DEVICES, parseRuntimePlacedDevices, parseSimulationDevicePlacement, replaceRuntimeDevices, SIMULATION_DEVICE_TEMPLATES, type RuntimePlacedDevice } from './devicePlacement';
 import { getDeviceFixtureGeometry } from './scene/deviceGeometry';
+import { deviceWorldPoint, practicalLightPoint } from './scene/devicePose';
 
 const id = 'placed-00000000-0000-4000-8000-000000000001';
 /** Produce a reproducible legal room fixture without weakening production validation. */
@@ -59,6 +60,14 @@ describe('bounded simulation device placement', () => {
     const pose = placed('master-light', 'master').placement;
     expect(clampDevicePlacement({ ...pose, position: [pose.position[0], 0, pose.position[2]] })?.position[1]).toBe(pose.position[1]);
     expect(placed('grounds-light', 'grounds').placement.position[1]).toBe(-0.35);
+  });
+
+  it('keeps a placed lantern at its own saved location when the arrival light moves', () => {
+    const entry = placed('grounds-light', 'grounds');
+    const [device] = buildRuntimeDeviceDefinitions([entry]);
+    const [x, y, z] = entry.placement.position;
+    expect(deviceWorldPoint(device, device.position)).toEqual([x, y, z]);
+    expect(practicalLightPoint(device, 0)).toEqual([x, expect.closeTo(y + 0.7134, 5), z]);
   });
 
   it('moves outdoor drafts to the nearest clear house edge and rejects an overlapping saved pose', () => {

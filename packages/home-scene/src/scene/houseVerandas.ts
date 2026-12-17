@@ -1,4 +1,5 @@
 import type { Object3D } from 'three';
+import site from '../site-layout.json';
 import { fitLandingRails } from './landingRails';
 import { cedarScreen, fascia, lantern, stoneField } from './houseMasonry';
 import { BRASS, GRAPHITE, LIMESTONE, SHADOW, type HouseTrim } from './houseTrim';
@@ -42,7 +43,8 @@ export function addEntryVeranda(trim: HouseTrim) {
   trim.block('stone', '#685b50', [3.68, -0.18, -9.26], [2.14, 0.35, 4.63]);
   trim.block('stone', '#d9cbb2', [3.625, -0.029, -9.26], [2.21, 0.08, 4.64]);
   trim.block('stone', '#cbbcaa', [2.229, -0.14, -9.23], [0.774, 0.065, 2.58]);
-  trim.gradient('floor', [1.98, -0.269, -9.23], 1.25, 3.5, 'contact', 0.62);
+  const landing = site.paths[0].elevation;
+  trim.gradient('floor', [1.84, landing + 0.004, -9.23], 0.92, 2.58, 'contact', 0.53);
   trim.block('metal', SHADOW, [1.895, -0.201, -9.23], [0.04, 0.065, 2.43]);
   trim.block('lamp', '#dac19c', [1.868, -0.192, -9.23], [0.023, 0.022, 2.36]);
   // Recess the base and lip of each planter to frame the door without reducing its clear width.
@@ -78,7 +80,7 @@ export function addEntryVeranda(trim: HouseTrim) {
   for (const z of [-10.775, -7.836]) lantern(trim, 'west', 4.81, z, 4.46);
   fascia(trim, 'west', 4.81, -6.9, -4.58, 5.69);
   trim.gradient('west', [4.802, 4.885, -9.26], 4.45, 1.18, 'shade', 0.53);
-  trim.gradient('floor', [1.56, -0.264, -9.23], 1.47, 3.13, 'pool', 0.45);
+  trim.gradient('floor', [1.45, landing + 0.008, -9.23], 1.6, 2.58, 'pool', 0.55);
 }
 
 /** Carry the entry palette across the long upper garden terrace and sheltered kitchen landing. */

@@ -29,7 +29,7 @@ export function fitEstateGrounds(landscape: Object3D, placement = false): Group 
   addEntrySign(trim);
   addEstateBoundary(trim);
   addDriveLights(trim);
-  fitEstateApproach(landscape, trim);
+  fitEstateApproach(landscape, trim, detail);
   trim.build(detail);
   addEstatePaving(landscape, detail);
   addEstatePalms(landscape, detail);

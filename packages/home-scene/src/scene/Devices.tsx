@@ -1,4 +1,4 @@
-import { deviceFrame, deviceWorldPoint } from './devicePose';
+import { deviceFrame, practicalLightPoint } from './devicePose';
 import { onSuiteCeiling, showsSuiteMarker } from './suiteViews';
 import { useInteriorView } from '../InteriorInspection';
 import { showsPavilionMarker, usePavilionPresentation } from '../PavilionInspection';
@@ -487,17 +487,15 @@ export function Devices({
         const room = getRoom(device.roomId);
         const y = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
         const light = readLightAppearance(device, readDevice(deviceStates, device.id));
+        // A low lantern needs a shorter, softer pool than a ceiling fixture at the same setting.
+        const bollard = device.model === 'bollard';
         return (
           <pointLight
             key={device.id}
-            position={deviceWorldPoint(device, [
-              device.position[0],
-              device.position[1] + y - 0.08,
-              device.position[2],
-            ])}
+            position={practicalLightPoint(device, y)}
             color={light.colorHex}
-            intensity={light.brightness * 0.13}
-            distance={device.model === 'table-lamp' ? 2.5 : 6}
+            intensity={light.brightness * (bollard ? 0.045 : 0.13)}
+            distance={bollard || device.model === 'table-lamp' ? 2.5 : 6}
             decay={2}
           />
         );
