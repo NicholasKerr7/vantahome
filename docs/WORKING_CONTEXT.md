@@ -51,7 +51,7 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## December 16 — Revised house orientation after Preview 131
+## December 16 — Revised house orientation in Preview 132
 
 - Both floors turn 180° in Three.js. The terrace meets the existing court,
   with a lower railing opening and a lit walk around to the front veranda.
@@ -62,13 +62,23 @@ defects from ideas or untested risks.
 - Bedroom/bath pairs 1–4 are now Southeast, Southwest, Northeast, Northwest.
   Preserve original room, device, hinge and grant IDs. Placement stays local
   indoors. Existing path lights are retained, with edit warnings for overlaps.
-  Default names map on sync. Migrations 033 and 034 have only run locally.
+  Staging migrations 033 and 034 applied together. All eight original room
+  labels and 12 door and closet labels updated. No custom labels in that set.
+  Verified the placement trigger, access restrictions and migration hashes.
+  Transaction checks preserved all other fields, 136 devices, 20 rooms, nine
+  room grants, three memberships, device state and commands. No production changes.
+  See `work/preview132/staging-verified.json`.
 - Builds passed for web and offline native scene `9418ca1f8043`. Checks passed
   for 5,339 app tests, 2,338 scene tests, 69 script tests, TypeScript and 1,064
   assertions across 22 local SQL suites. The existing React act and Expo Go
   warnings remain. Browser checks covered 4 sizes, including all directional
   suites and both floors. Captures and logs are in `work/half-turn`.
-  No new phone installation or hosted changes.
+- Signed staging Preview 132 from `1f6331d` passed all 10 packaging tests.
+  Verified staging identity, signature, phone coverage, exact offline scene
+  and restored release metadata. Profile expires December 23 at 05:58 UTC.
+  Updated 131 in place over Wi-Fi. The phone reported 132 and the same
+  process was running 18 seconds after launch. See `work/preview132/` and
+  `work/preview132-installed-receipt.json`. Visual inspection is pending.
 
 ## December 16 — Preview 131 installed over Wi-Fi
 

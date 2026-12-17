@@ -5,18 +5,14 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Revised house orientation — browser verified, shared rollout pending
+## Revised house orientation — staging updated and Preview 132 installed
 
-- Preview 131 predates the turn. Before using hosted Ask for the revised
-  names, check staging and apply 033 (default simulation labels) and 034
-  (new and moved garden lights). Confirm with a fresh sign-in that the same
-  grant still opens the same bedroom and an existing scene targets its light.
-  A nickname identical to that room's former default is indistinguishable
-  from the original name. Check custom labels before rollout.
-- On the next signed phone preview check the lit veranda approach, dining
-  terrace opening and two gate controls. Compare final setbacks with any
-  revised dimensioned site drawing supplied by the owner.
-
+- Migrations 033 and 034 verified on staging. Confirm with a fresh sign-in
+  that the same grant still opens the same bedroom, an existing scene targets
+  its light and Ask uses the revised room names.
+- Check the lit veranda approach, dining terrace opening and two gate controls
+  on the iPhone. Compare final setbacks with any revised dimensioned site
+  drawing supplied by the owner.
 - Check the kitchen refrigerator and stacked laundry pair sit under the
   cutaway walls. Select each machine separately and verify full height in
   Immersive.
