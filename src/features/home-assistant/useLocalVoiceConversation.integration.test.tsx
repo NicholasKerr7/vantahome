@@ -101,6 +101,35 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+// Use explicit plan pairs so a stale manifest and a stale voice hint cannot agree by accident.
+test.each([
+  ['south east', 1], ['south west', 2], ['north east', 3], ['north west', 4],
+] as const)('the %s suite and bathroom resolve separately and persist to their original fixtures', async (direction, number) => {
+  const hook = renderConversation();
+  await settle();
+  const { client } = hook.result.current.controls;
+  const before = client.getSnapshot().state.deviceStates;
+  const ceiling = `bedroom-${number}-light`;
+  const fan = `bath-${number}-fan`;
+  expect((await speak(hook, 'turn on the ceiling light'))?.answer).toContain('Which room');
+  expect(client.getSnapshot().state.deviceStates).toEqual(before);
+  const quadrant = direction.replace(' ', '');
+  expect((await speak(hook, `${direction} bedroom`))?.answer.toLowerCase()).toContain(`in ${quadrant} suite`);
+  const bedroom = client.getSnapshot().state.deviceStates;
+  expect(bedroom[ceiling].on).toBe(true);
+  expect(bedroom).toEqual({ ...before, [ceiling]: bedroom[ceiling] });
+
+  const reply = await speak(hook, `turn on the ${direction} bathroom ventilation fan`);
+  expect(reply?.answer.toLowerCase()).toContain(`in ${quadrant} bathroom`);
+  const after = client.getSnapshot().state.deviceStates;
+  expect(after[fan].on).toBe(true);
+  expect(after).toEqual({ ...bedroom, [fan]: after[fan] });
+  const saved = await new SimulationPersistence().load(modelSimulationScope(useHomeStore.getState(), false));
+  expect(saved.deviceStates[ceiling]).toEqual(after[ceiling]);
+  expect(saved.deviceStates[fan]).toEqual(after[fan]);
+  expect(requestConcierge).not.toHaveBeenCalled();
+});
+
 test('relative follow-ups use fresh individual levels, preserve power and persist settings without conversation memory', async () => {
   const hook = renderConversation();
   await settle();

@@ -1,6 +1,7 @@
 import { PEDESTRIAN_GATE_ID } from '../../../packages/home-scene/src/pedestrianGate';
 import { DEVICES, ROOMS, isPositionDevice, type DeviceDefinition, type RoomDefinition } from '../../../packages/home-scene/src/data';
 import { isBedroomTreatment, isSmartCurtain } from '../../../packages/home-scene/src/bedroomTreatments';
+import { getRoomDoor } from '../../../packages/home-scene/src/roomDoors';
 import { isMonitor } from '../../../packages/home-scene/src/deviceCapabilities';
 import { hasVoicePhrase, normalizeSingleVoiceCommand, normalizeVoiceText, spokenWholeNumber } from './voiceCommandLanguage';
 
@@ -39,7 +40,7 @@ const KIND_ALIASES: Readonly<Record<string, readonly string[]>> = {
 };
 const NOT_FOUND = 'Device not found in your available rooms. Use its room and device name.';
 const AMBIGUOUS = 'That name matches more than one device. Include the room, or say “all lights”.';
-type RoomMatch = { roomId: string; alias: string };
+type RoomMatch = { roomId: string; alias: string; remaining: string };
 
 /** Derive split compass words from the current display label so a moved room never retains its former direction. */
 function directionalRoomAliases(name: string): string[] {
@@ -56,7 +57,11 @@ function directionalRoomAliases(name: string): string[] {
 function findRoom(target: string, rooms: NonNullable<HomeVoiceContext['rooms']>): RoomMatch | { error: string } | null {
   const matches = rooms.flatMap((room) => {
     const aliases = new Set([room.name, room.id, ...directionalRoomAliases(room.name), ...(ROOM_ALIASES[room.id] ?? [])].map(normalizeVoiceText));
-    return [...aliases].filter((alias) => hasVoicePhrase(target, alias)).map((alias) => ({ roomId: room.id, alias }));
+    // An interior word like “outside” in “Laundry outside door” belongs to the fixture.
+    return [...aliases].flatMap(alias => {
+      const remaining = removeRoom(target, alias);
+      return remaining ? [{ roomId: room.id, alias, remaining }] : [];
+    });
   }).sort((a, b) => b.alias.length - a.alias.length);
   const best = matches[0];
   if (!best) return null;
@@ -70,11 +75,9 @@ function findRoom(target: string, rooms: NonNullable<HomeVoiceContext['rooms']>)
 
 /** Remove only a full room prefix/suffix; unexplained words remain and prevent a guessed action. */
 function removeRoom(target: string, alias: string): string | null {
-  if (target.startsWith(`${alias} `)) return target.slice(alias.length + 1);
-  for (const connector of [' in ', ' for ', ' of ', ' ']) {
-    if (target.endsWith(`${connector}${alias}`)) return target.slice(0, -connector.length - alias.length);
-  }
-  return null;
+  // “Living room speaker in Living room” repeats the room as part of the fixture name.
+  if (target.endsWith(` ${alias}`)) return target.slice(0, -alias.length - 1).replace(/ (?:in|for|of)$/, '');
+  return target.startsWith(`${alias} `) ? target.slice(alias.length + 1) : null;
 }
 
 // Curtains and blinds share a position protocol. Never treat those names as interchangeable.
@@ -89,6 +92,13 @@ function namedDevices(target: string, devices: readonly DeviceDefinition[]): Dev
   // Resolve shared motor vocabulary by model even if a user renames another device to match it.
   if (KIND_ALIASES.curtains.includes(target) || KIND_ALIASES.blinds.includes(target)) return [];
   return devices.filter((device) => [normalizeVoiceText(device.id), normalizeVoiceText(device.name)].includes(target));
+}
+
+/** A bedroom's closet and its entry are separate openings, even when speech splits the compass words. */
+function roomFixtureId(roomId: string, name: string): string | undefined {
+  if (name === 'door') return getRoomDoor(`${roomId}-door`)?.id;
+  if (name === 'closet' || name === 'closet door') return getRoomDoor(`${roomId}-closet-door`)?.id;
+  return undefined;
 }
 
 /** Resolve one complete target against the supplied catalog without expanding a room or permission scope. */
@@ -109,20 +119,37 @@ function resolveDevices(target: string, context: HomeVoiceContext): { devices: D
   const here = /(?:^| )(?:here|this room|current room)$/.test(target);
   if (here && !selectedRoomId) return { error: 'Choose a room first, or include its name in the command.' };
   if (here) target = target.replace(/(?: (?:in|for))? (?:here|this room|current room)$/, '');
+  // Scope both “all southwest suite lights” and “all lights in the southwest suite” to that suite.
+  const leadingAll = target.startsWith('all ');
+  if (leadingAll) target = target.slice(4);
   const room = findRoom(target, rooms);
   if (room && 'error' in room) return room;
-  const withoutRoom = room ? removeRoom(target, room.alias) : target;
-  if (withoutRoom === null) return { error: NOT_FOUND };
-  const all = /^all\b/.test(withoutRoom);
+  const withoutRoom = room?.remaining ?? target;
+  const all = leadingAll || /^all\b/.test(withoutRoom);
   const name = withoutRoom.replace(/^all\s+/, '').trim();
   const roomId = room?.roomId ?? (here || !all ? selectedRoomId : null);
   const devicesInScope = roomId ? catalog.filter((device) => device.roomId === roomId) : catalog;
+  const fixtureId = roomId && roomFixtureId(roomId, name);
+  if (fixtureId) {
+    // A missing or hidden room door must never fall through to another opening.
+    const fixture = devicesInScope.find(device => device.id === fixtureId && device.kind === 'door');
+    return fixture ? { devices: [fixture] } : { error: NOT_FOUND };
+  }
   const named = namedDevices(name, devicesInScope);
+  // “Southeast bathroom ceiling light” shares the word “bathroom” with its registered fixture.
+  if (roomId && !named.length && (name === 'ceiling light' || name === 'ceiling fan')) {
+    const kind = name === 'ceiling light' ? 'light' : 'fan';
+    named.push(...devicesInScope.filter(device => device.kind === kind && normalizeVoiceText(device.name).endsWith(` ${name}`)));
+  }
   if (named.length === 1) return { devices: named };
   if (named.length > 1) return { error: AMBIGUOUS };
   const kind = Object.entries(KIND_ALIASES).find(([, aliases]) => aliases.includes(name))?.[0];
   const devices = kind ? devicesInScope.filter((device) => spokenDeviceKind(device) === kind) : [];
   if (!devices.length) return { error: NOT_FOUND };
+  if (kind === 'door' && (devices.length !== 1 || devices[0].id.endsWith('-closet-door')
+    || (name === 'front door' && devices[0].id !== 'entry-door'))) {
+    return { error: 'Use the exact name of one door so I can identify the opening.' };
+  }
   if (devices.length > 1 && !roomId && !all) return { error: AMBIGUOUS };
   return { devices };
 }

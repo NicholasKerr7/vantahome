@@ -29,8 +29,8 @@ import {
 import { UPPER_ELEVATION, readDevice, type HouseSceneProps } from './types';
 import { usePageMotion } from './usePageMotion';
 import { openingFraction, shutterPose } from './deviceMotion';
-import { abovePlanWall, sectionPose, sectionHotspot } from './planSection';
-import { suiteHotspot } from './bedroomWindowViews';
+import { abovePlanWall, sectionPose } from './planSection';
+import { deviceHotspot } from './deviceHotspot';
 import { PEDESTRIAN_GATE_ID } from '../pedestrianGate';
 import { isBedroomTreatment } from '../bedroomTreatments';
 import { BLINDS_GEOMETRY, getBlindsPose } from '../blinds';
@@ -468,7 +468,7 @@ export function Devices({
                 id={device.id}
                 label={device.name}
                 icon={hotspotSymbol(device)}
-                position={full ? suiteHotspot(device, suite) : sectionHotspot(device)}
+                position={deviceHotspot(device, view, access, suite)}
                 on={hotspot.active}
                 monitoring={hotspot.monitoring}
                 stateLabel={hotspot.stateLabel}

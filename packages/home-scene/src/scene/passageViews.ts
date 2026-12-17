@@ -30,7 +30,7 @@ export const livingViews: readonly SuiteView[] = [
   {
     id: 'foyer', label: 'Hall', room: 'living', setting: 'passage', markerId: 'hall-storage-door',
     eye: [9.704, 1.444, -6.813], aim: [8.69, 1.274, -4.812],
-    portraitEye: [8.881, 1.405, -6.945], portraitAim: [8.503, 1.325, -4.74],
+    portraitEye: [8.881, 1.405, -6.945], portraitAim: [8.803, 1.325, -4.74],
   },
   {
     id: 'gallery', label: 'Gallery', room: 'living', setting: 'passage',
@@ -57,7 +57,7 @@ export const familyPassages: readonly PassageView[] = [
   {
     id: 'hall', label: 'Hall', room: 'family', setting: 'passage', markerId: 'upper-storage-door',
     eye: [10.296, 1.465, -6.029], aim: [8.828, 1.247, -3.431],
-    portraitEye: [9.435, 1.39, -5.983], portraitAim: [8.777, 1.308, -3.38],
+    portraitEye: [9.435, 1.39, -5.983], portraitAim: [9.277, 1.308, -3.38],
   },
   {
     id: 'balcony', label: 'Balcony', room: 'family', setting: 'outdoor', markerId: 'family-balcony-door',

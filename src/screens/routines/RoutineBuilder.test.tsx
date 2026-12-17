@@ -100,6 +100,27 @@ describe("unified routine builder", () => {
     useHomeStore.setState(seed);
   });
 
+  it('searches repeated fixtures by the current bathroom and keeps the saved routine title', async () => {
+    const fixtures = [
+      { ...device, name: 'Bathroom ceiling light' },
+      { ...device, id: 'other-light', roomId: 'other-room', name: 'Bathroom ceiling light' },
+    ];
+    useHomeStore.setState({ devices: fixtures, rooms: [
+      { id: 'test-room', name: 'Southwest bathroom' }, { id: 'other-room', name: 'Northeast bathroom' },
+    ] });
+    act(() => { tree = renderer.create(builder({ routineId: 'rule:legacy' })); });
+    press(tree, 'Do');
+    press(tree, 'Edit action 1: Southwest bathroom · Bathroom ceiling light on');
+    act(() => tree.root.findByProps({ accessibilityLabel: 'Find device' }).props.onChangeText('northeast'));
+    expect(tree.root.findAllByProps({ accessibilityLabel: 'Device: Southwest bathroom · Bathroom ceiling light' })).toHaveLength(0);
+    press(tree, 'Device: Northeast bathroom · Bathroom ceiling light');
+    press(tree, 'Save routine step');
+    await act(async () => { press(tree, 'Save routine'); });
+    const saved = selectRoutines(useHomeStore.getState()).find(routine => routine.id === 'rule:legacy');
+    expect(saved).toMatchObject({ name: rule.name, actions: [{ deviceId: 'other-light' }] });
+    expect(useHomeStore.getState().devices).toEqual(fixtures);
+  });
+
   it("edits a legacy schedule in the common builder and preserves every step", async () => {
     act(() => {
       tree = renderer.create(builder({ routineId: "rule:legacy" }));

@@ -17,6 +17,16 @@ type Options = {
   onReply: (response: ConciergeResponse, context: AssistantContext) => void;
 };
 
+/** Confirm the actual room after a command or clarification, even when two fixtures have the same name. */
+function describeVoiceTargets(description: string, deviceIds: readonly string[], context: AssistantContext): string {
+  const ids = new Set(deviceIds);
+  const targets = context.devices.filter(device => ids.has(device.id));
+  const first = targets[0];
+  if (!first || targets.length !== ids.size || targets.some(device => device.roomId !== first.roomId)
+    || description.toLowerCase().includes(first.roomName.toLowerCase())) return description;
+  return `${description} in ${first.roomName}`;
+}
+
 /** Keep only short-lived permitted targets and unresolved choices; never persist audio or conversation. */
 export function useLocalVoiceConversation(options: Options) {
   const latest = useRef(options);
@@ -63,7 +73,9 @@ export function useLocalVoiceConversation(options: Options) {
     if (result.resolution.kind === 'command') {
       if (!current()) { reset(); return localVoiceReply('Your access changed. Nothing changed.'); }
       const outcome = executeVoiceCommand(latest.current.client, result.resolution.command);
-      reply = localVoiceReply(voiceCommandFeedback(outcome, result.resolution.description), result.resolution.deviceIds, 'Your request');
+      const { description, deviceIds } = result.resolution;
+      const confirmation = describeVoiceTargets(description, deviceIds, captured);
+      reply = localVoiceReply(voiceCommandFeedback(outcome, confirmation), deviceIds, 'Your request');
       const fresh = capture();
       memory.current = outcome.status === 'completed' && current() && latest.current.isCurrent(fresh)
         ? rememberVoiceCommand(fresh, result.resolution) : null;

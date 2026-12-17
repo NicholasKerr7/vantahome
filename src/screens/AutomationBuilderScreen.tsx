@@ -31,7 +31,7 @@ import {
 import type { RoutineDraft } from "../store/routines";
 import { selectReviewableRoutines } from "../features/devices/definitionReviewAccess";
 import { getRoutineDependencyHealth } from "../features/devices/deviceChangeImpact";
-import { useCollectionDirectory } from "./components/useCollectionDirectory";
+import { useCollectionDirectory, useLabeledDirectory } from "./components/useCollectionDirectory";
 import {
   describeAction,
   describeCondition,
@@ -99,7 +99,8 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
   const dependencyDirectory = useHomeStore(useShallow((state) => ({
     devices: state.devices, rooms: state.rooms, scenes: state.scenes, household: state.household,
   })));
-  const directory = useRoutineDirectory(target);
+  const visible = useRoutineDirectory(target);
+  const directory = useLabeledDirectory(visible);
   const { routineId, flowId, deviceId, preset } = params;
   const existing = routines.find((routine) =>
     routineId
@@ -109,7 +110,7 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
         : false,
   );
   const [openingRevision] = useState(() => existing ? JSON.stringify(existing) : null);
-  const device = directory.devices.find((entry) => entry.id === deviceId);
+  const device = visible.devices.find((entry) => entry.id === deviceId);
   const missing = Boolean((routineId || flowId) && !existing);
   const [initial] = useState(() => target && device && !existing ? deviceRoutinePreset(device, starter) : undefined);
   const [name, setName] = useState(

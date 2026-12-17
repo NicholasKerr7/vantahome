@@ -29,6 +29,7 @@ import {
 } from "../store/useHomeStore";
 import { useResponsive } from "../theme/layout";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { labelSharedDeviceNames } from "./components/collectionDeviceLabels";
 import { EmbeddedScenes } from "./components/EmbeddedCollections";
 import { SceneScopePicker } from "../features/scenes/SceneScopePicker";
 import { sceneChoiceKeyboard } from "../features/scenes/sceneChoiceKeyboard";
@@ -184,9 +185,12 @@ export default function ScenesScreen({ assistantDraftToken, sceneEndId, onSceneE
     () => new Map(devices.map((d) => [d.id, d])),
     [devices],
   );
+  // Keep qualified labels out of overrides, saved actions and the device registry.
+  const homeDevices = useMemo(() => labelSharedDeviceNames(devices, rooms), [devices, rooms]);
+  const homeDeviceMap = useMemo(() => new Map(homeDevices.map(device => [device.id, device])), [homeDevices]);
   const roomDevices = useMemo(
-    () => sceneSelectableDevices(devices, sceneScope, roomId),
-    [devices, sceneScope, roomId],
+    () => sceneSelectableDevices(roomId ? devices : homeDevices, sceneScope, roomId),
+    [devices, homeDevices, sceneScope, roomId],
   );
   const detailScene = useMemo(
     () => scenes.find((scene) => scene.id === detailSceneId) ?? null,
@@ -195,18 +199,20 @@ export default function ScenesScreen({ assistantDraftToken, sceneEndId, onSceneE
   const modelHome = useHomeStore(isModelHome);
   const detailNeedsReview = Boolean(detailScene && reviewSceneIds.includes(detailScene.id));
   const editorHealth = editorSession?.source ? getSceneDependencyHealth(editorSession.source, { devices, rooms }) : null;
-  const detailOutcome = detailScene ? sceneOutcome(detailScene, devices, modelHome) : null;
+  const wholeHomeDetails = detailScene && isWholeHomeScene(detailScene);
+  const detailMap = wholeHomeDetails ? homeDeviceMap : deviceMap;
+  const detailOutcome = detailScene ? sceneOutcome(detailScene, wholeHomeDetails ? homeDevices : devices, modelHome) : null;
   const detailActionLabels = useMemo(() => {
     if (!detailScene) return [];
-    return detailScene.actions.map((action) => formatAction(action, deviceMap));
-  }, [detailScene, deviceMap]);
+    return detailScene.actions.map((action) => formatAction(action, detailMap));
+  }, [detailScene, detailMap]);
   const detailDevices = useMemo(() => {
     if (!detailScene) return [];
     const ids = Array.from(
       new Set(detailScene.actions.map((action) => action.deviceId)),
     );
-    return ids.map((id) => deviceMap.get(id)).filter(Boolean) as Device[];
-  }, [detailScene, deviceMap]);
+    return ids.map((id) => detailMap.get(id)).filter(Boolean) as Device[];
+  }, [detailScene, detailMap]);
   // Keep whole-home and repairable missing-room scenes first, then follow the room directory.
   const orderedScenes = useMemo(() => {
     const wholeHome: Scene[] = [];
@@ -309,7 +315,7 @@ export default function ScenesScreen({ assistantDraftToken, sceneEndId, onSceneE
   const deviceChipStyle = (active?: boolean): StyleProp<ViewStyle> => [
     styles.deviceChip,
     {
-      height: deviceChipHeight,
+      minHeight: deviceChipHeight,
       borderRadius: Math.round(deviceChipHeight * 0.4),
     },
     active && styles.deviceChipActive,
@@ -591,7 +597,7 @@ export default function ScenesScreen({ assistantDraftToken, sceneEndId, onSceneE
                       </View>
                       <Text
                         style={deviceTextStyle(active)}
-                        numberOfLines={1}
+                        numberOfLines={2}
                       >
                         {device.name}
                       </Text>
@@ -610,7 +616,7 @@ export default function ScenesScreen({ assistantDraftToken, sceneEndId, onSceneE
             ) : (
               <View style={styles.controlsStack}>
                 {permittedSelection.map((id) => {
-                  const device = deviceMap.get(id);
+                  const device = (sceneScope === 'home' ? homeDeviceMap : deviceMap).get(id);
                   if (!device) return null;
                   return (
                     <DeviceControlCard
@@ -735,7 +741,7 @@ export default function ScenesScreen({ assistantDraftToken, sceneEndId, onSceneE
                         color={theme.colors.text}
                       />
                     </View>
-                    <Text style={deviceTextStyle(false)} numberOfLines={1}>
+                    <Text style={deviceTextStyle(false)} numberOfLines={2}>
                       {device.name}
                     </Text>
                   </View>
@@ -825,7 +831,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 10,
-    height: 36,
+    paddingVertical: 6,
     borderRadius: 14,
     backgroundColor: theme.colors.card2,
     borderWidth: 1,
@@ -874,6 +880,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   detailActionChip: {
+    maxWidth: "100%",
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
@@ -1438,12 +1445,14 @@ function DeviceControlCard({
         </View>
         <View style={styles.inlineToggleRow}>
           <Pressable
+            accessibilityLabel={`Turn on ${device.name}`}
             style={inlinePillStyle(isOn)}
             onPress={() => onPatch({ isOn: true })}
           >
             <Text style={inlineTextStyle(isOn)}>On</Text>
           </Pressable>
           <Pressable
+            accessibilityLabel={`Turn off ${device.name}`}
             style={inlinePillStyle(!isOn)}
             onPress={() => onPatch({ isOn: false })}
           >

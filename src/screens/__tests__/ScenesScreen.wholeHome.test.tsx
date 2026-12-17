@@ -53,6 +53,41 @@ test('keeps whole-home and repair cards ahead of scenes in the home’s room ord
   expect(useHomeStore.getState().scenes.map((scene) => scene.id)).toEqual(['sleep', 'evening', 'archived', 'night']);
 });
 
+test('distinguishes matching fixtures in a whole-home scene and saves the chosen ID only', () => {
+  const devices = useHomeStore.getState().devices.map(device => ({ ...device, name: 'Ceiling light' }));
+  useHomeStore.setState({ devices, scenes: [], rooms: [
+    { id: 'living', name: 'Southeast suite' }, { id: 'bedroom', name: 'Northwest suite' },
+  ] });
+  const screen = render(<ScenesScreen />);
+  fireEvent.press(screen.getByLabelText('Create scene'));
+  fireEvent.changeText(screen.getByLabelText('Scene name'), 'Settle in');
+  expect(screen.getByLabelText('Include Southeast suite · Ceiling light')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Include Northwest suite · Ceiling light'));
+  fireEvent.press(screen.getByLabelText('Turn on Northwest suite · Ceiling light'));
+  fireEvent.press(screen.getByLabelText('Scene room: Southeast suite'));
+  expect(screen.getByLabelText('Include Ceiling light').props.accessibilityState.checked).toBe(false);
+  expect(screen.getByLabelText('Turn off Northwest suite · Ceiling light')).toBeTruthy();
+  fireEvent.press(screen.getByText('Create'));
+  expect(useHomeStore.getState().scenes[0]).toMatchObject({
+    name: 'Settle in', actions: [{ deviceId: 'bedside', patch: { isOn: true } }],
+  });
+  expect(useHomeStore.getState().devices).toEqual(devices);
+  fireEvent.press(screen.getByLabelText('Details for Settle in'));
+  expect(screen.getByText('Northwest suite · Ceiling light')).toBeTruthy();
+});
+
+test('a matching fixture outside the room grant never affects visible picker labels', () => {
+  useHomeStore.setState({
+    household: [{ id: 'guest', name: 'Guest', role: 'Guest', status: 'home' }],
+    activeMemberId: 'guest', roomMembers: [{ memberId: 'guest', roomIds: ['living'] }],
+    devices: useHomeStore.getState().devices.map(device => ({ ...device, name: 'Ceiling light' })),
+  });
+  const screen = render(<ScenesScreen />);
+  fireEvent.press(screen.getByLabelText('Create scene'));
+  expect(screen.getByLabelText('Include Ceiling light')).toBeTruthy();
+  expect(screen.queryByLabelText(/Include .* · Ceiling light/)).toBeNull();
+});
+
 test('creates a whole-home scene with selections retained across room filters', () => {
   const screen = render(<ScenesScreen />);
   fireEvent.press(screen.getByLabelText('Create scene'));
