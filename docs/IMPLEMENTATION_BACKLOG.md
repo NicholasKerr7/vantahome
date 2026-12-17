@@ -5,10 +5,10 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Ask follow-ups and routine drafts — source verified
+## Ask follow-ups and routine drafts — Preview 134 installed
 
-- Deploy the version 2 home-concierge function to staging after confirmation.
-  Check compatibility with the currently installed client before testing a new build.
+- The staging service is live with version 2 support. Preview 134 is on the
+  phone. Legacy request compatibility passed automated checks.
 - Test as Owner and Member in the Living room. Review a weekday 7 PM pendant
   at 30%, revise to 8 PM at 20%, and save paused. Reopen the app to verify the
   paused definition. The light must stay unchanged until enabled and due.
@@ -26,7 +26,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
 - Staging matched the full catalog and grants. Confirm with a fresh sign-in
   that the same grant still opens the same bedroom, an existing scene targets
   its light and Ask uses the revised room names.
-- In the next iPhone build after 133, check Grounds & entry → Arrival path
+- In Preview 134, check Grounds & entry → Arrival path
   lighting at night. Inspect the light on the lawn, the seven guide pairs,
   veranda step and west terrace. Verify both gate controls independently.
   The browser checks passed. Compare setbacks with a revised dimensioned

@@ -51,7 +51,7 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## December 17 — Ask follow-ups, recommendations and routine drafts
+## December 17 — Ask follow-ups and routine drafts in Preview 134
 
 - Version 2 of home-concierge supports one authorized previous exchange with
   fresh simulation readings. The client retains the legacy service path.
@@ -62,8 +62,18 @@ defects from ideas or untested risks.
   voice benchmark enabled. Verified with simulated replies in Chromium at 320×568, 390×844, 440×956,
   820×1180 and 1180×820. Exercised prefill, second-turn time and level changes,
   editor handoff and paused simulation save. Evidence is under work/ask-routines.
-- Staging service deployment, live model verification and a new native build
-  remain pending. Preview 133 is the prior installation. No production changes.
+- Deployed only home-concierge to staging from `eaebd33`. Supabase revision 5
+  serves protocol 2 and retains JWT verification. All 10 previous modules
+  matched the prior code and all 11 deployed modules matched the new commit.
+  A signed-out availability call returned HTTP 401 and requested sign-in.
+  The staging key name is present. Its value was never read.
+  The function type check, 200 targeted tests and 20 packaging checks passed.
+- Installed the signed staging Preview 134 over Wi-Fi on the iPhone 16 Pro Max.
+  Inventory changed from 133 to 134. The same process was running 44 seconds
+  after launch. Verified the embedded Ask controls and scene `b80140e3dcdc`.
+  Signing expires December 23 at 05:58 UTC. See `work/preview134` and
+  `work/preview134-installed-receipt.json`. No production or database changes.
+- Signed-in live AI response, follow-up and paused-save acceptance remain open.
 
 ## December 16 — Grounds & entry paving
 
@@ -77,8 +87,8 @@ defects from ideas or untested risks.
   checks and 2,347 scene tests. Reviewed day and night renders and checked
   the three entrance markers at four viewport sizes. The packaged mobile web
   simulation toggled the light twice and opened full controls with both gates
-  closed. Evidence in `work/arrival-court`. Native scene `b80140e3dcdc` awaits
-  the next iPhone preview. No staging or production changes.
+  closed. Evidence in `work/arrival-court`. Native scene `b80140e3dcdc` was
+  verified in Preview 134. No staging or production changes.
 
 ## December 16 — Flipped house checks and Preview 133
 

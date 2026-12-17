@@ -1,9 +1,9 @@
 # Vanta home assistant
 
-Updated December 17, 2026. The current source adds one-turn follow-ups,
-local recommendations and weekly routine drafting to room-aware Ask. Preview 133
-does not include this update. See the [working context](WORKING_CONTEXT.md) for
-deployment and device evidence.
+Updated December 17, 2026. Preview 134 adds one-turn follow-ups, local
+recommendations and weekly routine drafting to room-aware Ask. Staging
+home-concierge revision 5 supports protocol 2. See the
+[working context](WORKING_CONTEXT.md) for deployment and device evidence.
 
 Implemented October 16, 2026. Simulation first, staging only. Initially delivered
 without a provider connection; the user subsequently authorized activation and

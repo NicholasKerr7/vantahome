@@ -5,7 +5,8 @@ Room-aware Ask and 3D scene preview now include one-turn refinement, suggestions
 grounded in permitted settings and saved scenes, and a restricted weekly routine
 editor. See the [assistant guide](HOME_CONCIERGE.md) for the exact limits.
 The early research and acceptance observations below describe the original
-baseline. The December additions still need staging deployment and phone validation.
+baseline. The December additions are deployed to staging and installed in Preview 134.
+See the [working context](WORKING_CONTEXT.md) for physical acceptance results.
 
 ## Implemented first slice and acceptance boundary
 
