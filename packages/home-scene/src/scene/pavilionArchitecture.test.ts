@@ -261,15 +261,19 @@ describe('procedural pavilion architecture', () => {
     const meshes = surfaces(root);
     expect(meshes.length).toBeLessThanOrEqual(24);
     let triangles = 0;
+    let bytes = 0;
     for (const mesh of meshes) {
       const positions = mesh.geometry.getAttribute('position');
       expect(positions.count).toBeGreaterThan(0);
       expect(positions.array.every(Number.isFinite)).toBe(true);
       expect(mesh.geometry.getAttribute('normal').array.every(Number.isFinite)).toBe(true);
       expect(mesh.material.transparent).toBe(false);
+      for (const attribute of Object.values(mesh.geometry.attributes)) bytes += attribute.array.byteLength;
+      bytes += mesh.geometry.index?.array.byteLength ?? 0;
       triangles += (mesh.geometry.index?.count ?? positions.count) / 3;
     }
     expect(triangles).toBeLessThan(40_000);
+    expect(bytes).toBeLessThan(1_300_000);
     disposePavilionArchitecture(root);
   });
 
@@ -277,13 +281,16 @@ describe('procedural pavilion architecture', () => {
     const roof = createPavilionRoof();
     const solar = surfaces(roof).find((mesh) => mesh.name === 'pavilion-solar')!;
     const cells = solar.geometry.getAttribute('position');
-    expect(cells.count).toBe(18 * 6);
+    expect(cells.count).toBe(18 * 4);
+    expect(solar.geometry.getAttribute('uv').count).toBe(cells.count);
+    const indices = solar.geometry.getIndex()!;
+    expect(indices.count).toBe(18 * 6);
     expect(solar.material.map?.generateMipmaps).toBe(true);
     // Each outlined plane occupies its own grid cell even though the surfaces share a batch.
     const centres: Vector3[] = [];
-    for (let i = 0; i < cells.count; i += 6) {
+    for (let i = 0; i < indices.count; i += 6) {
       const face = new Box3();
-      for (let j = i; j < i + 6; j += 1) face.expandByPoint(new Vector3().fromBufferAttribute(cells, j));
+      for (let j = i; j < i + 6; j += 1) face.expandByPoint(new Vector3().fromBufferAttribute(cells, indices.getX(j)));
       expect(face.getSize(new Vector3()).distanceTo(new Vector3(1.014, 0, 1.914))).toBeLessThan(0.001);
       centres.push(face.getCenter(new Vector3()));
     }

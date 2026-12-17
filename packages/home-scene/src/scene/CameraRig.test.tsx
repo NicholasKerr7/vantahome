@@ -26,7 +26,8 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock('@react-three/fiber', () => ({
-  useThree: () => harness.scene,
+  // Match Fiber's field subscriptions so pacing changes do not remount the camera.
+  useThree: (select: (scene: NonNullable<typeof harness.scene>) => unknown) => select(harness.scene!),
   useFrame: (callback: (state: unknown, delta: number) => void) => { harness.frame = callback; },
 }));
 

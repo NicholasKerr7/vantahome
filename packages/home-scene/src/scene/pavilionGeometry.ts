@@ -2,6 +2,7 @@ import { BoxGeometry, CylinderGeometry, Euler, Group, Matrix4, Mesh, MeshStandar
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pavilionPlanPoint, type PavilionPoint } from './pavilionLayout';
+import { roundedSolid } from './roundedSolid';
 import { createPavilionCells } from './pavilionSolar';
 
 export type PavilionFinish = 'frame' | 'wall' | 'stone' | 'grout' | 'oak' | 'cabinet' | 'graphite' | 'rubber' | 'metal' | 'solar' | 'glass' | 'bronze' | 'teal';
@@ -35,13 +36,20 @@ export function createPavilionGeometryBuilder(): PavilionGeometryBuilder {
   function add(finish: PavilionFinish, geometry: BufferGeometry, position: PavilionPoint, rotation: PavilionPoint = [0, 0, 0]): void {
     const quaternion = new Quaternion().setFromEuler(new Euler(...rotation));
     geometry.applyMatrix4(new Matrix4().compose(new Vector3(...position), quaternion, new Vector3(1, 1, 1)));
+    // Only PV cells sample a texture. Keep other material batches compact and consistently indexed.
+    if (finish !== 'solar') geometry.deleteAttribute('uv');
+    if (!geometry.index) geometry.setIndex(Array.from({ length: geometry.getAttribute('position').count }, (_, i) => i));
     const batch = parts.get(finish);
     if (batch) batch.push(geometry);
     else parts.set(finish, [geometry]);
   }
   /** Use bevels on prominent silhouettes while keeping thin repeated trim inexpensive. */
   function box(finish: PavilionFinish, position: PavilionPoint, size: PavilionPoint, radius = 0, rotation: PavilionPoint = [0, 0, 0]): void {
-    add(finish, radius ? new RoundedBoxGeometry(...size, radius >= 0.03 ? 2 : 1, Math.min(radius, ...size.map((n) => n / 3))) : new BoxGeometry(...size), position, rotation);
+    if (!radius) return add(finish, new BoxGeometry(...size), position, rotation);
+    const segments = radius >= 0.03 ? 2 : 1;
+    const corner = Math.min(radius, ...size.map(n => n / 3));
+    const shape = finish === 'solar' ? new RoundedBoxGeometry(...size, segments, corner) : roundedSolid(size, segments, corner);
+    add(finish, shape, position, rotation);
   }
   /** Smooth tanks, glands and fittings remain bounded at 24 radial segments. */
   function cylinder(finish: PavilionFinish, position: PavilionPoint, radius: number, height: number, rotation: PavilionPoint = [0, 0, 0]): void {
@@ -52,9 +60,7 @@ export function createPavilionGeometryBuilder(): PavilionGeometryBuilder {
     const root = new Group();
     root.name = groupName;
     for (const [name, geometries] of parts) {
-      const normalized = geometries.map((part) => part.index ? part.toNonIndexed() : part);
-      const geometry = mergeGeometries(normalized);
-      normalized.forEach((part, index) => { if (part !== geometries[index]) part.dispose(); });
+      const geometry = mergeGeometries(geometries);
       geometries.forEach((part) => part.dispose());
       if (!geometry) throw new Error('Unable to combine pavilion surfaces.');
       const material = new MeshStandardMaterial({ ...FINISHES[name], envMapIntensity: 0.8 });

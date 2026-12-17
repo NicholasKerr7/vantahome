@@ -56,9 +56,13 @@ type SessionProps = Pick<SceneSurfaceProps, 'onChromeSnapshot' | 'chromeCommand'
 function SceneSession({ onVoiceCovered, onRetry, onDevices, covered, onSceneStatus, onChromeSnapshot, chromeCommand, allowChromePreferencesWhileSuspended, unifiedArrival, onDeviceEdit, onCameraWatch, onSceneEndReview, previewCommand, onPreviewReport }: SessionProps) {
   const workspaceCovered = useScenePresentationPaused();
   const [status, setStatus] = useState<SceneStatus | 'loading'>('loading');
-  const [saveStatus, setSaveStatus] = useState<SimulationSaveStatus>('saving');
-  const loadFailure = simulationLoadFailureMessage(saveStatus);
-  const sharedNotice = sharedSimulationNotice(saveStatus);
+  const [saveStatus, setSaveStatus] = useState<SimulationSaveStatus | null>(null);
+  // Keep healthy save cycles out of the renderer tree. The dashboard only presents issues.
+  const updateSaveStatus = useCallback((next: SimulationSaveStatus) => {
+    setSaveStatus(['loading', 'saving', 'saved', 'syncing', 'shared'].includes(next) ? null : next);
+  }, []);
+  const loadFailure = saveStatus && simulationLoadFailureMessage(saveStatus);
+  const sharedNotice = saveStatus && sharedSimulationNotice(saveStatus);
   const sharedRecovery = saveStatus === 'offline' || saveStatus === 'conflict';
   const recoveryNeeded = Boolean(loadFailure || sharedRecovery);
   const routines = useDeviceRoutinePanel(status === 'ready' && !covered && !workspaceCovered
@@ -86,7 +90,7 @@ function SceneSession({ onVoiceCovered, onRetry, onDevices, covered, onSceneStat
     return () => clearTimeout(timeout);
   }, [status, updateStatus, recoveryNeeded]);
   return <View style={styles.scene}>
-    {status !== 'error' && <SceneSurface suspended={covered || workspaceCovered || Boolean(routines.content)} onStatus={updateStatus} onSaveStatus={setSaveStatus} onDeviceRoutines={routines.open}
+    {status !== 'error' && <SceneSurface suspended={covered || workspaceCovered || Boolean(routines.content)} onStatus={updateStatus} onSaveStatus={updateSaveStatus} onDeviceRoutines={routines.open}
       onChromeSnapshot={onChromeSnapshot} chromeCommand={chromeCommand} onDeviceEdit={onDeviceEdit} onCameraWatch={onCameraWatch} onSceneEndReview={onSceneEndReview} previewCommand={previewCommand} onPreviewReport={onPreviewReport} allowChromePreferencesWhileSuspended={allowChromePreferencesWhileSuspended && !workspaceCovered} />}
     {routines.content && <Modal visible animationType="none" onRequestClose={routines.back}>{routines.content}</Modal>}
     {(loadFailure || sharedNotice || (status === 'ready' && (saveStatus === 'error' || saveStatus === 'disconnected'))) && <View style={styles.saveNotice} accessibilityLiveRegion="polite">

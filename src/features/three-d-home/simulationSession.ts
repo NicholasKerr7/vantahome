@@ -56,6 +56,9 @@ export class SimulationSession {
   private ready: Promise<void>;
   private disposed = false;
   private requested = false;
+  private waitingForRecovery = false;
+  private presentationSuspended = false;
+  private observationPending = false;
   private projecting = false;
   private lastRequestId = 0;
   private saveStatus: SimulationSaveStatus = 'loading';
@@ -90,11 +93,18 @@ export class SimulationSession {
     });
     this.unsubscribeState = this.persistence.subscribeState(this.scope, (next) => {
       if (this.disposed || next === this.state) return;
-      const restoring = this.state === null;
-      if (!this.state) this.restoreState(next);
-      else this.state = next;
-      if (this.requested) this.sendSnapshot();
-      if (restoring && this.catalogRequested) this.sendSceneCatalog();
+      if (!this.state) {
+        this.restoreState(next);
+        // The queued handshakes publish the initial read. Only a later recovery
+        // needs to replace handshakes that already finished without a baseline.
+        if (this.waitingForRecovery) {
+          if (this.requested) this.sendSnapshot();
+          if (this.catalogRequested) this.sendSceneCatalog();
+        }
+        return;
+      }
+      this.state = next;
+      this.publishObservation();
     });
     this.unsubscribeStore = this.store.subscribe((state, previous) => {
       synchronizeRuntimeDeviceCatalog(state);
@@ -149,7 +159,7 @@ export class SimulationSession {
       this.projecting = true;
       try { if (devices !== this.store.getState().devices) this.store.setState({ devices }); }
       finally { this.projecting = false; }
-      if (this.requested) this.sendSnapshot();
+      this.publishObservation();
     });
     this.scheduleExpiry();
     this.ready = this.persistence.load(this.scope).then((saved) => {
@@ -158,6 +168,7 @@ export class SimulationSession {
     }).catch(() => {
       // Persistence already reports an actionable read failure. Keep authority closed;
       // reopening/retrying can re-read the original cache without resetting it.
+      this.waitingForRecovery = true;
     });
   }
 
@@ -192,7 +203,6 @@ export class SimulationSession {
     this.ready = this.ready.then(async () => {
       if (this.disposed || !this.state) return;
       if (message.type === 'request') {
-        this.requested = true;
         this.sendSnapshot();
         return;
       }
@@ -242,7 +252,12 @@ export class SimulationSession {
       // unrelated scene devices while the shared host store notifies its subscribers.
       try {
         if (this.persistence.isShared(this.scope)) await this.persistence.saveMutation(this.scope, next, intent);
-        else this.persistence.save(this.scope, next);
+        else {
+          // The synchronous broadcast still reaches other sessions. Skip our own
+          // echo so the originating renderer receives one acknowledged snapshot.
+          this.state = next;
+          this.persistence.save(this.scope, next);
+        }
       } catch {
         // Shared rejection keeps the authoritative state and acknowledges the optimistic renderer rollback.
         if (!this.disposed) { this.state = this.persistence.getSnapshot(this.scope) ?? previous; this.sendSnapshot(message.requestId); }
@@ -276,7 +291,6 @@ export class SimulationSession {
     this.ready = this.ready.then(async () => {
       if (this.disposed || !this.state) return;
       if (message.type === 'request') {
-        this.catalogRequested = true;
         this.sendSceneCatalog();
         return;
       }
@@ -317,13 +331,14 @@ export class SimulationSession {
   /** Advance the local energy owner in the same queue as controls, without a shared gate lease. */
   advanceEnergy(seconds: number): void {
     this.ready = this.ready.then(() => {
-      if (this.disposed || !this.state?.energy?.enabled || !this.persistence.allowsLocalEnergy(this.scope)
-        || modelSimulationIdentity(this.store.getState()) !== this.identity
-        || !canManageEnergyFlow(resolveModelSceneAccess(this.store.getState(), this.mode))) return;
+      if (this.disposed || !this.state?.energy?.enabled || !this.persistence.allowsLocalEnergy(this.scope)) return;
       if (this.state.lightingMode === 'auto' && !this.energyLocation) return;
+      const home = this.store.getState();
+      if (modelSimulationIdentity(home) !== this.identity) return;
+      const access = resolveModelSceneAccess(home, this.mode);
+      if (!canManageEnergyFlow(access)) return;
       const night = this.state.lightingMode === 'auto'
         ? deriveSolarClock(Date.now(), this.energyLocation!, null).isNight : this.state.night;
-      const access = resolveModelSceneAccess(this.store.getState(), this.mode);
       const lighting = night === this.state.night ? this.state.deviceStates : synchronizeSolarLights(this.state.deviceStates, night);
       const deviceStates = lighting === this.state.deviceStates ? lighting : Object.fromEntries(Object.entries(lighting).map(([id, value]) =>
         [id, access.controllableDeviceIds.includes(id) ? value : this.state!.deviceStates[id]]));
@@ -369,14 +384,28 @@ export class SimulationSession {
     return !this.disposed && this.state !== null && resolveModelSceneAccess(this.store.getState(), this.mode).propertyOverview === true;
   }
 
+  /** Refresh a retained renderer before it resumes, using the latest state and current grants. */
+  setPresentationSuspended(suspended: boolean): void {
+    this.presentationSuspended = suspended;
+    if (!suspended && this.observationPending) this.sendSnapshot();
+  }
+
+  /** Defer only passive device updates. Handshakes, acknowledgements and access changes remain immediate. */
+  private publishObservation(): void {
+    if (!this.requested) return;
+    if (this.presentationSuspended) this.observationPending = true;
+    else this.sendSnapshot();
+  }
+
   /** Send the complete canonical snapshot so either renderer can recover after reopening. */
   private sendSnapshot(acknowledgedRequestId?: number): void {
     if (!this.state || this.disposed) return;
+    this.observationPending = false;
     try {
       const home = this.store.getState();
       if (modelSimulationIdentity(home) !== this.identity) { this.revokeAccess(); return; }
       synchronizeRuntimeDeviceCatalog(home);
-      const visibleAccess = modelSimulationIdentity(home) === this.identity ? resolveModelSceneAccess(home, this.mode) : EMPTY_SCENE_ACCESS;
+      const visibleAccess = resolveModelSceneAccess(home, this.mode);
       // Publish only presentation grants. Household IDs and routine contents stay in the host.
       const paused = ['connecting', 'offline', 'conflict'].includes(this.saveStatus);
       const access = paused ? { ...visibleAccess, controllableDeviceIds: [], routineDeviceIds: [] }

@@ -36,7 +36,7 @@ export default function SceneSurface({ onStatus, onSaveStatus = ignoreSaveStatus
   const deliverCatalog = useCallback((message: SceneCatalogMessage) => {
     frame.current?.contentWindow?.postMessage(message, '*');
   }, []);
-  const simulation = useSceneSimulationSession(deliverSnapshot, deliverCatalog, onSaveStatus);
+  const simulation = useSceneSimulationSession(deliverSnapshot, deliverCatalog, onSaveStatus, suspended);
   const chromePreferences = useHomeChromePreferences();
   const tempUnit = useHomeStore((state) => state.profile.tempUnit === 'F' ? 'F' : 'C');
   const preferenceScope = useHomeStore(homeEditorScope);

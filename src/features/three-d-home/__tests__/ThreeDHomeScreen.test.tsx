@@ -97,6 +97,20 @@ test('ignores late header and status callbacks from a replaced renderer', () => 
   expect(mockSceneProps.chromeCommand?.command).toEqual({ type: 'open-environment' });
 });
 
+test('healthy save cycles leave the retained scene untouched and clear any previous warning', () => {
+  const screen = render(<ThreeDHomeScreen />);
+  act(() => mockStatus('ready'));
+  const original = mockSceneProps;
+  for (const status of ['saving', 'saved', 'syncing', 'shared'] as const) {
+    act(() => mockSceneProps.onSaveStatus?.(status));
+    expect(mockSceneProps).toBe(original);
+  }
+  act(() => mockSceneProps.onSaveStatus?.('error'));
+  expect(screen.getByText(/couldn’t be completed/)).toBeTruthy();
+  act(() => mockSceneProps.onSaveStatus?.('saved'));
+  expect(screen.queryByText(/couldn’t be completed/)).toBeNull();
+});
+
 test('a failed scene request never claims its changes were applied', () => {
   const screen = render(<ThreeDHomeScreen />);
   act(() => mockStatus('ready'));

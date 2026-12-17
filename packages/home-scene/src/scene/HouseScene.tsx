@@ -16,10 +16,9 @@ import { readLightAppearance } from '../lightAppearance';
 import { getDevice, getRoom } from '../data';
 import { disposeRoomGeometry, isolateRoomGeometry, prepareExteriorOverview, disposeExteriorOverview } from './roomPrivacy';
 import { requiresRoomIsolation, scopeSceneDeviceStates } from './scenePresentationAccess';
-import { getModelUrl } from '../embeddedHost';
+import { SceneModelLoader } from './SceneModelLoader';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { ACESFilmicToneMapping, Mesh, PCFSoftShadowMap } from 'three';
 import { CameraRig } from './CameraRig';
 import { CinematicStage } from './CinematicStage';
@@ -55,8 +54,7 @@ type ModelProps = Pick<HouseSceneProps, 'view' | 'roomId' | 'access' | 'deviceSt
 /** Load a faithful Blender export and animate its preserved washing-machine part. */
 function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, reducedMotion, onReady, cinematic = false }: ModelProps) {
   const model = view === 'ground' || view === 'upper' ? view : 'exterior';
-  // Exports are uncompressed; avoid unused remote/WASM decoder initialization.
-  const { scene } = useGLTF(getModelUrl(model), false, false);
+  const { scene } = useLoader(SceneModelLoader, model);
   const canAnimate = usePageMotion(reducedMotion);
   const privateRoomId = requiresRoomIsolation(access, view) ? roomId : '';
   const exteriorOnly = view === 'exterior' && (cinematic || !canExploreInteriorLayout(access));
@@ -128,13 +126,17 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
 }
 
 /** Keep covered scenes fresh on demand and stop rendering only when the document is hidden. */
-function VisibilityScheduling({ suspended }: { suspended: boolean }) {
+function VisibilityScheduling({ suspended, reducedMotion }: { suspended: boolean; reducedMotion: boolean }) {
   const setFrameloop = useThree((state) => state.setFrameloop);
   const invalidate = useThree((state) => state.invalidate);
   useEffect(
-    () => bindSceneVisibilityScheduling(document, suspended, setFrameloop, invalidate),
-    [invalidate, setFrameloop, suspended],
+    () => bindSceneVisibilityScheduling(document, suspended, setFrameloop, invalidate, reducedMotion),
+    [invalidate, setFrameloop, suspended, reducedMotion],
   );
+  // Device poses applied by useFrame also need a paint after updates without a mesh prop change.
+  useEffect(() => {
+    if (reducedMotion && !suspended && !document.hidden) invalidate();
+  });
   return null;
 }
 
@@ -172,8 +174,8 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
       gl.domElement.setAttribute('role', 'img');
       gl.domElement.setAttribute('aria-label', 'Interactive furnished house. Drag to orbit, pinch or scroll to zoom. In immersive mode, drag or use arrow keys to look around.');
     }} fallback={null}>
-      <AdaptiveQuality onChange={setQualityTier} />
-      <VisibilityScheduling suspended={suspended} />
+      <AdaptiveQuality onChange={setQualityTier} ambientMotion={!suspended && !props.reducedMotion} />
+      <VisibilityScheduling suspended={suspended} reducedMotion={props.reducedMotion} />
       <MaterialEnvironment />
       <SceneLighting key={`lighting:${presentationScope}`} cinematic={cinematic} daylight={props.daylight} environment={props.environment} night={props.night} view={view} floor={props.floor} roomId={props.roomId} deviceStates={visibleStates} reducedMotion={props.reducedMotion} shadowMapSize={quality.shadowMapSize} />
       <CameraRig roomOnly={requiresRoomIsolation(access, props.view)} exteriorOnly={exteriorOnly} view={props.view} floor={props.floor} roomId={props.roomId} reducedMotion={props.reducedMotion} suspended={suspended} tourFrame={tourFrame} tourAllowed={cinematic} />
@@ -189,7 +191,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
         {!cinematic && !props.interactionDisabled && studio
           && canViewEnergyFlow(access) && props.pavilionEnergy !== undefined
           ? <PavilionEnergyPaths key={presentationScope} flow={props.pavilionEnergy} reducedMotion={props.reducedMotion} suspended={suspended} /> : null}
-        <HotspotLayout access={props.access} roomId={props.roomId} view={view}>
+        <HotspotLayout active={!cinematic && !props.interactionDisabled} access={props.access} roomId={props.roomId} view={view}>
           {!cinematic && <Devices {...visibleProps} />}
           {(showSite || pavilionRoom) && <PavilionBuilding illuminate={pavilionRoom} access={access} deviceStates={visibleStates} reducedMotion={props.reducedMotion || suspended} />}
           {showSite && <Landscape {...visibleProps} suspended={suspended} tourFrame={tourFrame} windSpeedKmh={weather?.windSpeedKmh ?? 0} windDirectionDeg={weather?.windDirectionDeg ?? 0} />}

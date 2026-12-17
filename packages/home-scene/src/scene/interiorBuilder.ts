@@ -2,7 +2,7 @@ import {
   BoxGeometry, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, Euler, Float32BufferAttribute,
   Group, LatheGeometry, Matrix3, Matrix4, Mesh, Quaternion, SphereGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { roundedSolid } from './roundedSolid';
 import { addArt, addPlant } from './interiorDecor';
 import { interiorMaterial } from './interiorMaterials';
 
@@ -83,7 +83,7 @@ export class InteriorBuilder {
   /** Round full-size corners in metres, keeping seams and small trim on the simple box path. */
   box(finish: Finish, tint: string, center: Point, size: Point, radius = 0, rotation: Rotation = 0) {
     if (radius <= 0) return this.append(finish, tint, unitBox, this.pose(center, size, rotation));
-    const shape = new RoundedBoxGeometry(...size, radius >= 0.065 ? 2 : 1, radius);
+    const shape = roundedSolid(size, radius >= 0.065 ? 2 : 1, radius);
     this.append(finish, tint, shape, this.pose(center, [1, 1, 1], rotation));
   }
 

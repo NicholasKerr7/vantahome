@@ -13,7 +13,7 @@ import { currentWeather } from '../environment/weatherPresentation';
 
 /** Sculpt architecture with one shadow map; the exterior tour uses a natural sun/moon treatment. */
 export function SceneLighting({ night, daylight, environment, view, floor, roomId, deviceStates, reducedMotion, shadowMapSize, cinematic = false }: Pick<HouseSceneProps, 'night' | 'daylight' | 'environment' | 'view' | 'floor' | 'roomId' | 'deviceStates' | 'reducedMotion'> & { shadowMapSize: number; cinematic?: boolean }) {
-  const { scene } = useThree();
+  const scene = useThree((state) => state.scene);
   const { suite } = useInteriorView();
   const { pose: pavilionPose } = usePavilionPresentation();
   const weather = currentWeather(environment, environment.now);

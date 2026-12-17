@@ -43,12 +43,48 @@ test('hydrates from the demo dashboard and propagates scene edits back without c
   const { session, deliver, store, storage } = setup();
   session.handleMessage(request);
   await settle();
+  expect(deliver).toHaveBeenCalledTimes(1);
   expect(deliver.mock.lastCall?.[0].state.deviceStates['living-light']).toMatchObject({ on: true, level: 70 });
   session.handleMessage(patch(1, false));
   await settle();
+  expect(deliver).toHaveBeenCalledTimes(2);
   expect(store.getState().devices[0]).toMatchObject({ id: 'd2', isOn: false, brightness: 35 });
   expect(deliver.mock.lastCall?.[0].acknowledgedRequestId).toBe(1);
   expect(storage.setItem).toHaveBeenCalled();
+  session.dispose();
+});
+
+test('suspended Home coalesces passive writes while live controls and acknowledgements stay current', async () => {
+  const { session, deliver, store, persistence } = setup();
+  const controls = jest.fn();
+  const active = new SimulationSession(controls, jest.fn(), { store, persistence, mode: 'demo' });
+  session.handleMessage(request);
+  active.handleMessage(request);
+  await settle();
+  session.setPresentationSuspended(true);
+  deliver.mockClear();
+  controls.mockClear();
+  for (let level = 1; level <= 20; level++) {
+    const current = persistence.getSnapshot('demo')!;
+    persistence.save('demo', { ...current, deviceStates: { ...current.deviceStates,
+      'living-light': { ...current.deviceStates['living-light'], level },
+    } });
+  }
+  expect(controls).toHaveBeenCalledTimes(20);
+  expect(deliver).not.toHaveBeenCalled();
+  session.setPresentationSuspended(false);
+  expect(deliver).toHaveBeenCalledTimes(1);
+  expect(deliver.mock.lastCall?.[0].state.deviceStates['living-light'].level).toBe(20);
+  session.setPresentationSuspended(true);
+  store.setState({ devices: [{ ...store.getState().devices[0], brightness: 44 }] });
+  expect(deliver).toHaveBeenCalledTimes(1);
+  session.handleMessage(patch(1, false));
+  await settle();
+  expect(deliver.mock.lastCall?.[0].acknowledgedRequestId).toBe(1);
+  expect(controls.mock.lastCall?.[0].state.deviceStates['living-light'].on).toBe(false);
+  session.setPresentationSuspended(false);
+  expect(deliver).toHaveBeenCalledTimes(2);
+  active.dispose();
   session.dispose();
 });
 

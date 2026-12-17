@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -109,7 +110,13 @@ test('native HTML contains only content-hashed scripts and every embedded model'
   assert.equal(scripts.length, 2);
   assert.equal(html.includes('globalThis.__VANTAHOME_EMBEDDED__=true'), true);
   for (const script of scripts) assert.ok(html.includes(`'sha256-${sha256(script, 'base64')}'`));
-  for (const name of MODEL_NAMES) assert.ok(html.includes(`"${name}":"data:model/gltf-binary;base64,`));
+  const packed = JSON.parse(scripts[0].split('__VANTAHOME_PACKED_MODELS=')[1].slice(0, -1));
+  assert.deepEqual(Object.keys(packed), MODEL_NAMES);
+  for (const name of MODEL_NAMES) {
+    assert.equal(packed[name].bytes, bytes.length);
+    assert.deepEqual(gunzipSync(Buffer.from(packed[name].gzip, 'base64')), bytes);
+  }
+  assert.equal(html.includes('data:model/gltf-binary'), false);
   assert.equal(html.includes('src="'), false);
   assert.equal(html.includes('localhost'), false);
   assert.equal(html, createNativeHtml('globalThis.sample="</script>";', 'body{color:white}', models));

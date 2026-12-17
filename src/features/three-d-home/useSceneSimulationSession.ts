@@ -11,6 +11,7 @@ export function useSceneSimulationSession(
   deliver: (message: SimulationSnapshotMessage) => void,
   deliverCatalog: (message: SceneCatalogMessage) => void,
   onSaveStatus: (status: SimulationSaveStatus) => void,
+  suspended = false,
 ): RefObject<SimulationSession | null> {
   const identity = useHomeStore(modelSimulationIdentity);
   const membershipReady = useHomeStore((state) => !(state.accountUserId || state.authenticatedUserId) || state.membershipReady);
@@ -25,5 +26,10 @@ export function useSceneSimulationSession(
     session.handleMessage({ channel: SCENE_CATALOG_CHANNEL, version: 1, type: 'request' });
     return () => { session.dispose(); sessionRef.current = null; };
   }, [identity, membershipReady, deliver, deliverCatalog, onSaveStatus]);
+  // Apply to replacement sessions too, before SceneSurface resumes the document.
+  // Covering Home alone must keep the existing connection and request ordering.
+  useEffect(() => {
+    sessionRef.current?.setPresentationSuspended(suspended);
+  }, [suspended, identity, membershipReady, deliver, deliverCatalog, onSaveStatus]);
   return sessionRef;
 }

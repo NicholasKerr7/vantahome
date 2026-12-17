@@ -5,7 +5,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 
 /** Bake a small local reflection environment once, without downloading an HDR image. */
 export function MaterialEnvironment() {
-  const { gl, scene } = useThree();
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
   useEffect(() => {
     const generator = new PMREMGenerator(gl);
     const studio = new RoomEnvironment();

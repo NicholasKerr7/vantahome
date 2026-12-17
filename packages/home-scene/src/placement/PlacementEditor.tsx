@@ -1,10 +1,10 @@
 import { Component, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
-import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { OrbitControls, useGLTF } from '@react-three/drei';
+import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
 import { AUTHORED_DEVICES, getRoom, type DeviceDefinition, type RoomDefinition } from '../data';
 import { buildRuntimeDeviceDefinitions, clearsCurrentHouse, devicePlacementHeightRange, getSimulationDeviceTemplate, replaceRuntimeDevices, type RuntimePlacedDevice, type SimulationDevicePlacement } from '../devicePlacement';
 import { HOUSE_POSE, houseWorldPoint } from '../housePose';
-import { getModelUrl } from '../embeddedHost';
+import { SceneModelLoader } from '../scene/SceneModelLoader';
 import { FIXTURE_LIBRARY, getDeviceFixtureGeometry } from '../scene/deviceGeometry';
 import { deviceWorldPoint } from '../scene/devicePose';
 import { useSceneFrameReady } from '../scene/useSceneFrameReady';
@@ -51,7 +51,7 @@ function PreviewFixture({ device, selected = false }: { device: DeviceDefinition
 /** Clone only the chosen furnished room; release extracted geometry when the editor closes. */
 function RoomModel({ placement, onPick }: { placement: SimulationDevicePlacement; onPick: (event: ThreeEvent<MouseEvent>) => void }) {
   const room = getRoom(placement.modelRoomId);
-  const assets = useGLTF(room.outdoor ? [getModelUrl('landscape'), getModelUrl('exterior')] : [getModelUrl(room.floor)], false, false);
+  const assets = useLoader(SceneModelLoader, room.outdoor ? ['landscape', 'exterior'] : [room.floor]);
   const primaryScene = assets[0]!.scene;
   const exteriorScene = assets[1]?.scene;
   const model = useMemo(() => preparePlacementModel(exteriorScene ? [primaryScene, exteriorScene] : [primaryScene], room), [primaryScene, exteriorScene, room]);

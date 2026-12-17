@@ -1,6 +1,5 @@
 import { deviceClient } from "./deviceClient";
 import { useHomeStore, type HomeState } from "../store/useHomeStore";
-import { startMqttBridge } from "./mqttBridge";
 import { supabase } from "./supabaseClient";
 import { startSupabaseDeviceRealtime } from "./supabaseRealtime";
 import { parseDeviceStateEvent } from "./transportSchemas";
@@ -164,20 +163,20 @@ export function startDeviceRealtime(options: RealtimeOptions = {}) {
     }
   };
 
-  const stopMqtt = useMqtt
-    ? startMqttBridge({
-        url: mqttUrl,
-        topicState: options.mqttTopicState,
-        topicCommand: options.mqttTopicCommand,
-        publishState: options.mqttPublishState,
-        onStatus: (status, error) => {
-          useHomeStore.getState().setRealtime({
-            mqttStatus: status,
-            mqttError: error,
-          });
-        },
-      })
-    : undefined;
+  // Resolve the MQTT client only for an enabled, policy-approved direct connection.
+  const mqtt = useMqtt ? require("./mqttBridge") as typeof import("./mqttBridge") : null;
+  const stopMqtt = mqtt?.startMqttBridge({
+    url: mqttUrl,
+    topicState: options.mqttTopicState,
+    topicCommand: options.mqttTopicCommand,
+    publishState: options.mqttPublishState,
+    onStatus: (status, error) => {
+      useHomeStore.getState().setRealtime({
+        mqttStatus: status,
+        mqttError: error,
+      });
+    },
+  });
 
   if (!useMqtt && useSupabase) {
     stopSupabase = startSupabaseDeviceRealtime({

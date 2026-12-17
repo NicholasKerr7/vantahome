@@ -180,7 +180,7 @@ function MovingAssembly({
   reducedMotion: boolean;
   canAnimate: RefObject<boolean>;
 }) {
-  const root = useRef<Group>(null);
+  const blindBottom = useRef<Group>(null);
   const rotor = useRef<Group>(null);
   const cover = useRef<Group>(null);
   const door = useRef<Group>(null);
@@ -216,8 +216,11 @@ function MovingAssembly({
   const gasTone = gasStatusTone(device.kind, state);
   const indicatorColor = gasTone === 'alarm' ? '#ff7465' : gasTone === 'warning' || gasTone === 'closed' ? '#efd391' : undefined;
   const rotorVelocity = device.kind === 'fan' ? fanPreviewVelocity(device, state) : state.on ? state.level * 0.13 : 0;
+  // Static fixtures need neither empty transform groups nor per-frame pose calculations.
+  const movable = entryFinish || groups.door.length || groups.window.length || groups.shutter.length
+    || groups.slat.length || groups.blindBottom.length || groups.rotor.length || groups.robot.length;
   useFrame((_, delta) => {
-    if (document.hidden) return;
+    if (!movable || document.hidden) return;
     const dt = Math.min(delta, 0.07);
     openness.current = reducedMotion
       ? state.level / 100
@@ -231,9 +234,9 @@ function MovingAssembly({
       cover.current.scale.y = pose.scale;
       cover.current.position.y = pose.rise;
     }
-    if (slats.current) {
+    if (slats.current || blindBottom.current) {
       const pose = getBlindsPose(amount * 100);
-      slats.current.children.forEach((part, index) => {
+      slats.current?.children.forEach((part, index) => {
         part.position.y =
           BLINDS_GEOMETRY.firstSlatHeight -
           device.position[1] +
@@ -241,39 +244,34 @@ function MovingAssembly({
           index * pose.gap;
         part.rotation.x = pose.tilt;
       });
-    }
-    if (root.current) {
-      const bottom = root.current.getObjectByName('blind-bottom');
-      if (bottom)
-        bottom.position.y =
-          BLINDS_GEOMETRY.firstSlatHeight -
-          device.position[1] +
-          getBlindsPose(amount * 100).bottomOffset;
+      if (blindBottom.current) {
+        blindBottom.current.position.y = BLINDS_GEOMETRY.firstSlatHeight - device.position[1] + pose.bottomOffset;
+      }
     }
     // Dock is a target pose, so it still applies immediately with reduced motion.
-    if (robot.current && groups.robot.length > 0 && !state.on) {
+    if (robot.current && !state.on) {
       elapsed.current = 0;
       const remaining = reducedMotion ? 0 : Math.exp(-dt * 4);
       robot.current.position.multiplyScalar(remaining);
       robot.current.rotation.y *= remaining;
     }
-    if (canAnimate.current) {
+    if (canAnimate.current && rotor.current) {
       speed.current = MathUtils.damp(
         speed.current,
         rotorVelocity,
         2,
         dt,
       );
-      if (rotor.current) rotor.current.rotation.y += speed.current * dt;
-      if (robot.current && state.on) {
-        elapsed.current += dt;
-        robot.current.position.set(
-          Math.sin(elapsed.current * 0.4) * 0.2,
-          0,
-          Math.cos(elapsed.current * 0.4) * 0.15 - 0.15,
-        );
-        robot.current.rotation.y = Math.sin(elapsed.current * 0.4) * 0.4;
-      }
+      rotor.current.rotation.y += speed.current * dt;
+    }
+    if (canAnimate.current && robot.current && state.on) {
+      elapsed.current += dt;
+      robot.current.position.set(
+        Math.sin(elapsed.current * 0.4) * 0.2,
+        0,
+        Math.cos(elapsed.current * 0.4) * 0.15 - 0.15,
+      );
+      robot.current.rotation.y = Math.sin(elapsed.current * 0.4) * 0.4;
     }
   });
   const partMesh = (part: FixturePart, offset?: VectorTuple) => (
@@ -287,46 +285,58 @@ function MovingAssembly({
     />
   );
   return (
-    <group ref={root}>
+    <>
       {parts
         .filter((part) => part.role === 'static' || part.role === 'glow' || part.role === 'display')
         .map((part) => partMesh(part))}
-      <group ref={rotor} position={pivot}>
-        {groups.rotor.map((part) => partMesh(part, pivot))}
-      </group>
-      <group ref={door}>
-        {entryFinish && <primitive object={entryFinish} />}
-        {groups.door.map((part) => partMesh(part, [0, 0, 0]))}
-      </group>
-      <group ref={window} position={[0, device.dimensions[1], 0]}>
-        {groups.window.map((part) =>
-          partMesh(part, [0, device.dimensions[1], 0]),
-        )}
-      </group>
-      <group ref={cover}>{groups.shutter.map((part) => partMesh(part))}</group>
-      <group ref={robot}>{groups.robot.map((part) => partMesh(part))}</group>
-      <group ref={slats}>
-        {groups.slat.map((part) => (
-          <group
-            key={`${part.role}:${parts.indexOf(part)}:${part.name}`}
-            position={[0, part.position[1], 0]}
-          >
-            {partMesh({ ...part, rotation: [0, 0, 0] }, [
-              0,
-              part.position[1],
-              0,
-            ])}
-          </group>
-        ))}
-      </group>
+      {groups.rotor.length > 0 && (
+        <group ref={rotor} position={pivot}>
+          {groups.rotor.map((part) => partMesh(part, pivot))}
+        </group>
+      )}
+      {(entryFinish || groups.door.length > 0) && (
+        <group ref={door}>
+          {entryFinish && <primitive object={entryFinish} />}
+          {groups.door.map((part) => partMesh(part, [0, 0, 0]))}
+        </group>
+      )}
+      {groups.window.length > 0 && (
+        <group ref={window} position={[0, device.dimensions[1], 0]}>
+          {groups.window.map((part) =>
+            partMesh(part, [0, device.dimensions[1], 0]),
+          )}
+        </group>
+      )}
+      {groups.shutter.length > 0 && (
+        <group ref={cover}>{groups.shutter.map((part) => partMesh(part))}</group>
+      )}
+      {groups.robot.length > 0 && (
+        <group ref={robot}>{groups.robot.map((part) => partMesh(part))}</group>
+      )}
+      {groups.slat.length > 0 && (
+        <group ref={slats}>
+          {groups.slat.map((part) => (
+            <group
+              key={`${part.role}:${parts.indexOf(part)}:${part.name}`}
+              position={[0, part.position[1], 0]}
+            >
+              {partMesh({ ...part, rotation: [0, 0, 0] }, [
+                0,
+                part.position[1],
+                0,
+              ])}
+            </group>
+          ))}
+        </group>
+      )}
       {groups.blindBottom.length > 0 && (
-        <group name="blind-bottom">
+        <group ref={blindBottom} name="blind-bottom">
           {groups.blindBottom.map((part) =>
             partMesh(part, [0, part.position[1], 0]),
           )}
         </group>
       )}
-    </group>
+    </>
   );
 }
 

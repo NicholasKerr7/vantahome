@@ -48,7 +48,9 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   const pavilionView = inspection?.view;
   const previousPavilionView = useRef(pavilionView);
   const controls = useRef<OrbitControlsImpl>(null);
-  const { camera, gl, size } = useThree();
+  const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const size = useThree((state) => state.size);
   // Keep flanking lamps, equipment and cabinetry in frame on tall phones.
   const wideLens = suite && !roomOnly && (suite.setting || suite.windowId || isGuestRoom(suite.room) || isFittedRoom(suite.room));
   const extraAngle = wideLens ? MathUtils.clamp((0.69 - size.width / Math.max(1, size.height)) * 72, 0, 15) : 0;

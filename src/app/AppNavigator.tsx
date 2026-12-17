@@ -9,21 +9,27 @@ import {
   type PartialState,
 } from "@react-navigation/native";
 import { createNativeStackNavigator, type NativeStackScreenProps } from "@react-navigation/native-stack";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import type { Session } from "@supabase/supabase-js";
-import AuthScreen from "../screens/AuthScreen";
-import AuthRequiredScreen from "../screens/AuthRequiredScreen";
-import HomeNavigator, { type HomeStackParamList } from "./HomeNavigator";
-import DeviceDetailRoute from "../screens/DeviceDetailRoute";
-import RoomScreen from "../screens/RoomScreen";
-import NotificationsScreen from "../screens/NotificationsScreen";
-import ProfileScreen from "../screens/ProfileScreen";
-import AccountSecurityScreen from '../screens/AccountSecurityScreen';
-import ManageRoomsScreen from "../screens/ManageRoomsScreen";
-import AutomationBuilderScreen from "../screens/AutomationBuilderScreen";
-import CamerasScreen from "../screens/CamerasScreen";
-import AuditLogScreen from "../screens/AuditLogScreen";
-import CameraViewerScreen from "../screens/CameraViewerScreen";
+import {
+  AccountSecurityScreen,
+  AuditLogScreen,
+  AuthRequiredScreen,
+  AuthScreen,
+  AutomationBuilderScreen,
+  CameraViewerScreen,
+  CamerasScreen,
+  CommandFeedbackProvider,
+  DeviceDetailRoute,
+  HomeAccessScreen,
+  HomeNavigator,
+  ManageRoomsScreen,
+  ModelHomeSync,
+  NotificationsScreen,
+  PasswordRecoveryScreen,
+  ProfileScreen,
+  RoomScreen,
+} from "./deferredScreens";
+import type { HomeStackParamList } from "./HomeNavigator";
 import { theme } from "../theme/theme";
 import { supabase } from "../services/supabaseClient";
 import {
@@ -38,11 +44,7 @@ import {
   needsInvitationPasswordSetup,
 } from "../services/authFlow";
 import { deviceClient } from "../services/deviceClient";
-import PasswordRecoveryScreen from "../screens/PasswordRecoveryScreen";
-import CommandFeedbackProvider from "../components/command-feedback/CommandFeedbackProvider";
-import ModelHomeSync from '../features/three-d-home/ModelHomeSync';
 import { SimulationLoadError } from '../features/three-d-home/simulationPersistence';
-import HomeAccessScreen from '../features/home-access/HomeAccessScreen';
 import CinematicArrival, { type ArrivalStatus } from '../features/arrival/CinematicArrival';
 import { useEntranceJourney, type EntrancePresentation } from '../features/arrival/useEntranceJourney';
 import { ArrivalContext, useArrivalCoordinator } from '../features/arrival/ArrivalContext';
@@ -58,15 +60,7 @@ import { useWarmHomeRetention } from './useWarmHomeRetention';
 import { useAccountSecurityRoute } from '../features/account/useAccountSecurityRoute';
 import { needsPasswordRecoverySetup } from '../services/passwordRecoverySetup';
 
-/**
- * Root stack for the app.
- *
- * Notes:
- * - We wrap the navigator with `BottomSheetModalProvider` so any screen can
- *   present a Gorhom bottom sheet (e.g. device long-press sheet).
- * - The `GestureHandlerRootView` lives in `App.tsx`; both are required for
- *   bottom sheet + gestures to work reliably.
- */
+/** Root destinations. Private screens load only after their existing route guards admit them. */
 export type RootStackParamList = {
   Auth: undefined;
   AccountEntry: undefined;
@@ -578,9 +572,8 @@ export default function AppNavigator() {
   return (
     <View style={[styles.viewport, desktopPreview && styles.desktopViewport]}>
       <ArrivalContext.Provider value={arrival.context}>
-      <ArrivalInteractionShield blocked={shieldNavigation} hidden={checkingMembership && !accountSecurity.isOpen}>
-        {authReady && <CommandFeedbackProvider enabled={homeReady}>
-          <BottomSheetModalProvider>
+        <ArrivalInteractionShield blocked={shieldNavigation} hidden={checkingMembership && !accountSecurity.isOpen}>
+          {authReady && <CommandFeedbackProvider enabled={homeReady}>
             {homeReady && <ModelHomeSync key={`model-home:${navigationScope}`} />}
             <NavigationContainer
               key={navigationScope}
@@ -664,9 +657,8 @@ export default function AppNavigator() {
                 )}
               </Stack.Navigator>
             </NavigationContainer>
-          </BottomSheetModalProvider>
-        </CommandFeedbackProvider>}
-      </ArrivalInteractionShield>
+          </CommandFeedbackProvider>}
+        </ArrivalInteractionShield>
       </ArrivalContext.Provider>
         <MembershipVerificationGate
           status={arrivalStatus}

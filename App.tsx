@@ -1,4 +1,5 @@
 import "react-native-gesture-handler";
+import { startupMonitoring } from "./src/app/startupMonitoring";
 import { AppFeedbackHost } from "./src/components/AppFeedback";
 import { EnergySupplyReviewHost } from './src/components/EnergySupplyReviewHost';
 import { captureMembershipRead, isMembershipReadCurrent } from "./src/services/membershipRevision";
@@ -24,24 +25,9 @@ import {
 import { deviceClient } from "./src/services/deviceClient";
 import { supabase } from "./src/services/supabaseClient";
 import { runtimePolicy } from "./src/config/runtimeMode";
-import * as Sentry from "@sentry/react-native";
-import { scrubSentryEvent } from "./src/observability/sentryPrivacy";
 import { applyDeviceOrientationPolicy } from "./src/services/orientation";
 import { useGuestAccessExpiry } from "./src/security/useGuestAccessExpiry";
 import { hasCurrentMembershipAccess } from "./src/security/guestAccess";
-
-const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
-const sentryEnabled = Boolean(sentryDsn);
-if (sentryEnabled) {
-  Sentry.init({
-    dsn: sentryDsn,
-    environment: process.env.EXPO_PUBLIC_SENTRY_ENV?.trim() || "production",
-    sendDefaultPii: false,
-    beforeSend: scrubSentryEvent,
-    beforeSendTransaction: scrubSentryEvent,
-    tracesSampleRate: 0.2,
-  });
-}
 
 function App() {
   useGuestAccessExpiry();
@@ -181,7 +167,7 @@ function App() {
   );
 }
 
-export default sentryEnabled ? Sentry.wrap(App) : App;
+export default startupMonitoring ? startupMonitoring.wrap(App) : App;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.bg0, justifyContent: 'center' },

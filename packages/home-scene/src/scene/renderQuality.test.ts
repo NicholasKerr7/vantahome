@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialRenderQuality, updateRenderQuality, type RenderQualityState } from './renderQuality';
+import { performanceBounds, initialRenderQuality, updateRenderQuality, type RenderQualityState } from './renderQuality';
 
 /** Feed distinct measured windows without involving a browser's GPU or refresh rate. */
 function healthyWindows(current: RenderQualityState, count: number): RenderQualityState {
@@ -8,6 +8,14 @@ function healthyWindows(current: RenderQualityState, count: number): RenderQuali
 }
 
 describe('adaptive rendering quality', () => {
+  it('recognizes a slow tour without penalizing its intentional 30 fps cadence', () => {
+    const [decline, recover] = performanceBounds('demand');
+    expect(decline).toBeGreaterThan(20);
+    expect(decline).toBeLessThan(30);
+    expect(recover).toBe(Infinity);
+    expect(performanceBounds('always')).toEqual([32, 52]);
+  });
+
   it('keeps full detail after many healthy windows instead of treating them as failures', () => {
     const initial = initialRenderQuality();
     expect(healthyWindows(initial, 100)).toBe(initial);

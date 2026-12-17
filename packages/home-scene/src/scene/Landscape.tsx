@@ -1,8 +1,7 @@
-import { getModelUrl } from '../embeddedHost';
+import { SceneModelLoader } from './SceneModelLoader';
 import { FULL_SCENE_ACCESS, canViewSceneDevice } from '../sceneAccess';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useGLTF } from '@react-three/drei';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useLoader, type ThreeEvent } from '@react-three/fiber';
 import { Group, Mesh, type Object3D } from 'three';
 import siteLayout from '../site-layout.json';
 import { getDevice } from '../data';
@@ -43,10 +42,7 @@ function prepareLandscapeModel(source: Object3D): Object3D {
 
 /** Render the traced parcel and move the Blender gate leaf along its real track. */
 export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStates, selectedDevice, quickDeviceId, hotspotControlMode = 'quick', interactionDisabled = false, reducedMotion, suspended = false, onSelectDevice, windSpeedKmh = 0, windDirectionDeg = 0, cinematic = false, tourFrame }: LandscapeProps) {
-  const [{ scene: site }, { scene: leaf }] = useGLTF([
-    getModelUrl('landscape'),
-    getModelUrl('gate'),
-  ], false, false);
+  const [{ scene: site }, { scene: leaf }] = useLoader(SceneModelLoader, ['landscape', 'gate']);
   const { preparedSite, grounds } = useMemo(() => {
     const copy = prepareLandscapeModel(site);
     replaceBakedPavilion(copy);

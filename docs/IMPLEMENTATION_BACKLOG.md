@@ -5,6 +5,19 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Performance — P1 physical comparison pending
+
+- Local optimizations and [browser measurements](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--local-performance-comparison)
+  are complete. Compare the next signed build with Preview 134 on the same
+  iPhone for cold start, first-use route latency, memory, touch response, heat
+  and unplugged power. Keep brightness, weather and workload consistent.
+- Local 20-cycle test held geometry and texture counts steady. Collected
+  JavaScript heap rose 2.89 MB overall, including 0.61 MB in the last ten
+  cycles. Check longer phone runs for retained objects and a memory plateau.
+  No confirmed leak or measured phone battery saving yet.
+- Check Reduce Motion, tour interruption, background recovery and a permissions
+  change while Home is covered. Keep physical iPad testing deferred.
+
 ## Ask follow-ups and routine drafts — Preview 134 installed
 
 - The staging service is live with version 2 support. Preview 134 is on the

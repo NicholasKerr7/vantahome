@@ -9,13 +9,14 @@ import { FULL_SCENE_ACCESS, canViewSceneDevice } from '../sceneAccess';
 import {
   createContext,
   useContext,
+  useLayoutEffect,
   useMemo,
   useRef,
   type ReactNode,
   type RefObject,
 } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BufferAttribute, Vector3 } from 'three';
+import { BufferAttribute, Matrix4, Vector3 } from 'three';
 import { DEVICES, getRoom } from '../data';
 import {
   arrangeHotspots,
@@ -30,16 +31,18 @@ const LayoutContext = createContext<RefObject<ScreenPositions> | null>(null);
 export function HotspotLayout({
   roomId,
   view,
+  active = true,
   access = FULL_SCENE_ACCESS,
   children,
-}: Pick<HouseSceneProps, 'roomId' | 'view' | 'access'> & { children: ReactNode }) {
+}: Pick<HouseSceneProps, 'roomId' | 'view' | 'access'> & { active?: boolean; children: ReactNode }) {
   const { inspection, pose } = usePavilionPresentation();
   const { markers, suite } = useInteriorView();
   const positions = useRef<ScreenPositions>({});
   const previousProjection = useRef('');
-  const { camera, size } = useThree();
+  const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
   const anchors = useMemo(() => {
-    if (!markers) return [];
+    if (!active || !markers) return [];
     const full = view === 'immersive' || view === 'exterior';
     const elevation = full && getRoom(roomId).floor === 'upper' ? UPPER_ELEVATION : 0;
     return DEVICES.filter((device) =>
@@ -50,9 +53,25 @@ export function HotspotLayout({
       const [x, y, z] = deviceHotspot(device, view, access, suite);
       return { id: device.id, world: new Vector3(...deviceWorldPoint(device, [x, y + elevation, z])) };
     });
-  }, [roomId, view, access, inspection, pose, markers, suite]);
+  }, [active, roomId, view, access, inspection, pose, markers, suite]);
+  // Keep the landscape mounted during tours. Never carry prior screen positions across grants.
+  useLayoutEffect(() => {
+    previousProjection.current = '';
+    positions.current = {};
+  }, [anchors]);
+  // Device motion does not move anchors. Reproject only when a layout input or the camera changes.
+  const projection = useMemo(() => ({
+    valid: false,
+    view: new Matrix4(),
+    lens: new Matrix4(),
+  }), [anchors, inspection?.view, size.width, size.height]);
   useFrame(() => {
-    if (document.hidden) return;
+    if (!anchors.length || document.hidden) return;
+    if (projection.valid && projection.view.equals(camera.matrixWorldInverse)
+      && projection.lens.equals(camera.projectionMatrix)) return;
+    projection.valid = true;
+    projection.view.copy(camera.matrixWorldInverse);
+    projection.lens.copy(camera.projectionMatrix);
     const projected = projectHotspotAnchors(anchors, camera, size);
     // Skip the layout search on settled frames; quantization stays below one CSS pixel.
     const key =
@@ -94,7 +113,8 @@ export function HotspotLeader({
   const vertices = useMemo(() => new Float32Array(6), []);
   const point = useMemo(() => new Vector3(), []);
   const end = useMemo(() => new Vector3(), []);
-  const { camera, size } = useThree();
+  const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
   useFrame(() => {
     const coordinates = layout?.current[id];
     if (!line.current || document.hidden) return;
@@ -121,8 +141,12 @@ export function HotspotLeader({
       )
       .unproject(camera);
     line.current.worldToLocal(end);
+    // Compare at GPU precision so sub-float differences don't trigger buffer uploads.
+    if (vertices[0] === Math.fround(position[0]) && vertices[1] === Math.fround(position[1])
+      && vertices[2] === Math.fround(position[2]) && vertices[3] === Math.fround(end.x)
+      && vertices[4] === Math.fround(end.y) && vertices[5] === Math.fround(end.z)) return;
     vertices.set(position, 0);
-    vertices.set(end.toArray(), 3);
+    end.toArray(vertices, 3);
     (line.current.geometry.attributes.position as BufferAttribute).needsUpdate =
       true;
     line.current.geometry.computeBoundingSphere();

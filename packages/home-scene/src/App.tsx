@@ -2,9 +2,9 @@ import { viewsForRoom } from './scene/suiteViews';
 import { canExploreInteriorLayout, canViewPropertyOverview, canViewSceneRoom, canViewSceneDevice } from './sceneAccess';
 import { getFireIncident } from './fireSafetySimulation';
 import { SafetyPreview, useSafetyPreviewClock } from './SafetyPreview';
-import { getModelUrl, isEmbeddedScene, reportSceneStatus, type ModelName } from './embeddedHost';
+import { isEmbeddedScene, reportSceneStatus } from './embeddedHost';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useGLTF } from '@react-three/drei';
+import { clearSceneModels } from './scene/SceneModelLoader';
 import { Layers3, RotateCcw } from 'lucide-react';
 import { InteriorInspection } from './InteriorInspection';
 import { PavilionInspection } from './PavilionInspection';
@@ -200,10 +200,7 @@ function HomeViewport({ environment, reducedMotion, onFullControls, onRooms, she
     scopeKey: `${JSON.stringify(access)}:${view}:${floor}:${roomId}`,
   });
   const retryScene = useCallback(() => {
-    // Failed GLTF requests are cached across remounts; retry each view with a fresh request.
-    for (const model of ['exterior', 'ground', 'upper', 'landscape', 'gate'] as ModelName[]) {
-      useGLTF.clear(getModelUrl(model));
-    }
+    clearSceneModels();
     setSceneFailed(false);
     setReadyModels([]);
     setAttempt((value) => value + 1);

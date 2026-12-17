@@ -51,6 +51,20 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 17 — startup and sustained rendering, local verification
+
+- Deferred private routes and optional SDK loading, coalesced covered renderer
+  observations, compressed offline models individually and reused indexed geometry.
+  Gestures run at full rate, ambient animation targets 30 fps and a settled
+  Reduce Motion scene draws on demand. Tours skip hidden hotspot projection.
+- [Performance comparison](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--local-performance-comparison)
+  records methodology and limits. Browser medians improved from 968 to 880 ms
+  for scene readiness and 39.28 to 28.38 MB for retained JavaScript heap.
+- TypeScript, 5,418 app tests, 2,359 scene tests and 69 script checks passed.
+  Web and offline builds passed. iOS and Android exports each reference one
+  byte-identical offline scene (`66daaaff06c6`). Local logs under `work/perf135`.
+  No install or backend changes. The last verified iPhone install is Preview 134.
+
 ## December 17 — Ask follow-ups and routine drafts in Preview 134
 
 - Version 2 of home-concierge supports one authorized previous exchange with

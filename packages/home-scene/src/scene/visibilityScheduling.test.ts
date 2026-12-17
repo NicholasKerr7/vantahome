@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bindSceneVisibilityScheduling } from "./visibilityScheduling";
 
 /** Exercise the real subscription lifecycle without mounting a WebGL renderer. */
@@ -11,6 +11,7 @@ function visibilitySource(hidden = false) {
   };
   return {
     page,
+    events,
     /** Deliver the same event the browser emits after a visibility transition. */
     change(next: boolean) {
       page.hidden = next;
@@ -95,6 +96,83 @@ describe("scene visibility scheduling", () => {
     source.change(false);
     expect(setFrameloop).toHaveBeenLastCalledWith("always");
     expect(invalidate).toHaveBeenCalledTimes(1);
+    dispose();
+  });
+});
+
+describe("idle scene pacing", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // A 60 Hz display, advanced deterministically without a live browser.
+    vi.stubGlobal("requestAnimationFrame", (paint: FrameRequestCallback) =>
+      setTimeout(() => paint(performance.now()), 1000 / 60));
+    vi.stubGlobal("cancelAnimationFrame", clearTimeout);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("paces ambient frames, wakes on a drag, extends the active window and stops on hide", () => {
+    const { page, events, change } = visibilitySource();
+    const mode = vi.fn();
+    const paint = vi.fn();
+    const dispose = bindSceneVisibilityScheduling(page, false, mode, paint);
+    vi.advanceTimersByTime(3400);
+    expect(mode).toHaveBeenLastCalledWith("demand");
+    paint.mockClear();
+    vi.advanceTimersByTime(2000);
+    expect(paint.mock.calls.length).toBeGreaterThanOrEqual(59);
+    expect(paint.mock.calls.length).toBeLessThanOrEqual(61);
+    events.dispatchEvent(new Event("pointermove"));
+    expect(mode).toHaveBeenLastCalledWith("demand");
+    events.dispatchEvent(new Event("pointerdown"));
+    vi.advanceTimersByTime(3100);
+    events.dispatchEvent(Object.assign(new Event("pointermove"), { buttons: 1 }));
+    vi.advanceTimersByTime(2500);
+    expect(mode).toHaveBeenLastCalledWith("always");
+    vi.advanceTimersByTime(900);
+    expect(mode).toHaveBeenLastCalledWith("demand");
+    change(true);
+    expect(mode).toHaveBeenLastCalledWith("never");
+    expect(vi.getTimerCount()).toBe(0);
+    change(false);
+    expect(mode).toHaveBeenLastCalledWith("always");
+    dispose();
+    expect(vi.getTimerCount()).toBe(0);
+    mode.mockClear();
+    events.dispatchEvent(new Event("wheel"));
+    expect(mode).not.toHaveBeenCalled();
+  });
+
+  it("sleeps with reduced motion while remaining responsive to zoom and keyboard input", () => {
+    const { page, events } = visibilitySource();
+    const mode = vi.fn();
+    const paint = vi.fn();
+    const dispose = bindSceneVisibilityScheduling(page, false, mode, paint, true);
+    for (const name of ["wheel", "keydown", "pointerup"]) {
+      vi.advanceTimersByTime(1500);
+      expect(mode).toHaveBeenLastCalledWith("demand");
+      expect(vi.getTimerCount()).toBe(0);
+      paint.mockClear();
+      vi.advanceTimersByTime(10000);
+      expect(paint).not.toHaveBeenCalled();
+      events.dispatchEvent(new Event(name));
+      expect(mode).toHaveBeenLastCalledWith("always");
+      expect(paint).toHaveBeenCalledTimes(1);
+    }
+    dispose();
+  });
+
+  it("never starts animation for an input over a covered scene", () => {
+    const { page, events } = visibilitySource();
+    const mode = vi.fn();
+    const dispose = bindSceneVisibilityScheduling(page, true, mode, vi.fn());
+    events.dispatchEvent(new Event("pointerdown"));
+    vi.advanceTimersByTime(6000);
+    expect(mode.mock.calls).toEqual([["demand"]]);
+    expect(vi.getTimerCount()).toBe(0);
     dispose();
   });
 });

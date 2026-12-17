@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { assertCleanModelTriangles } from './clean-model-triangles.mjs';
 
 export const MODEL_NAMES = ['exterior', 'ground', 'upper', 'landscape', 'gate'];
@@ -110,11 +111,12 @@ export function contentSecurityPolicy(scriptSources, native = false) {
 
 /** Assemble one offline HTML document with content-hashed scripts and embedded model bytes. */
 export function createNativeHtml(javascript, css, models) {
-  const modelUrls = Object.fromEntries(MODEL_NAMES.map((name) => {
+  // Pack separately so a floor can load without inflating the entire property.
+  const packedModels = Object.fromEntries(MODEL_NAMES.map((name) => {
     if (!Buffer.isBuffer(models[name])) throw new Error(`Missing embedded model: ${name}`);
-    return [name, `data:model/gltf-binary;base64,${models[name].toString('base64')}`];
+    return [name, { bytes: models[name].length, gzip: gzipSync(models[name], { level: 9 }).toString('base64') }];
   }));
-  const bootstrap = escapeScriptContent(`globalThis.__VANTAHOME_EMBEDDED__=true;globalThis.__VANTAHOME_MODEL_URLS=${JSON.stringify(modelUrls)};`);
+  const bootstrap = escapeScriptContent(`globalThis.__VANTAHOME_EMBEDDED__=true;globalThis.__VANTAHOME_PACKED_MODELS=${JSON.stringify(packedModels)};`);
   const runtime = escapeScriptContent(javascript);
   const policy = contentSecurityPolicy([bootstrap, runtime].map((script) => `'sha256-${sha256(script, 'base64')}'`), true);
   if (/<\/style/iu.test(css)) throw new Error('Unexpected closing style tag in the generated scene stylesheet.');

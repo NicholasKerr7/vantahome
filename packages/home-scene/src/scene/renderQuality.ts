@@ -15,6 +15,14 @@ export const RENDER_QUALITY = {
 const TIERS: readonly RenderQualityTier[] = ['economy', 'balanced', 'high'];
 const RECOVERY_WINDOWS = 4;
 
+/**
+ * A paced tour can still slow down under sustained load. Only full-rate samples
+ * demonstrate the headroom needed for recovery to a more expensive quality tier.
+ */
+export function performanceBounds(mode: 'always' | 'demand'): [number, number] {
+  return mode === 'always' ? [32, 52] : [23, Infinity];
+}
+
 /** Start with the authored appearance; measured frame rate can lower the cost. */
 export function initialRenderQuality(): RenderQualityState {
   return { tier: 'high', recoveryWindows: 0 };

@@ -1,4 +1,4 @@
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { roundedSolid } from './roundedSolid';
 import { addSwivelChair } from './interiorDecor';
 import type { InteriorBuilder, Point } from './interiorBuilder';
 import { readingPillow } from './primaryBed';
@@ -23,13 +23,13 @@ function onArc(angle: number, y: number, radius: number): Point {
 function segment(b: InteriorBuilder, colour: string, angle: number, radius: number,
   y: number, height: number, depth: number, corner: number, plinth = false) {
   const width = radius * sweep - (plinth ? 0.021 : 0.006);
-  const form = new RoundedBoxGeometry(width, height, depth, b.cutaway ? 1 : 2, corner);
+  const form = roundedSolid([width, height, depth], b.cutaway ? 1 : 2, corner);
   const positions = form.getAttribute('position');
   const normals = form.getAttribute('normal');
   for (let i = 0; i < positions.count; i++) {
     const a = angle + positions.getX(i) / radius;
     positions.setXYZ(i, ...onArc(a, y + positions.getY(i), radius - positions.getZ(i)));
-    // Rotate the factory normals, preserving the smooth bevel across duplicated triangle vertices.
+    // Rotate the factory normals, preserving the smooth bevel across adjoining faces.
     const nx = normals.getX(i), nz = normals.getZ(i);
     normals.setXYZ(i, nx * Math.cos(a) - nz * Math.sin(a), normals.getY(i), nx * Math.sin(a) + nz * Math.cos(a));
   }

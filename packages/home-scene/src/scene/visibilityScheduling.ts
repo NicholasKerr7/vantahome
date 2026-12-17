@@ -4,21 +4,88 @@ type VisibilitySource = Pick<
   "hidden" | "addEventListener" | "removeEventListener"
 >;
 
-/** Keep a covered but visible canvas drawable after resize, asset arrival, or a device-state invalidation. */
+const INTERACTION_MS = 3200;
+const SETTLE_MS = 400;
+const AMBIENT_FRAME_MS = 1000 / 30;
+const INPUT_EVENTS = ["pointerdown", "pointermove", "pointerup", "wheel", "keydown"];
+
+/** Give gestures the full refresh rate, pace ambient motion and let static views sleep. */
 export function bindSceneVisibilityScheduling(
   page: VisibilitySource,
   suspended: boolean,
   setFrameloop: (mode: SceneFrameLoop) => void,
   invalidate: () => void,
+  reducedMotion = false,
 ): () => void {
-  /** Hidden documents render nothing; covered documents redraw only when the scene changes. */
-  function syncVisibility() {
-    const mode = page.hidden ? "never" : suspended ? "demand" : "always";
-    setFrameloop(mode);
-    if (mode !== "never") invalidate();
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+  let ambientFrame: number | undefined;
+  let nextPaint = 0;
+  let activeUntil = 0;
+
+  /** Align with the display clock and skip missed frames instead of playing catch-up. */
+  function paceMotion(now: number) {
+    if (now + 1 >= nextPaint) {
+      invalidate();
+      nextPaint = Math.max(nextPaint + AMBIENT_FRAME_MS, now + AMBIENT_FRAME_MS / 2);
+    }
+    ambientFrame = requestAnimationFrame(paceMotion);
   }
 
+  /** A single deadline timer handles a whole drag, even with high-frequency pointer events. */
+  function settle() {
+    const remaining = activeUntil - performance.now();
+    if (remaining > 0) {
+      settleTimer = setTimeout(settle, Math.ceil(remaining));
+      return;
+    }
+    settleTimer = undefined;
+    setFrameloop("demand");
+    if (!reducedMotion) {
+      nextPaint = performance.now() + AMBIENT_FRAME_MS;
+      ambientFrame = requestAnimationFrame(paceMotion);
+    }
+  }
+
+  /** Cancel both kinds of pending work before hiding, resuming or unmounting. */
+  function stopScheduling() {
+    if (settleTimer !== undefined) clearTimeout(settleTimer);
+    if (ambientFrame !== undefined) cancelAnimationFrame(ambientFrame);
+    settleTimer = undefined;
+    ambientFrame = undefined;
+  }
+
+  /** Ignore mouse hover. Touch, pen and mouse drags keep the camera responsive. */
+  function interact(event?: Event) {
+    if (page.hidden || suspended) return;
+    if (event?.type === "pointermove" && !(event as PointerEvent).buttons) return;
+    const duration = reducedMotion ? SETTLE_MS : INTERACTION_MS;
+    activeUntil = performance.now() + duration;
+    if (settleTimer !== undefined) return;
+    stopScheduling();
+    setFrameloop("always");
+    invalidate();
+    settleTimer = setTimeout(settle, duration);
+  }
+
+  /** Covered canvases can still redraw on asset arrival, resize or state invalidation. */
+  function syncVisibility() {
+    stopScheduling();
+    if (page.hidden) setFrameloop("never");
+    else if (suspended) {
+      setFrameloop("demand");
+      invalidate();
+    } else interact();
+  }
+
+  const inputOptions = { capture: true, passive: true };
   syncVisibility();
   page.addEventListener("visibilitychange", syncVisibility);
-  return () => page.removeEventListener("visibilitychange", syncVisibility);
+  if (!suspended) {
+    for (const name of INPUT_EVENTS) page.addEventListener(name, interact, inputOptions);
+  }
+  return () => {
+    stopScheduling();
+    page.removeEventListener("visibilitychange", syncVisibility);
+    for (const name of INPUT_EVENTS) page.removeEventListener(name, interact, inputOptions);
+  };
 }

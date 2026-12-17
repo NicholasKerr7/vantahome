@@ -81,25 +81,86 @@ attributed by this attached-process export.
   comparisons in [Profile and optimize power usage in your app](https://developer.apple.com/videos/play/wwdc2025/226/)
   and [Measuring your app's power use with Power Profiler](https://developer.apple.com/documentation/xcode/measuring-your-app-s-power-use-with-power-profiler).
 
+## December 17, 2026 — local performance comparison
+
+This comparison uses the offline Three.js scene from Preview 134
+(`b80140e3dcdc`) and the optimized export (`66daaaff06c6`). The October
+iPhone recording above remains historical. No phone power, temperature or
+process memory measurements were taken in December for this change.
+
+The local browser harness opens a fresh page in headless Chrome at 440 × 956
+with a simulated full-home snapshot, the Living room selected, the fan running
+and external requests blocked. The start marker is document navigation.
+Readiness is the scene's existing message after the authorized frame renders.
+Values are medians of five starts per build, interleaved in one browser.
+The heap sample follows an explicit garbage collection 1.6 seconds after
+readiness. It excludes native, GPU and separate backing-store allocations.
+
+| Workload | Preview 134 | Optimized |
+| --- | ---: | ---: |
+| Offline document | 32,792,318 bytes | 15,063,554 bytes |
+| First request for simulation state | 273 ms | 198 ms |
+| First ready 3D frame | 968 ms | 880 ms |
+| Retained JavaScript heap | 39.28 MB | 28.38 MB |
+| Ground floor submissions in 6 seconds after settling | 360 | 180 |
+| Exterior submissions in 6.5 seconds after settling | 391 | 195 |
+| Still ground floor with Reduce Motion in 4.2 seconds | 252 | 0 |
+
+The frame probe counts Three.js scene renders. Display refresh, dropped GPU
+frames and battery consumption require device profiling. Both runs kept a
+1.65 pixel ratio with 218 draw calls and 157,210 triangles on the floor,
+695 calls and 755,072 triangles outside. The covered view can still paint on
+demand. The final covered sample drew once in 2.5 seconds. Hidden documents
+stop scheduling entirely. Drags, zoom and keyboard input restore full-rate
+rendering. Ambient camera motion targets 30 fps, with quality reduction still
+available when sustained samples fall below 23 fps.
+
+With the normal 90-second idle delay, the tour submitted 2,500 frames in
+84 seconds, averaging 29.7 fps. The six consecutive 14-second samples ranged
+from 28.6 to 30.0 fps at the original pixel ratio. Tapping restored the
+property and hotspots. A subsequent drag averaged 57 fps. These are browser
+measurements on the development Mac.
+
+- The offline packager compresses each model independently. All five inflated
+  files matched the original and current browser GLBs byte for byte. The web
+  build loaded all five files. The offline build also ran with native gzip
+  and typed-array base64 decoding disabled.
+- The compact rounded geometry retained the same expanded triangles, normals,
+  colors and textured UVs across five sampled groups. Retained geometry buffers
+  fell 33% on Ground, 32% on Upper, 27% in Living room, 25% in Primary suite
+  and 59% in Energy pavilion.
+- Over 20 cycles through Upper, Ground, Immersive, Floor plan, Landscape and
+  back to Floor plan, the same 297 geometries and 43 textures were counted on
+  each return. Exterior counts also held at 372 and 33. Listener and DOM counts
+  settled after the second cycle. Collected floor-plan heap increased from
+  36.37 MB on cycle 1 to 38.65 MB on cycle 10 and 39.26 MB on cycle 20.
+  Growth slowed but a plateau was not established. Check allocations over a
+  longer session on the phone before drawing conclusions about retention.
+- Across three fresh Jest imports per revision, loading the unmounted app
+  evaluated 2,377 then 1,486 modules, including 485 then 142 first-party
+  modules. This measures startup work before mounting. Screen code remains
+  bundled locally for its first visit.
+- A simulated handshake, one light change and 20 external updates while Home
+  was covered produced 24 snapshots before and three after. Active controls
+  observed all updates, with one latest snapshot on return. Authorization,
+  recovery, safety and command acknowledgement paths remain immediate.
+
+Local comparison logs and harnesses are in `work/perf135` beside the checkout.
+Use `pairs.json`, `before.json`, `after.json`, `beforeexterior.json` and
+`longtour.json` for the browser samples. The repeated view test is in
+`aftersoak.json`. Keep profiling outside the shipped app.
+
 ## Next useful measurements
 
-1. Complete the user's workload observations. The capture-end battery gauge was
-   not recorded; preserve that missing endpoint rather than substituting the
-   confirmed delayed 23% reading.
-2. Repeat a controlled baseline at a comfortable fixed brightness, then compare
-   a static 3D view with the cinematic tour on the same phone and scene. Allow
-   thermal recovery, keep charging off, and record conditions and endpoints.
-3. Add preview-only, bounded diagnostics inside the actual scene Canvas when
-   undertaking frame-cadence work. A renderer submission counter is still not
-   GPU/display FPS. Do not substitute renderer-lab demo or compositor events.
-4. Evaluate one confirmed source-level candidate with an A/B capture:
-   `HotspotLayout` still projects and arranges room hotspots while cinematic
-   playback hides them. An inactive guard could skip this unused work while
-   keeping the wrapper mounted. Clear both position and projection caches on
-   reactivation and test changed room grants before adoption. Its power impact
-   is currently unmeasured; do not call it the cause of this result.
-
-Hub-backed automation, household sync and physical iPad testing remain deferred.
+1. Compare signed Preview 134 and the new build on the same phone. Record cold
+   start, first interactive frame, peak app and WebContent memory and the first
+   visit to each deferred screen.
+2. With a fixed brightness and weather, measure a static view and the tour
+   separately, unplugged after thermal recovery. Record the start and stop
+   battery gauge at capture boundaries and export Power Profiler and thermal data.
+3. Repeat floor and room changes at least 20 times. Confirm memory levels off,
+   reduced motion still reflects control changes, and leaving and returning to
+   Home preserves current grants and restores smooth touch controls.
 
 ## Reusable evidence
 

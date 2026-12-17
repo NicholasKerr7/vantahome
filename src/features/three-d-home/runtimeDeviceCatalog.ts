@@ -10,9 +10,9 @@ export function runtimeDevicesForHome(state: HomeState): RuntimePlacedDevice[] {
     || member?.id !== state.authenticatedUserId || !hasCurrentMembershipAccess(member)) return [];
   const candidates = selectVisibleDevices(state).flatMap((device) => {
     const placement = device.modelPlacement;
+    if (!device.simulationOnly || !placement || device.modelDeviceId !== `placed-${device.id}`) return [];
     const room = state.rooms.find((candidate) => candidate.id === device.roomId);
-    if (!device.simulationOnly || !placement || device.modelDeviceId !== `placed-${device.id}`
-      || room?.modelRoomId !== placement.modelRoomId || getSimulationDeviceTemplate(placement.templateId)?.kind !== device.kind) return [];
+    if (room?.modelRoomId !== placement.modelRoomId || getSimulationDeviceTemplate(placement.templateId)?.kind !== device.kind) return [];
     return [{ id: device.modelDeviceId, name: device.name, placement }];
   });
   return parseRuntimePlacedDevices(candidates) ?? [];

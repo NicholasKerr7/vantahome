@@ -2,6 +2,8 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useHomeStore, type HomeState } from '../../../store/useHomeStore';
 import { EMPTY_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
 import { useSceneSimulationSession } from '../useSceneSimulationSession';
+import { modelSimulationScope } from '../modelSceneAccess';
+import { simulationPersistence } from '../simulationPersistence';
 
 let previous: HomeState;
 
@@ -51,6 +53,31 @@ test('reconnects a warm document with fresh permissions while synchronously mask
   expect(result.current.current).not.toBe(first);
   expect(deliver.mock.lastCall?.[0].access).toMatchObject({ propertyOverview: true, roomIds: [], deviceIds: [], controllableDeviceIds: [] });
   expect(catalog.mock.lastCall?.[0].catalog).toEqual({ scenes: [], activeSceneId: null });
+  unmount();
+});
+
+test('covering Home retains its connection and still masks revoked room access immediately', async () => {
+  const deliver = jest.fn();
+  const catalog = jest.fn();
+  const status = jest.fn();
+  const scope = modelSimulationScope(useHomeStore.getState(), false);
+  const { result, rerender, unmount } = renderHook(
+    (covered: boolean) => useSceneSimulationSession(deliver, catalog, status, covered),
+    { initialProps: false },
+  );
+  await settle();
+  const session = result.current.current;
+  expect(session).not.toBeNull();
+  rerender(true);
+  deliver.mockClear();
+  const snapshot = await simulationPersistence.load(scope);
+  act(() => { simulationPersistence.save(scope, { ...snapshot, motionDisabled: !snapshot.motionDisabled }); });
+  expect(deliver).not.toHaveBeenCalled();
+  act(() => { useHomeStore.setState({ roomMembers: [] }); });
+  expect(deliver.mock.lastCall?.[0].access.deviceIds).toEqual([]);
+  rerender(false);
+  expect(result.current.current).toBe(session);
+  expect(deliver).toHaveBeenCalledTimes(1);
   unmount();
 });
 
