@@ -5,9 +5,14 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Revised house orientation — staging updated and Preview 132 installed
+## Revised house orientation — Preview 133 installed
 
-- Migrations 033 and 034 verified on staging. Confirm with a fresh sign-in
+- Preview 132 looked right on the phone. Preview 133 passed all 272 fixture
+  phrases in both command paths, including expected refusals. Test spoken
+  split compass names on the phone and check the verbal room confirmation.
+  Try a suite ceiling light followed by its bathroom fan. Check that the
+  closet stays closed when using the door control.
+- Staging matched the full catalog and grants. Confirm with a fresh sign-in
   that the same grant still opens the same bedroom, an existing scene targets
   its light and Ask uses the revised room names.
 - Check the lit veranda approach, dining terrace opening and two gate controls

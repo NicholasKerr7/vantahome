@@ -51,6 +51,28 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 16 — Flipped house checks and Preview 133
+
+- Staging readback matched 20 room identities and names, every one of the 136
+  authored fixtures by name, type and room, and all nine room grants. No writes.
+  The owner confirmed the rotated property on Preview 132.
+- Split compass phrases now distinguish the suite door from its closet.
+  Hey Vanta confirms a single room by name. Global scenes and routines
+  distinguish repeated fixture names by permitted room. Both Hall markers
+  follow their cupboard doors in furnished views. Room-only grants stay isolated.
+- All 5,360 app tests (including the optional voice benchmark), 2,343 scene
+  tests, TypeScript, demo export and 10 packaging checks passed. One scene
+  test timed out during concurrent browser checks. The full suite passed
+  with three workers. Existing React act and Expo Go warnings remain.
+  Browser checks covered 20 room cards, 136 floor and exterior markers and
+  full controls, six suite/bath pairs, the shared upper bath and two Hall
+  views. Scene and routine label checks passed at four phone/tablet sizes.
+  Evidence in `work/plan-audit132`. Voice tests used transcripts.
+- Installed signed staging Preview 133 from `600e645` over Wi-Fi. Confirmed
+  the device build, exact scene `2c34e2bc3f47` and same process 18 seconds
+  after launch. See `work/preview133-installed-receipt.json`. No staging
+  changes or production rollout. Physical microphone testing remains open.
+
 ## December 16 — Revised house orientation in Preview 132
 
 - Both floors turn 180° in Three.js. The terrace meets the existing court,
