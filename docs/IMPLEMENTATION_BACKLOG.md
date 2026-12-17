@@ -5,12 +5,16 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Performance — P1 physical comparison pending
+## Performance — Preview 135 installed, P1 sustained run pending
 
 - Local optimizations and [browser measurements](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--local-performance-comparison)
-  are complete. Compare the next signed build with Preview 134 on the same
-  iPhone for cold start, first-use route latency, memory, touch response, heat
-  and unplugged power. Keep brightness, weather and workload consistent.
+  are complete. Preview 135 is installed. The wireless profiler passed its
+  short check, then disconnected during the eight-minute attempt. Reconnect
+  the unlocked phone, verify Landscape stays visible and capture the full
+  unplugged tour at fixed brightness. Note the battery at both boundaries
+  and check for interruptions, heat and touch response on return.
+- A matched Preview 134 comparison for startup, first-use route latency,
+  memory, heat and power still requires equivalent device conditions.
 - Local 20-cycle test held geometry and texture counts steady. Collected
   JavaScript heap rose 2.89 MB overall, including 0.61 MB in the last ten
   cycles. Check longer phone runs for retained objects and a memory plateau.

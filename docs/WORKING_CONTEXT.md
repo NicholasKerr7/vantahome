@@ -51,6 +51,18 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 17 — Preview 135 installed over Wi-Fi
+
+- Verified signed staging build 135 from `2e7dbd6`, the 15,063,554-byte scene
+  `66daaaff06c6`, staging identity, profile coverage and restored source metadata.
+  Updated the paired iPhone 16 Pro Max from 134 to 135 in place. Confirmed
+  version and launch. Signing expires December 23 at 05:58 UTC.
+- The 14-second wireless profiler check preserved the PID and reported nominal
+  thermal state. The first sustained capture disconnected after 53 seconds.
+  [Device evidence](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--preview-135-on-iphone)
+  and the local receipt at `work/preview135-installed-receipt.json` cover the
+  run. No production, backend or physical device control changes.
+
 ## December 17 — startup and sustained rendering, local verification
 
 - Deferred private routes and optional SDK loading, coalesced covered renderer
@@ -63,7 +75,7 @@ defects from ideas or untested risks.
 - TypeScript, 5,418 app tests, 2,359 scene tests and 69 script checks passed.
   Web and offline builds passed. iOS and Android exports each reference one
   byte-identical offline scene (`66daaaff06c6`). Local logs under `work/perf135`.
-  No install or backend changes. The last verified iPhone install is Preview 134.
+  The signed installation is recorded separately above.
 
 ## December 17 — Ask follow-ups and routine drafts in Preview 134
 

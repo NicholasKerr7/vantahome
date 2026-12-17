@@ -150,6 +150,30 @@ Use `pairs.json`, `before.json`, `after.json`, `beforeexterior.json` and
 `longtour.json` for the browser samples. The repeated view test is in
 `aftersoak.json`. Keep profiling outside the shipped app.
 
+## December 17, 2026 — Preview 135 on iPhone
+
+The paired iPhone 16 Pro Max (iOS 27.2.1) received the signed build over
+Wi-Fi. Installation and launch succeeded. The optimized Three.js document
+matched the local export. The user confirmed that the phone was unplugged
+before installation. Xcode 27.3 recorded Power Profiler, Thermal State and
+Core Animation FPS against VantaHome Preview. Core Animation estimates cover
+the display and cannot isolate Three.js frame submissions.
+
+The initial 14.19-second check preserved the launch PID and reported nominal
+thermal state throughout. Power data covered 12.98 seconds and brightness read
+32% during the sampled interval. The preflight establishes instrument availability
+only. It is too brief to assess sustained heat or battery life.
+
+The first eight-minute attempt disconnected after 52.70 seconds. It contained
+zero power or brightness samples, only an unknown thermal interval and partial
+display activity. Exclude this incomplete run from comparisons. The 10-second
+Preview 134 connectivity probe was also outside a controlled workload.
+
+Local verification, trace files and analysis are under `work/preview135`.
+See `probe135-summary.json` for the short check, `sustained.log` and
+`sustained-summary.json` for the interrupted attempt. Keep the raw traces and
+device identifiers outside Git.
+
 ## Next useful measurements
 
 1. Compare signed Preview 134 and the new build on the same phone. Record cold
