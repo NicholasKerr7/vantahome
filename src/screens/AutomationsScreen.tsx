@@ -18,14 +18,16 @@ import { useCollectionDirectory } from "./components/useCollectionDirectory";
 type AutomationsScreenProps = {
   /** Device controls can open this same collection filtered to their relevant routines. */
   deviceId?: string;
+  notice?: string;
 };
 
 /** Present schedules and advanced sequences as one bounded Routines collection and one creation path. */
-export default function AutomationsScreen({ deviceId }: AutomationsScreenProps = {}) {
+export default function AutomationsScreen({ deviceId, notice }: AutomationsScreenProps = {}) {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   return <RoutineCollection
     deviceId={deviceId}
+    notice={notice}
     onClearFilter={deviceId ? () => openHomeFeature(navigation.dispatch, "Automations", {}) : undefined}
     onCreate={() => navigation.navigate("AutomationBuilder", deviceId ? { deviceId, preset: "time" } : {})}
     onOpen={(routineId) => navigation.navigate("AutomationBuilder", { routineId })}
@@ -39,7 +41,6 @@ type CollectionProps = AutomationsScreenProps & {
   onOpen: (routineId: string) => void;
   onSaving?: (pending: boolean) => void;
   renderSuggestions?: (compact: boolean) => React.ReactNode;
-  notice?: string;
 };
 
 /** Share one permission-aware list between the main tab and the full-controls panel. */

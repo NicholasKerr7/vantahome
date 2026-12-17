@@ -1,5 +1,6 @@
 import {
-  COMFORT_KINDS, CONCIERGE_RESPONSE_JSON_SCHEMA, MAX_CONCIERGE_ACTIONS, MAX_CONCIERGE_DEVICES,
+  COMFORT_KINDS, CONCIERGE_RESPONSE_JSON_SCHEMA, ENHANCED_CONCIERGE_RESPONSE_JSON_SCHEMA,
+  MAX_CONCIERGE_ACTIONS, MAX_CONCIERGE_DEVICES,
   parseConciergeRequest, parseConciergeResponse, parseConciergeValues, type ConciergeDevice,
 } from './contract';
 
@@ -98,4 +99,84 @@ test('strict provider schema requires nullable optional fields rather than optio
   expect(values.additionalProperties).toBe(false);
   expect([...values.required]).toEqual(Object.keys(values.properties));
   expect(values.properties.isOn.type).toContain('null');
+});
+
+/** A paused-by-design proposal for weekday evenings with no serialized activation control. */
+function routine() {
+  return { name: 'Weeknight pendant', explanation: 'Warm up the room before dinner.',
+    hour: 18, minute: 35, days: [1, 2, 3, 4, 5], actions: [{ deviceId: 'light-1', values: { brightness: 35, isOn: true } }] };
+}
+
+test('allows one bounded turn with a draft, and no historical or forged authority fields', () => {
+  const previous = { question: request().question, response: response() };
+  const ask = { ...request(), question: 'Could you make it dimmer?' };
+  const enhancements = { version: 2, previous };
+  for (const valid of [{ version: 2 }, enhancements]) {
+    expect(parseConciergeRequest({ ...ask, enhancements: valid })).toEqual({ ...ask, enhancements: valid });
+  }
+  for (const invalid of [null, {}, { version: '2' }, { version: 1 }, { ...enhancements, canDraft: true },
+    { version: 2, previous: [previous] }, { version: 2, previous: { ...previous, previous } },
+    { version: 2, previous: { ...previous, question: 'x'.repeat(601) } },
+    { version: 2, previous: { ...previous, response: { ...response(), profile: 'hidden' } } },
+    { version: 2, previous: { ...previous, response: { ...response(), deviceIds: ['ac-1'] } } }]) {
+    expect(parseConciergeRequest({ ...ask, enhancements: invalid })).toBeNull();
+  }
+});
+
+test('accepts exact weekly drafts for eligible comfort devices and never two proposal types', () => {
+  const directory: ConciergeDevice[] = (['light', 'ac', 'fan', 'tv', 'speaker'] as const).map(kind =>
+    ({ kind, id: kind, controllable: true }));
+  const proposal = { ...routine(), hour: 0, minute: 0, days: [0, 6],
+    actions: directory.map(({ id }) => ({ deviceId: id, values: { isOn: false } })) };
+  const reply = { ...response(), scene: null, routine: proposal, deviceIds: directory.map(({ id }) => id) };
+  expect(parseConciergeResponse(reply, directory, true)).toEqual(reply);
+  expect(parseConciergeResponse(reply, directory, false)).toBeNull();
+  expect(parseConciergeResponse({ ...response(), routine: routine() }, devices, true)).toBeNull();
+  expect(parseConciergeResponse({ ...response(), routine: null }, devices, true)).toEqual({ ...response(), routine: null });
+  const enhanced = { ...response(), scene: null, routine: null };
+  expect(parseConciergeResponse(enhanced, devices, false)).toEqual(enhanced);
+});
+
+test.each([0, 1, 100])('normalizes a requested brightness of %i to the actual routine power outcome', brightness => {
+  const proposal = { ...routine(), actions: [{ deviceId: 'light-1', values: { brightness } }] };
+  const reply = { ...response(), scene: null, routine: proposal };
+  expect(parseConciergeResponse(reply, devices, true)?.routine?.actions[0].values).toEqual({ brightness, isOn: brightness > 0 });
+});
+
+test('rejects invalid schedules, duplicate targets, hidden triggers, unrelated controls and contradictory power', () => {
+  const reply = { ...response(), scene: null, routine: routine() };
+  for (const patch of [{ days: [] }, { days: [-1] }, { days: [7] }, { days: [2, 2] }, { days: ['0'] },
+    { hour: 24 }, { hour: 12.5 }, { minute: -1 }, { minute: 60 }, { minute: null }, { conditions: [] },
+    { enabled: false }, { trigger: 'sunset' }, { actions: [] }, { actions: [...routine().actions, ...routine().actions] }]) {
+    expect(parseConciergeResponse({ ...reply, routine: { ...routine(), ...patch } }, devices, true)).toBeNull();
+  }
+  for (const [deviceId, values] of [
+    ['blind-1', { openPercent: 40 }], ['blind-1', { isOn: true }], ['ac-1', { isOn: true, tempC: 22 }],
+    ['tv-1', { isOn: true }], ['camera', { isOn: false }], ['light-1', { brightness: 10, isOn: false }],
+    ['light-1', { brightness: 0, isOn: true }], ['light-1', { brightness: 30, colorTempK: 2400 }],
+    ['light-1', { brightness: 10, volume: null }], ['ac-1', { brightness: 10 }], ['light-1', {}],
+  ]) {
+    const proposal = { ...routine(), actions: [{ deviceId, values }] };
+    expect(parseConciergeResponse({ ...reply, routine: proposal, deviceIds: [deviceId] }, devices, true)).toBeNull();
+  }
+});
+
+test('bounds routine targets separately from larger scenes', () => {
+  const directory: ConciergeDevice[] = Array.from({ length: 9 }, (_, id) => ({ id: 'fan-' + id, kind: 'fan', controllable: true }));
+  for (const count of [8, 9]) {
+    const deviceIds = directory.slice(0, count).map(({ id }) => id);
+    const actions = deviceIds.map(deviceId => ({ deviceId, values: { isOn: true } }));
+    const parsed = parseConciergeResponse({ ...response(), deviceIds, scene: null, routine: { ...routine(), actions } }, directory, true);
+    expect(parsed?.routine?.actions.length ?? 0).toBe(count === 8 ? 8 : 0);
+  }
+});
+
+test('negotiates exactly one extra required nullable property, with no arbitrary action values', () => {
+  expect(CONCIERGE_RESPONSE_JSON_SCHEMA.properties).not.toHaveProperty('routine');
+  const schema = ENHANCED_CONCIERGE_RESPONSE_JSON_SCHEMA;
+  expect(schema.required).toEqual(Object.keys(schema.properties));
+  const { actions } = schema.properties.routine.anyOf[1].properties;
+  expect(actions.maxItems).toBe(8);
+  expect(actions.items.properties.values.required).toEqual(['isOn', 'brightness']);
+  expect(actions.items.properties.values.additionalProperties).toBe(false);
 });

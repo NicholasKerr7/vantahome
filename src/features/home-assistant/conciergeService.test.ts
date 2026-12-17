@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 test('availability sends no prompt or household context and reports missing provider truthfully', async () => {
-  expect(await conciergeAvailability(scope, new AbortController().signal)).toBe(false);
+  expect(await conciergeAvailability(scope, new AbortController().signal)).toEqual({ available: false, version: 1 });
   expect(invoke).toHaveBeenCalledWith('home-concierge', expect.objectContaining({ body: { operation: 'availability', homeId: 'home' },
     headers: { Authorization: 'Bearer captured-test-token' } }));
 });
@@ -30,6 +30,7 @@ test.each([
   [401, 'access', 'Your home access changed'],
   [403, 'access', 'Your home access changed'],
   [404, 'unavailable', 'AI is not connected yet'],
+  [409, 'stale', 'snapshot is out of date'],
   [429, 'limited', 'reached its request limit'],
   [500, 'service', 'service is temporarily unavailable'],
   [502, 'invalid', 'answer could not be verified'],
@@ -104,4 +105,17 @@ test('rejects malformed availability and oversized responses', async () => {
   await expect(conciergeAvailability(scope, new AbortController().signal)).rejects.toThrow('could not be verified');
   invoke.mockResolvedValue({ data: { text: 'x'.repeat(25_000) }, error: null });
   await expect(requestConcierge(scope, 'Brief', context, new AbortController().signal)).rejects.toThrow('could not be verified');
+});
+
+test('sends the bounded previous turn only for a negotiated exchange and keeps its local deadline private', async () => {
+  const signal = new AbortController().signal;
+  invoke.mockResolvedValueOnce({ data: { available: true, version: 2 }, error: null });
+  expect(await conciergeAvailability(scope, signal)).toEqual({ available: true, version: 2 });
+  const enhancements = { version: 2 as const, previous: { question: 'What is on?',
+    response: { title: 'Lights', answer: 'Your lamp is off.', deviceIds: ['lamp'], scene: null } } };
+  await requestConcierge({ ...scope, previousDeadline: Date.now() + 2_000 }, 'Why?', context, signal, enhancements);
+  expect(invoke.mock.calls[1][1].body).toEqual({ homeId: 'home', operation: 'ask', question: 'Why?', context, enhancements });
+  await expect(requestConcierge({ ...scope, previousDeadline: Date.now() }, 'Why?', context, signal, enhancements))
+    .rejects.toMatchObject({ code: 'stale' });
+  expect(invoke).toHaveBeenCalledTimes(2);
 });

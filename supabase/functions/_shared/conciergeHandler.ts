@@ -38,6 +38,9 @@ function groundSnapshot(request: ConciergeRequest, home: ConciergeHome, now: num
     if (!device || !values) return null;
     grounded.push({ ...device, values });
   }
+  // The prior answer comes from the client. Reauthorize every reference and draft field as if it were new.
+  const previous = request.enhancements?.previous;
+  if (previous && !parseConciergeResponse(previous.response, grounded, home.canDraft)) return null;
   return grounded;
 }
 
@@ -55,7 +58,8 @@ export function createConciergeHandler(deps: ConciergeHandlerDependencies): (req
     try {
       const userId = await deps.authenticate(request);
       if (!userId) return respond(401, { error: "Sign in to use Vanta." }, "unauthorized");
-      const body = await readJsonObject(request, 24_576, 6);
+      // The deepest admitted leaf is enhancements.previous.response.routine.actions[0].values.isOn.
+      const body = await readJsonObject(request, 24_576, 8);
       const availability = body.operation === "availability";
       if (!isUuid(body.homeId) || (!availability && body.operation !== "ask")) {
         return respond(400, { error: "Invalid concierge request." }, "invalid_request");
@@ -72,7 +76,7 @@ export function createConciergeHandler(deps: ConciergeHandlerDependencies): (req
         { error: budget.reason ? "Vanta is temporarily unavailable." : "Please pause before asking Vanta again." }, "limited");
       const home = await deps.readHome(request, userId, body.homeId);
       if (!home) return respond(403, { error: "Home access could not be verified." }, "home_denied");
-      if (availability) return respond(200, { available: deps.configured() }, "availability_checked");
+      if (availability) return respond(200, { available: deps.configured(), version: 2 }, "availability_checked");
       if (!parsed || !deps.configured()) return respond(503, { error: "Vanta AI is not connected yet." }, "unavailable");
       const grounded = groundSnapshot(parsed, home, (deps.now ?? Date.now)());
       if (!grounded) return respond(409, { error: "Your home changed. Refresh it and ask again." }, "context_stale");
@@ -84,7 +88,10 @@ export function createConciergeHandler(deps: ConciergeHandlerDependencies): (req
         if (!budget.allowed) return respond(budget.reason ? 503 : 429,
           { error: budget.reason ? "Vanta is temporarily unavailable." : "Vanta has reached its daily limit. Try again later." }, "limited");
       }
-      const generated = await deps.generate({ question: parsed.question, devices: grounded, canDraft: home.canDraft }, request.signal);
+      const generated = await deps.generate({
+        question: parsed.question, devices: grounded, canDraft: home.canDraft,
+        ...(parsed.enhancements && { enhancements: parsed.enhancements }),
+      }, request.signal);
       // The account may be revoked while generation runs. Re-read both identity and every included registry permission.
       const currentUser = await deps.authenticate(request);
       const currentHome = currentUser === userId ? await deps.readHome(request, userId, parsed.homeId) : null;
@@ -94,7 +101,10 @@ export function createConciergeHandler(deps: ConciergeHandlerDependencies): (req
         return respond(409, { error: "Your home access changed. Reopen Vanta and try again." }, "scope_changed");
       }
       const answer = parseConciergeResponse(generated, currentDevices, currentHome.canDraft);
-      if (!answer) return respond(502, { error: "Vanta could not prepare a valid answer. Please try again." }, "invalid_output");
+      // Existing clients use an exact four-field decoder and never receive a schedule.
+      if (!answer || (!parsed.enhancements && Object.hasOwn(answer, "routine"))) {
+        return respond(502, { error: "Vanta could not prepare a valid answer. Please try again." }, "invalid_output");
+      }
       return respond(200, answer, "answered");
     } catch (error) {
       if (error instanceof RequestValidationError) return respond(400, { error: "Invalid concierge request." }, "invalid_request");

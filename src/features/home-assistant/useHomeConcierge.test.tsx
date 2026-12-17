@@ -10,6 +10,9 @@ import type { ConciergeResponse } from '../../../shared/home-concierge/contract'
 import { conciergeAvailability, ConciergeServiceError, requestConcierge } from './conciergeService';
 import { clearAssistantDraft, stageAssistantDraft } from './assistantDraftHandoff';
 import { useHomeConcierge } from './useHomeConcierge';
+import { consumeAssistantRoutine } from './assistantRoutineDraft';
+
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'routine-receipt' }));
 
 jest.mock('../three-d-home/useSimulationControls', () => ({ useSimulationControls: jest.fn() }));
 jest.mock('./conciergeService', () => ({
@@ -50,7 +53,7 @@ beforeEach(() => {
   useHomeStore.setState(home, true);
   controls = { ready: true, status: 'saved', state: createDefaultSimulationSnapshot(), access: resolveModelSceneAccess(home) };
   jest.mocked(useSimulationControls).mockImplementation(() => ({ ...controls, client: client as unknown as SimulationControlClient, reconnect: jest.fn() }));
-  jest.mocked(conciergeAvailability).mockResolvedValue(true);
+  jest.mocked(conciergeAvailability).mockResolvedValue({ available: true, version: 1 });
   jest.mocked(requestConcierge).mockResolvedValue(proposal());
   appStateListener = null;
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
@@ -77,7 +80,7 @@ test('checks availability without automatically sending a question or simulation
 });
 
 test('keeps the local brief available when the provider is not configured', async () => {
-  jest.mocked(conciergeAvailability).mockResolvedValue(false);
+  jest.mocked(conciergeAvailability).mockResolvedValue({ available: false, version: 1 });
   const { result, unmount } = renderHook(useHomeConcierge);
   await settle();
   expect(result.current.status).toBe('unavailable');
@@ -104,7 +107,7 @@ test('local power commands respect fresh view-only grants before dispatch', asyn
 });
 
 test('an explicit connection retry recovers from a service failure without sending a question', async () => {
-  jest.mocked(conciergeAvailability).mockRejectedValueOnce(new ConciergeServiceError('service')).mockResolvedValueOnce(true);
+  jest.mocked(conciergeAvailability).mockRejectedValueOnce(new ConciergeServiceError('service')).mockResolvedValueOnce({ available: true, version: 1 });
   const { result, unmount } = renderHook(useHomeConcierge);
   await settle();
   expect(result.current.status).toBe('error');
@@ -455,5 +458,92 @@ test('a narrowed snapshot scope clears even an answer with no device references 
   expect(result.current.proposalDevices).toEqual([]);
   expect(retained()).toBeNull();
   expect(stageAssistantDraft).not.toHaveBeenCalled();
+  unmount();
+});
+
+/** Turn a verified scene into a scheduling request without issuing a device command. */
+function scheduledProposal(): ConciergeResponse {
+  const answer = proposal();
+  return { ...answer, scene: null, routine: { ...answer.scene!, days: [1, 3], hour: 19, minute: 15 } };
+}
+
+test('uses exactly one previous exchange, a fresh reading, and a single paused editor handoff', async () => {
+  jest.mocked(conciergeAvailability).mockResolvedValue({ available: true, version: 2 });
+  const { result, unmount } = renderHook(useHomeConcierge);
+  await settle();
+  expect(result.current.canDraftRoutine).toBe(true);
+  const ask = jest.mocked(requestConcierge);
+  await act(async () => { await result.current.ask('  Dim living room  '); });
+  expect(ask.mock.calls[0][4]).toEqual({ version: 2 });
+  expect(result.current.lastQuestion).toBe('Dim living room');
+  expect(result.current.canFollowUp).toBe(true);
+  act(() => jest.advanceTimersByTime(1200));
+  ask.mockResolvedValue(scheduledProposal());
+  await act(async () => { await result.current.ask('Make that a routine'); });
+  expect(ask.mock.calls[1][2].capturedAt).toBe(now + 1200);
+  expect(ask.mock.calls[1][4]).toEqual({ version: 2, previous: { question: 'Dim living room', response: proposal() } });
+  expect(result.current.canReviewRoutine).toBe(true);
+  expect(result.current.canReview).toBe(false);
+  await act(async () => { await result.current.ask('Just Monday and Wednesday'); });
+  expect(ask.mock.calls[2][4]).toEqual({ version: 2, previous: { question: 'Make that a routine', response: scheduledProposal() } });
+  const token = result.current.prepareRoutineReview();
+  expect(token).toBe('routine-receipt');
+  expect(consumeAssistantRoutine(token!)).toMatchObject({ enabled: false, triggers: [{ type: 'time', hour: 19, minute: 15 }],
+    actions: [{ type: 'set-brightness', deviceId: 'registry-device:living-light', brightness: 25 }] });
+  expect(consumeAssistantRoutine(token!)).toBeNull();
+  expect(client.setPower).not.toHaveBeenCalled();
+  expect(client.setLevel).not.toHaveBeenCalled();
+  act(() => result.current.clear());
+  await act(async () => { await result.current.ask('New topic'); });
+  expect(ask.mock.calls[3][4]).toEqual({ version: 2 });
+  unmount();
+});
+
+test('does not send or stage a draft after its target changes', async () => {
+  jest.mocked(conciergeAvailability).mockResolvedValue({ available: true, version: 2 });
+  jest.mocked(requestConcierge).mockResolvedValue(scheduledProposal());
+  const { result, unmount } = renderHook(useHomeConcierge);
+  await settle();
+  await act(async () => { await result.current.ask('Make a routine'); });
+  controls.state.deviceStates['living-light'] = { on: true, level: 97 };
+  act(() => { expect(result.current.prepareRoutineReview()).toBeNull(); });
+  await act(async () => { await result.current.ask('Make it later'); });
+  expect(requestConcierge).toHaveBeenCalledTimes(1);
+  expect(result.current.response).toBeNull();
+  expect(result.current.canFollowUp).toBe(false);
+  unmount();
+});
+
+test('older services get no conversation and cannot supply routine drafts', async () => {
+  const { result, unmount } = renderHook(useHomeConcierge);
+  await settle();
+  await act(async () => { await result.current.ask('A scene'); });
+  expect(result.current.canFollowUp).toBe(false);
+  expect(result.current.canDraftRoutine).toBe(false);
+  jest.mocked(requestConcierge).mockResolvedValue(scheduledProposal());
+  await act(async () => { await result.current.ask('A routine'); });
+  expect(jest.mocked(requestConcierge).mock.calls[1][4]).toBeUndefined();
+  expect(result.current.response).toBeNull();
+  expect(result.current.prepareRoutineReview()).toBeNull();
+  unmount();
+});
+
+test('retry keeps a recent draft for a transient failure and clears it on a server scope mismatch', async () => {
+  jest.mocked(conciergeAvailability).mockResolvedValue({ available: true, version: 2 });
+  const { result, unmount } = renderHook(useHomeConcierge);
+  await settle();
+  const ask = jest.mocked(requestConcierge);
+  ask.mockResolvedValueOnce(scheduledProposal()).mockRejectedValueOnce(new ConciergeServiceError('network'))
+    .mockRejectedValueOnce(new ConciergeServiceError('stale'));
+  await act(async () => { await result.current.ask('Evening routine'); });
+  await act(async () => { await result.current.ask('Make that 8 PM'); });
+  expect(result.current.canFollowUp).toBe(true);
+  expect(result.current.lastQuestion).toBe('Evening routine');
+  expect(result.current.error).toContain('connection');
+  await act(async () => { await result.current.ask('Make that 8 PM'); });
+  expect(ask.mock.calls[2][4]).toEqual(ask.mock.calls[1][4]);
+  expect(result.current.error).toContain('out of date');
+  expect(result.current.canFollowUp).toBe(false);
+  expect(result.current.prepareRoutineReview()).toBeNull();
   unmount();
 });

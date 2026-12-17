@@ -1,9 +1,20 @@
 # VantaHome implementation backlog
 
-Maintained December 16, 2026. This is the current delivery queue, not a claim that
+Maintained December 17, 2026. This is the current delivery queue, not a claim that
 every undiscovered defect has been found. Start with [working context](WORKING_CONTEXT.md)
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
+
+## Ask follow-ups and routine drafts — source verified
+
+- Deploy the version 2 home-concierge function to staging after confirmation.
+  Check compatibility with the currently installed client before testing a new build.
+- Test as Owner and Member in the Living room. Review a weekday 7 PM pendant
+  at 30%, revise to 8 PM at 20%, and save paused. Reopen the app to verify the
+  paused definition. The light must stay unchanged until enabled and due.
+- Check spoken revisions, **New topic**, expiration and an account switch. Verify
+  Guest cannot draft routines and has no prior account context. Check scoped
+  recommendations without sending a question. No production or hub work.
 
 ## Revised house orientation — Preview 133 installed
 
@@ -1004,15 +1015,10 @@ chat, repository, screenshots or evidence. See the handoff for prepared tabs/sta
 
 ## Explicitly deferred
 
-- **Further AI scope:** the authorized October 22 phase-one source now includes
-  room-aware Ask, exact before/after values, isolated scene preview and bounded
-  foreground phone voice. Packaging/physical acceptance are still pending as above.
-  The [AI experience roadmap](AI_EXPERIENCE_ROADMAP.md) retains later proposals for
-  grounded explanations/preferences, routine drafts, measured energy/water and
-  home care, richer conversational audio and bounded hub policies. No multi-turn
-  refinement, new telemetry/manual/history adapter, OpenAI Realtime audio, routine
-  generation or autonomous operation is implied by the first slice. New data needs
-  explicit scope, authorization and quality evidence.
+- **Further AI scope** includes persistent preferences, measured energy and
+  water explanations, maintenance history, richer audio and unattended automation.
+  See the [AI experience roadmap](AI_EXPERIENCE_ROADMAP.md). The December update
+  uses a single prior exchange, existing permitted values and local paused drafts.
 - Hub pairing, real-device bindings/observations and durable app-closed routines:
   no hub yet; NUC 15 is the intended direction. Reuse the existing SQLite worker
   foundation rather than recreating it. Respect the supervised one-light pilot.

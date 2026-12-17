@@ -1,11 +1,12 @@
 import React from 'react';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
+import HomeDestinationGuard from '../features/home-shell/HomeDestinationGuard';
 import FeatureScreenFrame from '../features/home-shell/FeatureScreenFrame';
 
 /** Preserve nested links from existing room, camera, profile, and notification flows. */
 export type HomeStackParamList = {
   Home: { cameraLocationToken?: string } | undefined;
-  Automations: { deviceId?: string } | undefined;
+  Automations: { deviceId?: string; assistantDraftToken?: string } | undefined;
   Scenes: { assistantDraftToken?: string; sceneEndId?: string } | undefined;
   Settings: { category: 'development'; requestId: string } | undefined;
 };
@@ -24,9 +25,22 @@ function ScenesFeature({ route, navigation }: NativeStackScreenProps<HomeStackPa
 }
 
 /** Retain schedules and the automation builder without a second dashboard. */
-function AutomationsFeature({ route }: NativeStackScreenProps<HomeStackParamList, 'Automations'>) {
+function AutomationsFeature({ route, navigation }: NativeStackScreenProps<HomeStackParamList, 'Automations'>) {
+  const [notice, setNotice] = React.useState<string>();
+  const token = route.params?.assistantDraftToken;
+  if (token) {
+    const Review = require('../screens/routines/AssistantRoutineReview').default as typeof import('../screens/routines/AssistantRoutineReview').default;
+    // Replace the single-use receipt with the ordinary collection. Back never replays the draft.
+    const finish = (message?: string) => {
+      setNotice(message);
+      navigation.setParams({ assistantDraftToken: undefined, deviceId: undefined });
+    };
+    return <HomeDestinationGuard destination="automations">
+      <Review key={token} token={token} onClose={() => finish()} onSaved={finish} />
+    </HomeDestinationGuard>;
+  }
   const Screen = require('../screens/AutomationsScreen').default as typeof import('../screens/AutomationsScreen').default;
-  return <FeatureScreenFrame title="Routines" section="automations"><Screen deviceId={route.params?.deviceId} /></FeatureScreenFrame>;
+  return <FeatureScreenFrame title="Routines" section="automations"><Screen deviceId={route.params?.deviceId} notice={notice} /></FeatureScreenFrame>;
 }
 
 /** Keep account preferences and transport diagnostics reachable from the house. */

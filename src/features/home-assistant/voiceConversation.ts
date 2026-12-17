@@ -220,10 +220,20 @@ function completedRoomCorrection(question: string, targets: AssistantDevice[], c
   return spokenRoom(text, options, context) !== null;
 }
 
+/** A future or recurring instruction must never become an immediate command or a wake-free cloud request. */
+function requestsSchedule(question: string): boolean {
+  const text = normalizeVoiceText(question);
+  if (/^(?:run|start|stop|end|activate) .*(?:scene|routine|automation)\b/.test(text)) return false;
+  return /\b(?:routines?|automations?|schedule[ds]?|daily|nightly|weekly|weekdays?|weekends?|tomorrow|tonight|sunrise|sunset|noon|midnight|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?)\b/.test(text)
+    || /\b(?:every|each|this|next) (?:day|night|morning|afternoon|evening|week|hour)\b/.test(text)
+    || /\b(?:at|by|after|before|from|until) (?:[0-9]+(?::[0-9]+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b(?!\s*(?:%|percent|degrees?|celsius|fahrenheit))/.test(text)
+    || /\b(?:in|after|for|every) [\w ]{1,24} (?:minutes?|hours?|days?)\b/.test(text);
+}
+
 /** Restrict a wake-free continuation window to recognized follow-ups and explicit clarification replies. */
 export function isVoiceFollowUp(question: string, memory: VoiceConversationMemory | null, context: AssistantContext, now = Date.now()): boolean {
   const valid = validMemory(memory, context, now);
-  if (!valid) return false;
+  if (!valid || requestsSchedule(question)) return false;
   if (CANCEL.test(normalizeVoiceText(question))) return true;
   if (valid.pendingClarification) return chosenOption(question,
     clarificationOptions(valid.pendingClarification.question, context), context) !== null;
@@ -249,6 +259,7 @@ export function resolveVoiceConversation(question: string, context: AssistantCon
   const text = normalizeVoiceText(question).replace(/^(?:can|could|would|will) you /, '');
   const valid = validMemory(memory, context, now);
   if (CANCEL.test(text)) return reply('Okay, nothing changed.');
+  if (requestsSchedule(question)) return { resolution: { kind: 'cloud' }, memory: null, followUpEligible: false };
   const resolution = resolveLocalAssistantVoice(question, context);
   if (valid?.pendingClarification) {
     const options = clarificationOptions(valid.pendingClarification.question, context);

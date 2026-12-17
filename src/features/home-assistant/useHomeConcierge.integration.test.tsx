@@ -34,7 +34,7 @@ function prepareOwner(realtimeEnabled = false): void {
 beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
-  jest.mocked(conciergeAvailability).mockResolvedValue(true);
+  jest.mocked(conciergeAvailability).mockResolvedValue({ available: true, version: 1 });
   prepareOwner();
 });
 
@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 test.each([true, false])('local final commands change only their target without waiting for AI (provider=%s)', async (configured) => {
-  jest.mocked(conciergeAvailability).mockResolvedValue(configured);
+  jest.mocked(conciergeAvailability).mockResolvedValue({ available: configured, version: 1 });
   const hook = renderHook(() => {
     const controls = useSimulationControls();
     return { controls, assistant: useHomeConcierge({ roomId: 'registry-room:living', controls }) };

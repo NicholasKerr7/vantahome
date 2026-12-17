@@ -89,7 +89,7 @@ beforeEach(async () => {
     appStateListeners.add(listener);
     return { remove: () => { appStateListeners.delete(listener); } };
   });
-  jest.mocked(conciergeAvailability).mockResolvedValue(true);
+  jest.mocked(conciergeAvailability).mockResolvedValue({ available: true, version: 1 });
   prepareOwner();
 });
 

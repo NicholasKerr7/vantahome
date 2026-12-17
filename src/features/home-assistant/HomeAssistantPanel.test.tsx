@@ -30,6 +30,7 @@ beforeEach(() => {
     status: 'ready', responseSource: 'cloud', respondLocally: jest.fn(() => null), response: null, error: null, canAsk: true, canReview: false,
     resetVoiceConversation: jest.fn(), acceptsVoiceFollowUp: jest.fn(() => false), readVoiceFollowUp: jest.fn(() => null), voiceClarification: null,
     ask: jest.fn(async () => undefined), cancel: jest.fn(), clear: jest.fn(), retryAvailability: jest.fn(), prepareReview: jest.fn(() => null),
+    lastQuestion: null, canFollowUp: false, canReviewRoutine: false, canDraftRoutine: false, prepareRoutineReview: jest.fn(() => null),
     roomId: null, scopeLabel: 'My permitted rooms', availableRooms: [], proposalDevices: [], preparePreview: jest.fn(() => null),
   };
 });
@@ -335,3 +336,46 @@ test('canceling a choice retires memory and resumes wake-only listening without 
   expect(mockAssistant.respondLocally).not.toHaveBeenCalled();
   expect(mockAssistant.ask).not.toHaveBeenCalled();
 });
+
+/** Show an open cloud draft with the second, explicit save path still required. */
+function displayRoutine() {
+  mockAssistant.canFollowUp = true;
+  mockAssistant.canReviewRoutine = true;
+  mockAssistant.lastQuestion = 'Set up an evening routine';
+  mockAssistant.response = { title: 'Evening reading', answer: 'Here is a schedule.', scene: null, deviceIds: ['lamp'],
+    routine: { name: 'Reading', explanation: 'A single lamp.', hour: 19, minute: 0, days: [1, 2, 3, 4, 5],
+      actions: [{ deviceId: 'lamp', values: { isOn: true } }] } };
+}
+
+test('routes a schedule only to routine review and clears the exchange on New topic', () => {
+  displayRoutine();
+  const onReviewRoutine = jest.fn();
+  jest.mocked(mockAssistant.prepareRoutineReview).mockReturnValue('receipt');
+  const screen = render(<HomeAssistantPanel onClose={jest.fn()} onReviewScene={jest.fn()} onReviewRoutine={onReviewRoutine} onPreview={jest.fn()} />);
+  expect(screen.getByTestId('assistant-schedule')).toBeTruthy();
+  expect(screen.queryByLabelText('Preview suggested scene in 3D')).toBeNull();
+  expect(screen.getByText(/Nothing scheduled/)).toBeTruthy();
+  expect(onReviewRoutine).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByLabelText('Review suggested routine'));
+  expect(onReviewRoutine).toHaveBeenCalledWith('receipt');
+  expect(mockAssistant.prepareReview).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByLabelText('Start a new topic'));
+  expect(mockAssistant.clear).toHaveBeenCalled();
+});
+
+test.each(['set it to 20 percent', 'turn living room lights off instead', 'save it', 'cancel'])(
+  'does not run a local command during a draft revision: %s', async question => {
+    displayRoutine();
+    const voice = voiceFixture();
+    const request = { ...spokenRequest(), question };
+    render(<HomeAssistantPanel onClose={jest.fn()} onReviewScene={jest.fn()} onReviewRoutine={jest.fn()} voice={voice} voiceRequest={request} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(mockAssistant.respondLocally).not.toHaveBeenCalled();
+    expect(mockAssistant.prepareRoutineReview).not.toHaveBeenCalled();
+    if (question === 'cancel' || question === 'save it') expect(mockAssistant.ask).not.toHaveBeenCalled();
+    else {
+      expect(mockAssistant.ask).toHaveBeenCalledWith(question);
+      expect(voice.speak).toHaveBeenCalledWith(expect.stringContaining('Nothing scheduled'));
+    }
+    if (question === 'cancel') expect(mockAssistant.clear).toHaveBeenCalled();
+  });

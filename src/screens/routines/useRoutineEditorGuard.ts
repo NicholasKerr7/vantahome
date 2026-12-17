@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  assertRoutineWriteAccess,
   selectVisibleDevices,
   selectVisibleRooms,
   useHomeStore,
@@ -19,24 +20,27 @@ const SCOPE_CHANGED =
 const ACCESS_CHANGED =
   "You no longer have permission to manage routines. Return to Routines to continue.";
 
+export type RoutineReviewScope = { scope: string; scopeFor: (state: HomeState) => string };
+
 /** Fence a draft to its original session while allowing normal telemetry and availability updates. */
-export function useRoutineEditorGuard() {
-  const currentScope = useHomeStore(homeEditorScope);
+export function useRoutineEditorGuard(review?: RoutineReviewScope) {
+  const scopeFor = review?.scopeFor ?? homeEditorScope;
+  const currentScope = useHomeStore(scopeFor);
   const permitted = useHomeStore(canManageRoutines);
-  const [initialScope] = useState(currentScope);
+  const [initialScope] = useState(review?.scope ?? currentScope);
   const [invalidated, setInvalidated] = useState(false);
   const invalidatedRef = useRef(false);
 
   useEffect(() => {
     /** Latch the first identity change, including an away-and-back change in a single React batch. */
     const observeScope = (state: HomeState) => {
-      if (homeEditorScope(state) === initialScope) return;
+      if (scopeFor(state) === initialScope) return;
       invalidatedRef.current = true;
       setInvalidated(true);
     };
     observeScope(useHomeStore.getState());
     return useHomeStore.subscribe(observeScope);
-  }, [initialScope]);
+  }, [initialScope, scopeFor]);
 
   const unavailable =
     invalidated || currentScope !== initialScope
@@ -48,7 +52,7 @@ export function useRoutineEditorGuard() {
   /** Check fresh state at the mutation boundary so previously rendered callbacks cannot cross scopes. */
   function validate(routineId?: string, draft?: RoutineDraft): string | null {
     const state = useHomeStore.getState();
-    if (invalidatedRef.current || homeEditorScope(state) !== initialScope)
+    if (invalidatedRef.current || scopeFor(state) !== initialScope)
       return SCOPE_CHANGED;
     if (!canManageRoutines(state)) return ACCESS_CHANGED;
     if (
@@ -58,6 +62,8 @@ export function useRoutineEditorGuard() {
       return "This routine is no longer available in your household view.";
     if (!draft) return null;
     try {
+      // An edited Ask proposal must remain fully simulation-bound, even if every original target changed.
+      if (review) return assertRoutineWriteAccess(state, draft) ? null : "Keep a simulated device in this routine to save it.";
       assertRoutineReferences(draft, {
         devices: selectVisibleDevices(state),
         rooms: selectVisibleRooms(state),

@@ -292,3 +292,14 @@ test('refuses fabricated remembered bindings, duplicate targets and mismatched c
   expect(rememberVoiceCommand(context, { ...resolution, deviceIds: [...resolution.deviceIds, ...resolution.deviceIds] }, now)).toBeNull();
   expect(rememberVoiceCommand(context, { ...resolution, command: { type: 'power', on: true, deviceIds: ['master-light'] } }, now)).toBeNull();
 });
+
+test.each(['turn living room lights off every night at 9 pm', 'set it to 20% on Fridays',
+  'turn them on at seven', 'in 15 minutes turn them off', 'schedule living room lights for tomorrow'])(
+  'keeps future instructions out of immediate and wake-free controls: %s', question => {
+    const context = fixture();
+    const memory = remembered(context);
+    expect(isVoiceFollowUp(question, memory, context, now)).toBe(false);
+    expect(resolveVoiceConversation(question, context, memory, now)).toEqual({
+      resolution: { kind: 'cloud' }, memory: null, followUpEligible: false,
+    });
+  });

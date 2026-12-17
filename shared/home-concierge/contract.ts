@@ -14,24 +14,39 @@ export type ConciergeContext = {
   capturedAt: number;
   devices: { id: string; values: ConciergeValues }[];
 };
-export type ConciergeRequest = { homeId: string; question: string; context: ConciergeContext };
+export type ConciergeEnhancements = {
+  version: 2;
+  previous?: { question: string; response: ConciergeResponse };
+};
+export type ConciergeRequest = {
+  homeId: string;
+  question: string;
+  context: ConciergeContext;
+  enhancements?: ConciergeEnhancements;
+};
 export type ConciergeScene = {
   name: string;
   explanation: string;
   actions: { deviceId: string; values: ConciergeValues }[];
 };
+/** A proposed weekly schedule in property time. Sunday is 0. This type carries no activation flag. */
+export type ConciergeRoutine = ConciergeScene & { hour: number; minute: number; days: number[] };
 export type ConciergeResponse = {
   title: string;
   answer: string;
   deviceIds: string[];
   scene: ConciergeScene | null;
+  routine?: ConciergeRoutine | null;
 };
 
 export const MAX_CONCIERGE_DEVICES = 128;
 export const MAX_CONCIERGE_ACTIONS = 32;
+export const MAX_CONCIERGE_ROUTINE_ACTIONS = 8;
 export const MAX_CONCIERGE_CONTEXT_AGE_MS = 60_000;
 export const MAX_CONCIERGE_QUESTION_LENGTH = 600;
 export const COMFORT_KINDS: readonly ComfortKind[] = ['light', 'ac', 'fan', 'blinds', 'tv', 'speaker'];
+// Adding descriptive device families in the future must never expand scheduled control implicitly.
+const ROUTINE_KINDS: readonly ComfortKind[] = ['light', 'ac', 'fan', 'speaker', 'tv'];
 const VALUE_FIELDS = ['isOn', 'brightness', 'tempC', 'openPercent', 'volume', 'colorTempK'] as const;
 const FIELDS_BY_KIND: Record<ComfortKind, readonly (keyof ConciergeValues)[]> = {
   light: ['isOn', 'brightness', 'colorTempK'], ac: ['isOn', 'tempC'], fan: ['isOn'],
@@ -101,7 +116,10 @@ export function parseConciergeValues(input: unknown, kind?: ComfortKind): Concie
 
 /** Validate the bounded client envelope; the server must still resolve every ID through caller RLS. */
 export function parseConciergeRequest(input: unknown): ConciergeRequest | null {
-  if (!record(input) || !exactKeys(input, ['homeId', 'question', 'context']) || !identifier(input.homeId)
+  if (!record(input)) return null;
+  const enhanced = Object.hasOwn(input, 'enhancements');
+  const keys = enhanced ? ['homeId', 'question', 'context', 'enhancements'] : ['homeId', 'question', 'context'];
+  if (!exactKeys(input, keys) || !identifier(input.homeId)
     || !prose(input.question, MAX_CONCIERGE_QUESTION_LENGTH) || !record(input.context)) return null;
   const context = input.context;
   if (!exactKeys(context, ['mode', 'capturedAt', 'devices']) || context.mode !== 'simulation'
@@ -116,44 +134,102 @@ export function parseConciergeRequest(input: unknown): ConciergeRequest | null {
     ids.add(device.id);
     devices.push({ id: device.id, values });
   }
-  return { homeId: input.homeId, question: input.question.trim(), context: { mode: 'simulation', capturedAt: context.capturedAt, devices } };
+  const result: ConciergeRequest = { homeId: input.homeId, question: input.question.trim(),
+    context: { mode: 'simulation', capturedAt: context.capturedAt, devices } };
+  if (!enhanced) return result;
+  const enhancements = input.enhancements;
+  if (!record(enhancements) || enhancements.version !== 2) return null;
+  result.enhancements = { version: 2 };
+  if (exactKeys(enhancements, ['version'])) return result;
+  const previous = enhancements.previous;
+  if (!exactKeys(enhancements, ['version', 'previous']) || !record(previous)
+    || !exactKeys(previous, ['question', 'response']) || !prose(previous.question, MAX_CONCIERGE_QUESTION_LENGTH)) return null;
+  // Before registry lookup we can check the turn's shape and references, but cannot grant any authority.
+  const response = readResponse(previous.response, ids);
+  if (!response) return null;
+  result.enhancements.previous = { question: previous.question.trim(), response };
+  return result;
 }
 
 /** Validate model prose and every proposal against the current, independently authorized directory. */
 export function parseConciergeResponse(input: unknown, devices: readonly ConciergeDevice[], canDraft: boolean): ConciergeResponse | null {
-  if (!record(input) || !exactKeys(input, ['title', 'answer', 'deviceIds', 'scene'])
-    || !prose(input.title, 80) || !prose(input.answer, 1200) || !Array.isArray(input.deviceIds)
-    || input.deviceIds.length > MAX_CONCIERGE_DEVICES || devices.length > MAX_CONCIERGE_DEVICES) return null;
+  if (typeof canDraft !== 'boolean' || devices.length > MAX_CONCIERGE_DEVICES) return null;
   const directory = new Map<string, ConciergeDevice>();
   for (const device of devices) {
-    if (!record(device) || !identifier(device.id) || !isComfortKind(device.kind) || typeof device.controllable !== 'boolean' || directory.has(device.id)) return null;
+    if (!record(device) || !identifier(device.id) || !isComfortKind(device.kind)
+      || typeof device.controllable !== 'boolean' || directory.has(device.id)) return null;
     directory.set(device.id, device);
   }
+  return readResponse(input, directory, canDraft);
+}
+
+type Directory = ReadonlyMap<string, ConciergeDevice>;
+
+/** Parse a single exchange. Prior text is untrusted and can never contain additional exchanges. */
+function readResponse(input: unknown, devices: ReadonlySet<string> | Directory, canDraft?: boolean): ConciergeResponse | null {
+  if (!record(input)) return null;
+  const includesRoutine = Object.hasOwn(input, 'routine');
+  const keys = ['title', 'answer', 'deviceIds', 'scene'];
+  if (includesRoutine) keys.push('routine');
+  if (!exactKeys(input, keys) || !prose(input.title, 80) || !prose(input.answer, 1200)
+    || !Array.isArray(input.deviceIds) || input.deviceIds.length > MAX_CONCIERGE_DEVICES) return null;
   const references = new Set<string>();
   for (const id of input.deviceIds) {
-    if (!identifier(id) || references.has(id) || !directory.has(id)) return null;
+    if (!identifier(id) || references.has(id) || !devices.has(id)) return null;
     references.add(id);
   }
-  let scene: ConciergeScene | null = null;
-  if (input.scene !== null) {
-    const draft = input.scene;
-    if (!canDraft || !record(draft) || !exactKeys(draft, ['name', 'explanation', 'actions'])
-      || !prose(draft.name, 80) || !prose(draft.explanation, 360) || !Array.isArray(draft.actions)
-      || !draft.actions.length || draft.actions.length > MAX_CONCIERGE_ACTIONS) return null;
-    const seen = new Set<string>();
-    const actions: ConciergeScene['actions'] = [];
-    for (const action of draft.actions) {
-      if (!record(action) || !exactKeys(action, ['deviceId', 'values']) || !identifier(action.deviceId) || seen.has(action.deviceId)) return null;
-      const device = directory.get(action.deviceId);
-      if (!device?.controllable || !references.has(action.deviceId)) return null;
-      const values = parseConciergeValues(action.values, device.kind);
-      if (!values) return null;
-      seen.add(action.deviceId);
-      actions.push({ deviceId: action.deviceId, values });
-    }
-    scene = { name: draft.name.trim(), explanation: draft.explanation.trim(), actions };
+  const response: ConciergeResponse = { title: input.title.trim(), answer: input.answer.trim(),
+    deviceIds: [...references], scene: null };
+  if (includesRoutine) response.routine = null;
+  const routine = includesRoutine && input.routine !== null;
+  if (!routine && input.scene === null) return response;
+  const draft = routine ? input.routine : input.scene;
+  if (canDraft === false || (routine && input.scene !== null) || !record(draft)) return null;
+  const fields = ['name', 'explanation', 'actions'];
+  if (routine) fields.push('hour', 'minute', 'days');
+  if (!exactKeys(draft, fields) || !prose(draft.name, 80) || !prose(draft.explanation, 360)
+    || !Array.isArray(draft.actions) || !draft.actions.length
+    || draft.actions.length > (routine ? MAX_CONCIERGE_ROUTINE_ACTIONS : MAX_CONCIERGE_ACTIONS)) return null;
+  const actions: ConciergeScene['actions'] = [];
+  const seen = new Set<string>();
+  for (const action of draft.actions) {
+    if (!record(action) || !exactKeys(action, ['deviceId', 'values']) || !identifier(action.deviceId)
+      || seen.has(action.deviceId) || !references.has(action.deviceId)) return null;
+    const device = 'get' in devices ? devices.get(action.deviceId) : undefined;
+    if (device && !device.controllable) return null;
+    const values = routine ? routineValues(action.values, device?.kind) : parseConciergeValues(action.values, device?.kind);
+    if (!values) return null;
+    seen.add(action.deviceId);
+    actions.push({ deviceId: action.deviceId, values });
   }
-  return { title: input.title.trim(), answer: input.answer.trim(), deviceIds: [...references], scene };
+  const proposal = { name: draft.name.trim(), explanation: draft.explanation.trim(), actions };
+  if (!routine) {
+    response.scene = proposal;
+  } else {
+    const { hour, minute, days } = draft;
+    if (!validClockValue(hour, 23) || !validClockValue(minute, 59) || !Array.isArray(days)
+      || !days.length || days.length > 7 || new Set(days).size !== days.length
+      || ![...days].every(day => validClockValue(day, 6))) return null;
+    response.routine = { ...proposal, hour, minute, days: [...days] };
+  }
+  return response;
+}
+
+/** Require explicit weekly wall-clock integers. Never coerce a missing day or time into midnight. */
+function validClockValue(value: unknown, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max;
+}
+
+/** The routine executor couples brightness to power. Expose that exact effect and refuse contradictions. */
+function routineValues(input: unknown, kind?: ComfortKind): ConciergeValues | null {
+  if (!record(input) || Object.keys(input).some(key => key !== 'isOn' && key !== 'brightness')) return null;
+  if (kind !== undefined && !ROUTINE_KINDS.includes(kind)) return null;
+  const values = parseConciergeValues(input, kind);
+  if (!values) return null;
+  if (values.brightness === undefined) return values;
+  const isOn = values.brightness > 0;
+  if (values.isOn !== undefined && values.isOn !== isOn) return null;
+  return { isOn, brightness: values.brightness };
 }
 
 /**
@@ -175,6 +251,32 @@ export const CONCIERGE_RESPONSE_JSON_SCHEMA = {
                 isOn: { type: ['boolean', 'null'] }, brightness: { type: ['integer', 'null'], minimum: 0, maximum: 100 },
                 tempC: { type: ['integer', 'null'], minimum: 15, maximum: 28 }, openPercent: { type: ['integer', 'null'], minimum: 0, maximum: 100 },
                 volume: { type: ['integer', 'null'], minimum: 0, maximum: 100 }, colorTempK: { type: ['integer', 'null'], minimum: 2000, maximum: 6500, multipleOf: 100 },
+              },
+            },
+          },
+        } },
+      },
+    }] },
+  },
+} as const;
+
+/** Require a nullable schedule only for callers that negotiated version two. */
+export const ENHANCED_CONCIERGE_RESPONSE_JSON_SCHEMA = {
+  ...CONCIERGE_RESPONSE_JSON_SCHEMA,
+  required: [...CONCIERGE_RESPONSE_JSON_SCHEMA.required, 'routine'],
+  properties: {
+    ...CONCIERGE_RESPONSE_JSON_SCHEMA.properties,
+    routine: { anyOf: [{ type: 'null' }, {
+      type: 'object', additionalProperties: false, required: ['name', 'explanation', 'hour', 'minute', 'days', 'actions'],
+      properties: {
+        name: { type: 'string', maxLength: 80 }, explanation: { type: 'string', maxLength: 360 },
+        hour: { type: 'integer', minimum: 0, maximum: 23 }, minute: { type: 'integer', minimum: 0, maximum: 59 },
+        days: { type: 'array', minItems: 1, maxItems: 7, items: { type: 'integer', minimum: 0, maximum: 6 } },
+        actions: { type: 'array', minItems: 1, maxItems: MAX_CONCIERGE_ROUTINE_ACTIONS, items: {
+          type: 'object', additionalProperties: false, required: ['deviceId', 'values'], properties: {
+            deviceId: { type: 'string' }, values: {
+              type: 'object', additionalProperties: false, required: ['isOn', 'brightness'], properties: {
+                isOn: { type: 'boolean' }, brightness: { type: ['integer', 'null'], minimum: 0, maximum: 100 },
               },
             },
           },

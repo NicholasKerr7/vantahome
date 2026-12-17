@@ -1,6 +1,6 @@
 # VantaHome working context
 
-Last maintained: **2026-12-16**. Read this before rediscovering the project.
+Last maintained: **2026-12-17**. Read this before rediscovering the project.
 
 Track remaining work and deeper implementation opportunities in the maintained
 [implementation backlog](IMPLEMENTATION_BACKLOG.md). Update it at meaningful
@@ -50,6 +50,20 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## December 17 — Ask follow-ups, recommendations and routine drafts
+
+- Version 2 of home-concierge supports one authorized previous exchange with
+  fresh simulation readings. The client retains the legacy service path.
+  [Assistant guide](HOME_CONCIERGE.md) covers data, expiry, supported settings,
+  foreground listening and routine review. Local ideas use only permitted readings
+  and eligible scenes. Review saves paused and enabling stays separate.
+- Both app and function type checks passed. All 5,411 tests passed with the
+  voice benchmark enabled. Verified with simulated replies in Chromium at 320×568, 390×844, 440×956,
+  820×1180 and 1180×820. Exercised prefill, second-turn time and level changes,
+  editor handoff and paused simulation save. Evidence is under work/ask-routines.
+- Staging service deployment, live model verification and a new native build
+  remain pending. Preview 133 is the prior installation. No production changes.
 
 ## December 16 — Grounds & entry paving
 

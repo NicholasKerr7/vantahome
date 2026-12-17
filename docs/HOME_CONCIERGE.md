@@ -1,12 +1,9 @@
 # Vanta home assistant
 
-Updated November 14, 2026. The authorized first slice from the
-[AI experience roadmap](AI_EXPERIENCE_ROADMAP.md) is now implemented: room-aware
-Ask, exact before/after values, an isolated 3D scene preview and bounded foreground
-phone voice. Preview 113 adds property vocabulary, confirmed-final speech handling
-and direct simulation comfort commands. Packaging and physical voice acceptance are
-tracked in the working context. The original Preview 91 room/preview/voice acceptance
-remains unreported; later roadmap features remain proposals.
+Updated December 17, 2026. The current source adds one-turn follow-ups,
+local recommendations and weekly routine drafting to room-aware Ask. Preview 133
+does not include this update. See the [working context](WORKING_CONTEXT.md) for
+deployment and device evidence.
 
 Implemented October 16, 2026. Simulation first, staging only. Initially delivered
 without a provider connection; the user subsequently authorized activation and
@@ -41,14 +38,50 @@ about simulated settings. Prompt chips fill a question; **Send** submits typed
 questions and ordinary dictation. Phone speech recognition uses the existing
 native speech service and its permissions, independently of OpenAI. The separate
 opt-in hands-free window below resolves a confirmed wake request locally when
-possible and sends advice or scene drafting to Ask.
+possible and sends advice or draft requests to Ask.
 
 One short answer is held in memory. A scene suggestion opens the existing editor
 for review, adjustment and saving; **Run remains a separate action**. Imported
 settings stay exact: a brightness-only draft does not acquire power, and a TV power
 draft does not acquire channel or volume defaults. Newly selected devices use the
-ordinary editor. This version does not generate routines or perform autonomous
-commands.
+ordinary editor.
+
+### Follow-ups and personalized suggestions
+
+The staging function can advertise version 2 on the availability check. An older
+service still supports ordinary questions and scenes. Older apps keep their original
+response shape. The app sends the previous question and validated answer only to a
+version 2 service, alongside a new permitted snapshot. It stores no conversation
+transcript. **New topic**, closing Ask, leaving the app or changing room or access
+clears the exchange. The original 60-second deadline also applies during retries.
+Changed proposal targets require a fresh question.
+
+Suggestions compare current permitted comfort settings with explicit values in
+eligible saved scenes. For example, a pendant at 62% might have a saved scene at
+30%. The card explains its evidence and loads an editable question. Only **Send**
+submits it. Saved scene names, scene lists and the temperature unit preference stay
+on the device. This feature does not infer occupancy or behavioral history.
+
+### Routine drafting
+
+1. Choose a room in **Ask** and tap **Routine**. Check the suggested target and
+   schedule, then send. For example, ask for a weekday pendant at 7 PM and 30%.
+2. Ask “Make it 8 PM at 20% instead.” Confirm the revised days, property time and
+   targets. The card shows two possible dates if the property zone is available.
+   A local warning can identify another enabled simulation routine at that same
+   minute on a shared day. It covers simple time schedules whose actions all target
+   devices in this proposal. It cannot predict every conflict or missed run.
+3. **Review routine** opens the editable builder with a one-use receipt.
+   **Save paused** stores the routine for this account on this device. Enable it
+   separately from **Routines**. It needs the foreground app and a valid property
+   time zone to run. The model never has access to the scheduler.
+
+A draft requires automation management and control of each target. Supported
+schedules use a repeating set of weekdays, one time and at most eight distinct
+devices. Power is supported for lights, AC, fans, TVs and speakers. A light can
+also have brightness with matching power. Security equipment, openings, sensors,
+one-off timers and conditional triggers are outside the AI draft contract.
+The editor rechecks access before saving and refuses a hardware-bound draft.
 
 ### Exact changes and isolated 3D preview
 
@@ -65,8 +98,8 @@ written. Ordinary hotspots/controllers and saved-scene Run remain unavailable wh
 previewing. Expiry (at most 60 seconds), access/scope changes, suspension and incoming
 affected-device values clear the preview. Exit returns to the retained assistant
 proposal; preview does not consume the one-use Review token. Review → Create saves
-without execution, and **Run scene remains separate**. Conversational draft
-refinement and new telemetry/history/manual sources are not included.
+without execution, and **Run scene remains separate**. Follow-ups may revise the proposal.
+No new telemetry, history or manual sources are included.
 
 ### Optional foreground phone voice
 
@@ -74,8 +107,11 @@ An explicit **Enable** starts up to five minutes of listening on foreground Home
 Say “Hey Vanta”, “Hey VantaHome” or “Vanta”, then a request. A confirmed final
 utterance first uses the current permitted room/device directory. Clear comfort
 commands use the existing guarded simulation executor; common brief, lights-on and
-target-temperature questions answer locally. Advice and scene drafts still use cloud
-Ask. Drafting, preview and Create never run a scene; Run stays a separate action.
+target-temperature questions answer locally. Advice and drafts use cloud Ask.
+Use the wake phrase again to revise a proposal. With a version 2 proposal open,
+spoken changes go to draft review and cannot execute as direct commands. Use
+**New topic** before returning to direct controls. Time-qualified requests are
+excluded from the wake-free command window.
 Sensitive entry/security equipment, ambiguous targets, conditions, exceptions and
 compound commands do not execute through this wake route. Ambient transcripts remain
 ephemeral. The phone speech service may process audio and bounded permitted room/device
@@ -139,10 +175,12 @@ wrapper are preserved.
   permissions with the active simulation. Saved custom fixtures retain registry IDs.
 - Questions and permitted simulation values go to the staging function. The server
   authenticates the captured user JWT and reads labels/permissions through caller RLS.
-  OpenAI receives the question, permitted room/device names, IDs and comfort values.
+  OpenAI receives the question, permitted room and device names, temporary
+  per-request device aliases and comfort values. A follow-up also includes the
+  previous exchange with structured references translated into current aliases.
   Account profiles, coordinates, weather, cameras, occupancy and history are not
   automatically included. Anything the user types is part of their question.
-- Scene drafting requires current automation management and individual control
+- Scene and routine drafting require current automation management and individual control
   grants. Structured output is validated at the provider, server, client and review
   boundaries. The model has no tools or command endpoint.
 - Account/home/grant/catalog/room-scope changes, backgrounding, cancellation and unmount abort
@@ -164,8 +202,8 @@ default model is `gpt-6.1-sol`, low reasoning, strict JSON schema and a bounded 
 budget. `store: false` is not a claim of zero provider retention; confirm the account's
 current data policies when connecting it.
 
-Limits: 600 question characters, 128 context devices, 32 validated actions (the
-prompt prefers eight), 24 KiB request body, 64 KiB provider envelope, 20-second
+Limits: 600 question characters, 128 context devices, 32 scene actions or eight routine
+actions, 24 KiB request body, 64 KiB provider envelope, 20-second
 provider deadline and 25-second client deadline. Requests are capped at eight per
 minute and 60 per day per actor, plus 600 per day for the staging server. Availability
 checks allow 30 per minute. Limit failures fail closed. Logs contain the existing

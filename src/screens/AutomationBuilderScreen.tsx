@@ -19,7 +19,8 @@ import { useRoutineMutation } from '../features/routines/useRoutineMutation';
 import { selectRoutineDeviceBindings } from '../features/three-d-home/deviceRoutineBinding';
 import type { RoutineTarget } from '../features/three-d-home/useDeviceRoutines';
 import CinematicCardArtwork from '../features/cinematic-artwork/CinematicCardArtwork';
-import { deviceArtwork } from '../features/cinematic-artwork/artwork';
+import { deviceArtwork, routineArtwork } from '../features/cinematic-artwork/artwork';
+import { formatRoutineTime } from '../features/home-assistant/assistantSchedule';
 import { useRoutineTimeZone } from '../features/routines/useRoutineTimeZone';
 import { ROUTINE_EXECUTION } from "../features/routines/executionAvailability";
 import {
@@ -40,7 +41,7 @@ import {
 } from "./components/collectionDescriptions";
 import { RoutineSectionCard } from "./routines/RoutineSectionCard";
 import { RoutineStepEditor } from "./routines/RoutineStepEditor";
-import { useRoutineEditorGuard } from "./routines/useRoutineEditorGuard";
+import { useRoutineEditorGuard, type RoutineReviewScope } from "./routines/useRoutineEditorGuard";
 import {
   supportsRoutinePower,
   type RoutineSection,
@@ -70,16 +71,17 @@ type EditorProps = {
   params: RootStackParamList["AutomationBuilder"];
   target?: RoutineTarget;
   starter?: DeviceRoutinePreset;
+  assistant?: RoutineReviewScope & { draft: RoutineDraft };
   onClose: () => void;
   onSaving?: (pending: boolean) => void;
   onSaved?: (notice: string) => void;
 };
 
 /** A device editor can compose steps with other permitted simulated devices, never hardware. */
-function useRoutineDirectory(target?: RoutineTarget) {
+function useRoutineDirectory(simulationOnly: boolean) {
   const directory = useCollectionDirectory();
   const bindings = useHomeStore(useShallow((state) =>
-    target && state.accountUserId ? Object.values(selectRoutineDeviceBindings(state)) : null));
+    simulationOnly && state.accountUserId ? Object.values(selectRoutineDeviceBindings(state)) : null));
   if (!bindings) return directory;
   const available = new Set(bindings);
   return {
@@ -90,8 +92,8 @@ function useRoutineDirectory(target?: RoutineTarget) {
 }
 
 /** Keep the same editing, review and confirmation rules when opened inside device controls. */
-export function RoutineEditor({ params, target, starter, onClose, onSaving, onSaved }: EditorProps) {
-  const guard = useRoutineEditorGuard();
+export function RoutineEditor({ params, target, starter, assistant, onClose, onSaving, onSaved }: EditorProps) {
+  const guard = useRoutineEditorGuard(assistant);
   const { pending, error, setError, submit } = useRoutineMutation(target, onSaving);
   const timeZoneLabel = useRoutineTimeZone();
   const notifications = useHomeStore((state) => state.preferences.notifications);
@@ -99,7 +101,7 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
   const dependencyDirectory = useHomeStore(useShallow((state) => ({
     devices: state.devices, rooms: state.rooms, scenes: state.scenes, household: state.household,
   })));
-  const visible = useRoutineDirectory(target);
+  const visible = useRoutineDirectory(Boolean(target || assistant));
   const directory = useLabeledDirectory(visible);
   const { routineId, flowId, deviceId, preset } = params;
   const existing = routines.find((routine) =>
@@ -112,11 +114,12 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
   const [openingRevision] = useState(() => existing ? JSON.stringify(existing) : null);
   const device = visible.devices.find((entry) => entry.id === deviceId);
   const missing = Boolean((routineId || flowId) && !existing);
-  const [initial] = useState(() => target && device && !existing ? deviceRoutinePreset(device, starter) : undefined);
+  const [initial] = useState(() => assistant?.draft ??
+    (target && device && !existing ? deviceRoutinePreset(device, starter) : undefined));
   const [name, setName] = useState(
     existing?.name ?? initial?.name ?? (device ? `${device.name} schedule` : ""),
   );
-  const [enabled, setEnabled] = useState(existing?.enabled ?? true);
+  const [enabled, setEnabled] = useState(existing?.enabled ?? initial?.enabled ?? true);
   const [triggers, setTriggers] = useState<FlowTrigger[]>(
     existing?.triggers ?? initial?.triggers ??
       (preset === "time" ? [{ type: "time", hour: 7, minute: 0 }] : []),
@@ -136,6 +139,7 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
   const existingNeedsReview = Boolean(existing && getRoutineDependencyHealth(existing, dependencyDirectory).needsReview);
   const [openedForRepair] = useState(existingNeedsReview);
   const repairing = openedForRepair || existingNeedsReview;
+  const savePaused = repairing || Boolean(assistant);
   const draftHealth = getRoutineDependencyHealth({ name, enabled, triggers, conditions, actions }, dependencyDirectory);
   const reviewIssues = [
     draftHealth.missingDeviceIds.length ? `${draftHealth.missingDeviceIds.length} unavailable ${draftHealth.missingDeviceIds.length === 1 ? 'device' : 'devices'}` : null,
@@ -146,6 +150,9 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
     !draftHealth.hasActions ? 'A Do step is needed' : null,
   ].filter(Boolean).join(' · ');
   const preview = describeFlow({ triggers, conditions, actions }, directory);
+  const use24Hour = useHomeStore(state => state.profile.timeFormat === '24h');
+  const previewTime = assistant && triggers.length === 1 && triggers[0].type === 'time'
+    ? `At ${formatRoutineTime(triggers[0].hour, triggers[0].minute, use24Hour)}` : preview.when;
   const detached = target && !routineIncludesDevice({ name, enabled, triggers, conditions, actions }, target.deviceId, directory.scenes);
   const canSave = Boolean(
     !detached &&
@@ -215,7 +222,7 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
     }
     const draft: RoutineDraft = {
       name: name.trim(),
-      enabled: repairing ? false : enabled,
+      enabled: savePaused ? false : enabled,
       triggers,
       conditions,
       actions,
@@ -263,8 +270,14 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
             ? conditions
             : actions)[editor.index];
   return (
-    <DeepScreen title={existing || routineId || flowId ? 'Edit routine' : 'New routine'} eyebrow={target ? 'SIMULATION / ROUTINES' : 'YOUR HOME / ROUTINES'}
-      onBack={() => { if (!pending) onClose(); }} actions={<DeepAction label={pending ? 'Saving…' : repairing ? "Save paused" : "Save"} accessibilityLabel="Save routine" primary disabled={pending || !canSave} onPress={saveRoutine} />}>
+    <DeepScreen title={assistant ? 'Review' : existing || routineId || flowId ? 'Edit routine' : 'New routine'}
+      eyebrow={assistant ? 'ASK · SIMULATION' : target ? 'SIMULATION / ROUTINES' : 'YOUR HOME / ROUTINES'}
+      onBack={() => { if (!pending) onClose(); }}
+      actions={<DeepAction
+        label={pending ? 'Saving…' : savePaused ? "Save paused" : "Save"}
+        accessibilityLabel={assistant ? "Save paused routine" : "Save routine"}
+        primary disabled={pending || !canSave} onPress={saveRoutine}
+      />}>
       <Text style={styles.timeZone} accessibilityLiveRegion="polite">{pending ? 'Saving on this device…' : timeZoneLabel}</Text>
       {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       <DeepTabs items={EDITOR_SECTIONS} selectedId={selectedSection} onSelect={selectSection} />
@@ -292,20 +305,26 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
               <Text style={styles.helper}>All saved steps are preserved. Replace or remove unavailable targets in When, Only if and Do. Repair referenced scenes first, or choose a different scene.</Text>
               <Text style={styles.helper}>After repair, this routine saves paused. Enable it from Routines when you are ready.</Text>
             </View>}
-            {selectedSection === 'overview' && target && device && <View style={styles.preview}>
-                <CinematicCardArtwork artwork={deviceArtwork(device)} />
+            {selectedSection === 'overview' && (assistant || (target && device)) && <View style={styles.preview}>
+                <CinematicCardArtwork artwork={target && device ? deviceArtwork(device) : routineArtwork({ name, ...preview })} />
                 <View style={styles.previewHeader}>
                   <Ionicons name="time-outline" color={theme.colors.accentText} size={20} />
-                  <Text style={styles.previewName}>{device.name}</Text>
+                  <Text style={styles.previewName}>{assistant ? 'Suggested by Vanta' : device?.name}</Text>
                 </View>
-                <Text style={styles.sectionTitle}>{preview.when}</Text>
-                {preview.condition && <Text style={styles.helper}>Only if {preview.condition}</Text>}
-                <Text style={styles.helper}>{preview.then}</Text>
+                <Text style={styles.sectionTitle}>{previewTime}</Text>
+                {assistant && !conditions.length && triggers.length === 1 && triggers[0].type === 'time' &&
+                  <Text style={styles.helper}>Every day</Text>}
+                {preview.condition && <Text style={styles.helper}>
+                  {assistant && conditions.length === 1 && conditions[0].type === 'day' ? 'On' : 'Only if'} {preview.condition}
+                </Text>}
+                {assistant ? actions.map((action, index) =>
+                  <Text key={index} style={styles.helper}>{describeAction(action, directory)}</Text>
+                ) : <Text style={styles.helper}>{preview.then}</Text>}
                 {!notifications && actions.some((action) => action.type === 'notify') &&
                   <Text style={styles.helper}>Notifications are off in your preferences.</Text>}
             </View>}
             {selectedSection === 'overview' && <View style={styles.card}>
-              {!target && <Text style={styles.eyebrow}>BUILT AROUND YOUR DAY</Text>}
+              {!target && !assistant && <Text style={styles.eyebrow}>BUILT AROUND YOUR DAY</Text>}
               <Text style={styles.label}>Routine name</Text>
               <TextInput
                 accessibilityLabel="Routine name"
@@ -319,19 +338,20 @@ export function RoutineEditor({ params, target, starter, onClose, onSaving, onSa
               <View style={styles.enabledRow}>
                 <View style={styles.flex}>
                   <Text style={styles.sectionTitle}>
-                    {repairing ? "Saves paused" : enabled ? "Enabled" : "Paused"}
+                    {savePaused ? "Saves paused" : enabled ? "Enabled" : "Paused"}
                   </Text>
+                  {assistant && <Text style={styles.helper}>Enable it separately in Routines when ready.</Text>}
                   <Text style={styles.helper}>{ROUTINE_EXECUTION.summary}</Text>
                   <Text style={styles.helper}>{ROUTINE_EXECUTION.storage}</Text>
                 </View>
-                <ThemedSwitch
+                {!assistant && <ThemedSwitch
                   accessibilityLabel="Routine enabled"
                   value={repairing ? false : enabled}
                   disabled={repairing || draftHealth.needsReview}
                   onValueChange={setEnabled}
                   trackColor={SWITCH_COLORS}
                   thumbColor={theme.colors.accent}
-                />
+                />}
               </View>
               <View style={styles.summary}>
                 <DeepAction label={`When · ${triggers.length} ${triggers.length === 1 ? 'event' : 'events'}`} icon="time-outline" onPress={() => selectSection('trigger')} />

@@ -51,7 +51,7 @@ it.each([true, false])('checks configured availability without sending context o
   const { deps, send } = setup();
   deps.configured.mockReturnValue(available);
   const response = await send({ operation: 'availability', homeId });
-  expect(await response.json()).toEqual({ available });
+  expect(await response.json()).toEqual({ available, version: 2 });
   expect(deps.generate).not.toHaveBeenCalled();
   expect(deps.readHome).toHaveBeenCalledTimes(1);
   expect(deps.limit).toHaveBeenCalledTimes(1);
@@ -197,4 +197,60 @@ it('allows CORS preflight but no unscoped GET execution', async () => {
   expect((await handler(new Request('https://edge.example.test', { method: 'OPTIONS' }))).status).toBe(200);
   expect((await handler(new Request('https://edge.example.test'))).status).toBe(405);
   expect(deps.authenticate).not.toHaveBeenCalled();
+});
+
+/** A real nested schedule exercises the maximum permitted prior-turn depth over the request stream. */
+function followUp() {
+  const { body, answer } = setup();
+  const previous = { question: 'Weekdays at 7 pm, turn the living pendant on at 40%.',
+    response: { ...answer, routine: { name: 'Weekday pendant', explanation: 'Evenings before dinner.',
+      days: [1, 2, 3, 4, 5], hour: 19, minute: 0, actions: [{ deviceId, values: { isOn: true, brightness: 40 } }] } } };
+  return { ...body, question: 'Make it 8 pm instead.', enhancements: { version: 2, previous } };
+}
+
+it('grounds a version-two refinement and returns a schedule with no execution capability', async () => {
+  const { send, deps } = setup();
+  const payload = followUp();
+  const prior = payload.enhancements.previous.response;
+  const result = { ...prior, routine: { ...prior.routine, hour: 20 } };
+  deps.generate.mockResolvedValue(result);
+  const response = await send(payload);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(result);
+  expect(deps.generate).toHaveBeenCalledWith(expect.objectContaining({ enhancements: payload.enhancements }),
+    expect.any(AbortSignal));
+  expect(deps.readHome).toHaveBeenCalledTimes(2);
+});
+
+it('never returns the new fifth field on a legacy connection', async () => {
+  const { send, deps } = setup();
+  deps.generate.mockResolvedValue(followUp().enhancements.previous.response);
+  expect((await send()).status).toBe(502);
+});
+
+it.each(['nested', 'foreign', 'grant', 'revocation', 'type', 'oversize'])('rejects %s prior turns before generation', async problem => {
+  const { send, deps, home } = setup();
+  const payload = followUp();
+  const prior = payload.enhancements.previous;
+  if (problem === 'nested') Object.assign(prior, { previous: prior.response });
+  if (problem === 'foreign') prior.response.deviceIds.push('another-room');
+  if (problem === 'grant') home.canDraft = false;
+  if (problem === 'revocation') home.devices[0].controllable = false;
+  if (problem === 'type') {
+    home.devices[0].kind = 'speaker';
+    Object.assign(payload.context.devices[0], { values: { isOn: true } });
+  }
+  if (problem === 'oversize') prior.question = 'x'.repeat(25_000);
+  const response = await send(payload);
+  expect(response.status).toBe(['nested', 'foreign', 'oversize'].includes(problem) ? 400 : 409);
+  expect(deps.generate).not.toHaveBeenCalled();
+});
+
+it('drops a refinement when the prior grant changes while generating', async () => {
+  const { deps, send, home, answer } = setup();
+  deps.generate.mockImplementation(async () => {
+    deps.readHome.mockResolvedValue({ ...home, canDraft: false });
+    return { ...answer, routine: null };
+  });
+  expect((await send(followUp())).status).toBe(409);
 });

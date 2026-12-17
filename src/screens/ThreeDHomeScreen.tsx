@@ -299,6 +299,7 @@ export default function ThreeDHomeScreen({ route }: { route?: RouteProp<HomeStac
     {focused && active && accessCurrent && panel === 'voice' && <HomePanelBoundary onClose={() => setPanel(null)}><Suspense fallback={<LoadingFeature />}><HomeAssistantPanel simulation={voiceSimulation} modal onClose={() => setPanel(null)}
           initialRoomId={assistantRoomId} onRoomChange={changeAssistantRoom} onPreview={openAssistantPreview} previewing={previewing} previewNotice={previewNotice}
           voice={voice} voiceRequest={voiceRequest} onVoiceRequestConsumed={consumeSpokenQuestion}
+          onReviewRoutine={(token) => { setPanel(null); openHomeFeature(navigation.dispatch, 'Automations', { assistantDraftToken: token }); }}
           onReviewScene={(token) => { setPanel(null); openHomeFeature(navigation.dispatch, 'Scenes', { assistantDraftToken: token }); }} /></Suspense></HomePanelBoundary>
     }
   </SafeAreaView>;

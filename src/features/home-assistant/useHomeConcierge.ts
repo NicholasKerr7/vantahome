@@ -3,14 +3,16 @@ import { AppState } from 'react-native';
 import { useHomeStore, type HomeState, type Scene } from '../../store/useHomeStore';
 import { useSimulationControls } from '../three-d-home/useSimulationControls';
 import type { ControlSnapshot } from '../three-d-home/simulationControlClient';
-import { MAX_CONCIERGE_CONTEXT_AGE_MS, parseConciergeResponse, type ConciergeResponse } from '../../../shared/home-concierge/contract';
+import { MAX_CONCIERGE_CONTEXT_AGE_MS, parseConciergeResponse, type ConciergeEnhancements, type ConciergeResponse } from '../../../shared/home-concierge/contract';
 import { assistantAuthorizationFingerprint, assistantContextIsCurrent, assistantSceneDraft, buildAssistantContext, type AssistantContext, type AssistantScopeOptions } from './assistantContext';
 import { conciergeAvailability, ConciergeServiceError, requestConcierge } from './conciergeService';
 import { clearAssistantDraft, stageAssistantDraft } from './assistantDraftHandoff';
+import { canManageRoutines } from '../../store/routineAccess';
+import { assistantRoutineDraft, clearAssistantRoutine, stageAssistantRoutine } from './assistantRoutineDraft';
 import { useLocalVoiceConversation } from './useLocalVoiceConversation';
 
 export type ConciergeStatus = 'checking' | 'ready' | 'unavailable' | 'asking' | 'error';
-type Answer = { response: ConciergeResponse; context: AssistantContext; source?: 'local' | 'cloud' };
+type Answer = { response: ConciergeResponse; context: AssistantContext; question?: string; source?: 'local' | 'cloud' };
 export type AssistantPreview = {
   draft: Omit<Scene, 'id'>;
   context: AssistantContext;
@@ -39,10 +41,11 @@ function scopedPreviewSnapshot(snapshot: ControlSnapshot, context: AssistantCont
 
 /** Compare admitted device identities and grants without treating ordinary readings as a scope change. */
 function deviceScopeFingerprint(context: AssistantContext): string {
-  return JSON.stringify(context.devices.map((device) => [device.id, device.controllable]));
+  return JSON.stringify(context.devices.map(device => [device.id, device.controllable] as const)
+    .sort(([left], [right]) => left.localeCompare(right)));
 }
 
-/** Own one private, short-lived question at a time; no conversation, command or provider key is persisted. */
+/** Keep only the last consented cloud exchange, in memory, for the lifetime of its authorized snapshot. */
 export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOptions & { controls?: ReturnType<typeof useSimulationControls> } = {}) {
   const ownedSimulation = useSimulationControls(!controls);
   const simulation = controls ?? ownedSimulation;
@@ -50,7 +53,9 @@ export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOpti
   const fingerprint = useHomeStore(selectFingerprint);
   const [revision, setRevision] = useState(0);
   const [status, setStatus] = useState<ConciergeStatus>('checking');
-  const [available, setAvailable] = useState(false);
+  const [version, setVersion] = useState<1 | 2 | null>(null);
+  const available = version !== null;
+  const enhanced = version === 2;
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const work = useRef<AbortController | null>(null);
@@ -59,7 +64,7 @@ export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOpti
   const contextRef = useRef(context);
   contextRef.current = context;
   const active = useRef(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
-  const visibleAnswer = answer && active.current && context.available
+  const visibleAnswer = answer && status !== 'asking' && active.current && context.available
     && answer.context.fingerprint === context.fingerprint
     && deviceScopeFingerprint(answer.context) === deviceScopeFingerprint(context)
     && assistantContextIsCurrent(answer.context, useHomeStore.getState())
@@ -99,7 +104,7 @@ export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOpti
   }, []);
 
   useEffect(() => {
-    const abort = () => { resetVoiceConversation(); answerRef.current = null; work.current?.abort(); work.current = null; setAnswer(null); setAvailable(false); setStatus('unavailable'); };
+    const abort = () => { resetVoiceConversation(); answerRef.current = null; work.current?.abort(); work.current = null; setAnswer(null); setVersion(null); setStatus('unavailable'); };
     const unsubscribe = useHomeStore.subscribe((state) => {
       if (assistantAuthorizationFingerprint(state, roomId) !== fingerprint) abort();
     });
@@ -113,13 +118,13 @@ export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOpti
     return () => { unsubscribe(); background.remove(); };
   }, [fingerprint, roomId, resetVoiceConversation]);
 
-  useEffect(() => { clearAssistantDraft(); }, [fingerprint]);
+  useEffect(() => { clearAssistantDraft(); clearAssistantRoutine(); }, [fingerprint]);
 
   useEffect(() => {
     work.current?.abort();
     const controller = new AbortController();
     work.current = controller;
-    answerRef.current = null; setAnswer(null); setError(null); setAvailable(false);
+    answerRef.current = null; setAnswer(null); setError(null); setVersion(null);
     const state = useHomeStore.getState();
     if (!active.current || !context.available || !state.authenticatedUserId || !state.activeHomeId) {
       setStatus('unavailable'); work.current = null; return;
@@ -130,7 +135,11 @@ export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOpti
       && assistantAuthorizationFingerprint(useHomeStore.getState(), roomId) === fingerprint
       && assistantContextIsCurrent(contextRef.current, useHomeStore.getState());
     void conciergeAvailability({ userId: state.authenticatedUserId, homeId: state.activeHomeId, isCurrent }, controller.signal)
-      .then((configured) => { if (isCurrent()) { setAvailable(configured); setStatus(configured ? 'ready' : 'unavailable'); } })
+      .then((service) => {
+        if (!isCurrent()) return;
+        setVersion(service.available ? service.version : null);
+        setStatus(service.available ? 'ready' : 'unavailable');
+      })
       .catch((failure: unknown) => { if (isCurrent()) { setStatus('error'); setError(failure instanceof ConciergeServiceError ? failure.message : 'The assistant could not connect. Try again.'); } })
       .finally(() => { if (work.current === controller) work.current = null; });
     return () => { controller.abort(); if (work.current === controller) work.current = null; };
@@ -144,25 +153,45 @@ export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOpti
   }, [context.expiresAt, cancel, clear]);
 
   useEffect(() => {
-    if (!answer) return;
+    // A retryable turn keeps its original expiry. An in-flight question has its own fresh snapshot.
+    if (!answer || status === 'asking') return;
     const timeout = setTimeout(() => {
       answerRef.current = null; setAnswer(null); setError('That snapshot is out of date. Send your question again for a fresh answer.'); setStatus('error');
     }, Math.max(0, answer.context.capturedAt + MAX_CONCIERGE_CONTEXT_AGE_MS - Date.now() + 1));
     return () => clearTimeout(timeout);
-  }, [answer]);
+  }, [answer, status]);
 
   /** Ask only after explicit Send, with a fresh permitted simulation snapshot and no automatic retries. */
   const ask = useCallback(async (question: string): Promise<void> => {
     resetVoiceConversation();
     const state = useHomeStore.getState();
-    const captured = buildAssistantContext(state, simulation.client.getSnapshot(), Date.now(), { roomId });
+    const snapshot = simulation.client.getSnapshot();
+    const captured = buildAssistantContext(state, snapshot, Date.now(), { roomId });
     if (!mounted.current || !active.current || contextRef.current.fingerprint !== fingerprint
       || captured.fingerprint !== fingerprint || !available || work.current || !captured.available
       || !captured.requestContext || !state.authenticatedUserId || !state.activeHomeId) return;
     if (!question.trim() || question.length > 600) { setError('Use a question of up to 600 characters.'); return; }
+    const prior = answerRef.current;
+    const enhancements: ConciergeEnhancements | undefined = enhanced ? { version: 2 } : undefined;
+    if (enhancements && prior?.question && prior.source === 'cloud') {
+      // Re-read the actual grant and device baselines before carrying a draft into another question.
+      if (!assistantContextIsCurrent(prior.context, state) || prior.context.fingerprint !== captured.fingerprint
+        || deviceScopeFingerprint(prior.context) !== deviceScopeFingerprint(captured)
+        || (prior.response.scene && !assistantSceneDraft(prior.response, prior.context, state, snapshot))
+        || (prior.response.routine && !assistantRoutineDraft(prior.response, prior.context, state, snapshot))) {
+        clear();
+        setError('Your previous answer is out of date. Start again with a complete question.');
+        return;
+      }
+      enhancements.previous = { question: prior.question, response: prior.response };
+    }
     const controller = new AbortController();
     work.current = controller;
-    answerRef.current = null; setStatus('asking'); setError(null); setAnswer(null);
+    // Hide the last turn while waiting. Retain it for a retry or cancellation only if it was actually shared.
+    answerRef.current = null;
+    setStatus('asking');
+    setError(null);
+    if (!enhancements?.previous) setAnswer(null);
     const isCurrent = () => {
       const currentState = useHomeStore.getState();
       const current = buildAssistantContext(currentState, simulation.client.getSnapshot(), Date.now(), { roomId });
@@ -172,15 +201,23 @@ export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOpti
         && deviceScopeFingerprint(current) === deviceScopeFingerprint(captured);
     };
     try {
-      const result = await requestConcierge({ userId: state.authenticatedUserId, homeId: state.activeHomeId, isCurrent }, question.trim(), captured.requestContext, controller.signal);
+      const previousDeadline = prior && enhancements?.previous
+        ? Math.min(prior.context.capturedAt + MAX_CONCIERGE_CONTEXT_AGE_MS, prior.context.expiresAt ?? Infinity) : undefined;
+      const result = await requestConcierge({ userId: state.authenticatedUserId, homeId: state.activeHomeId, isCurrent, previousDeadline }, question.trim(), captured.requestContext, controller.signal, enhancements);
       if (!isCurrent()) return;
       const parsed = parseConciergeResponse(result, captured.devices, captured.canDraft);
-      if (!parsed) throw new ConciergeServiceError('invalid');
-      setAnswer({ response: parsed, context: captured }); setStatus('ready');
+      if (!parsed || (parsed.routine && (!enhanced || !canManageRoutines(useHomeStore.getState())))) {
+        throw new ConciergeServiceError('invalid');
+      }
+      setAnswer({ response: parsed, context: captured, source: 'cloud', question: question.trim() }); setStatus('ready');
     } catch (failure) {
-      if (isCurrent()) { setStatus('error'); setError(failure instanceof ConciergeServiceError ? failure.message : 'That answer could not be verified. Try again.'); }
+      if (!isCurrent()) return;
+      const reason = failure instanceof ConciergeServiceError ? failure : new ConciergeServiceError('invalid');
+      if (reason.code === 'access' || reason.code === 'stale') setAnswer(null);
+      setStatus('error');
+      setError(reason.message);
     } finally { if (work.current === controller) work.current = null; }
-  }, [available, simulation.client, fingerprint, roomId, resetVoiceConversation]);
+  }, [available, enhanced, clear, simulation.client, fingerprint, roomId, resetVoiceConversation]);
 
   /** Recheck scope, target conflicts and the original deadline without consuming a review handoff. */
   const preparePreview = useCallback((): AssistantPreview | null => {
@@ -205,6 +242,22 @@ export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOpti
     catch { setError('This suggestion is no longer available. Ask for a fresh scene.'); return null; }
   }, [preparePreview]);
 
+  /** Stage one changed-device-checked routine. The editor is the only place that can save it. */
+  const prepareRoutineReview = useCallback((): string | null => {
+    if (!mounted.current || !active.current || !enhanced || !visibleAnswer?.response.routine
+      || answerRef.current !== visibleAnswer || contextRef.current.fingerprint !== visibleAnswer.context.fingerprint) return null;
+    const captured = visibleAnswer.context;
+    const draft = assistantRoutineDraft(visibleAnswer.response, captured, useHomeStore.getState(), simulation.client.getSnapshot());
+    if (!draft) { setError('The routine or its targets changed. Ask for a fresh draft.'); return null; }
+    try {
+      const deadline = Math.min(captured.capturedAt + MAX_CONCIERGE_CONTEXT_AGE_MS, captured.expiresAt ?? Infinity);
+      return stageAssistantRoutine(draft, deadline);
+    } catch {
+      setError('This routine is no longer available. Ask for a fresh draft.');
+      return null;
+    }
+  }, [enhanced, visibleAnswer, simulation.client]);
+
   /** Restore an unavailable local snapshot before retrying the server configuration check. */
   const retryAvailability = useCallback(() => {
     if (!simulation.ready) simulation.reconnect();
@@ -213,6 +266,13 @@ export function useHomeConcierge({ roomId = null, controls }: AssistantScopeOpti
 
   return { context, availableRooms: context.availableRooms, roomId, scopeLabel: context.scopeLabel,
     proposalDevices: visibleAnswer?.context.devices ?? [],
+    lastQuestion: visibleAnswer?.question ?? null,
+    canFollowUp: Boolean(enhanced && visibleAnswer?.source === 'cloud' && visibleAnswer.question),
+    canDraftRoutine: enhanced && context.canDraft && canManageRoutines(useHomeStore.getState())
+      && context.devices.some(device => device.controllable && device.kind !== 'blinds'),
+    canReviewRoutine: Boolean(enhanced && visibleAnswer?.response.routine
+      && assistantRoutineDraft(visibleAnswer.response, visibleAnswer.context, useHomeStore.getState(), simulation)),
+    prepareRoutineReview,
     status, response: visibleAnswer?.response ?? null, responseSource: visibleAnswer?.source ?? 'cloud', error, ask, respondLocally, resetVoiceConversation, acceptsVoiceFollowUp, readVoiceFollowUp, voiceClarification: conversation.clarification, cancel, clear,
     canAsk: active.current && available && context.available && status !== 'asking' && status !== 'checking',
     canReview: Boolean(visibleAnswer?.response.scene && context.canDraft

@@ -20,8 +20,8 @@ function formatValue(field: keyof ConciergeValues, value: unknown, fahrenheit: b
 }
 
 /** Reveal the exact proposed fields without filling in unrelated scene defaults or changing state. */
-export default function AssistantSceneChanges({ scene, devices, fahrenheit = false }: {
-  scene: NonNullable<ConciergeResponse['scene']>; devices: readonly AssistantDevice[]; fahrenheit?: boolean;
+export default function AssistantSceneChanges({ scene, devices, fahrenheit = false, routine = false }: {
+  scene: NonNullable<ConciergeResponse['scene']>; devices: readonly AssistantDevice[]; fahrenheit?: boolean; routine?: boolean;
 }) {
   return <View style={styles.changes} testID="assistant-scene-changes">
     <Text style={styles.scopeCaption}>PROPOSED CHANGES · SIMULATION</Text>
@@ -36,6 +36,6 @@ export default function AssistantSceneChanges({ scene, devices, fahrenheit = fal
         </View>)}
       </View>;
     })}
-    <Text style={styles.detail}>Only these settings are included. Previewing and saving do not run the scene.</Text>
+    <Text style={styles.detail}>{routine ? 'Current values → scheduled targets. Saving leaves these devices unchanged.' : 'Only these settings are included. Previewing and saving do not run the scene.'}</Text>
   </View>;
 }

@@ -1,12 +1,11 @@
 # VantaHome AI experience and capability roadmap
 
-Researched October 22, 2026; implementation status updated the same day.
-The research baseline was `55da047` on `3d-home-integration`, with application
-source `410f768`. The user subsequently authorized **Phase 1**, now implemented
-and verified in source/browser tests. Preview 91 is installed and launched;
-Apple inventory confirms build 91. Physical acceptance is underway, with no
-results recorded yet. Later phases remain design proposals.
-No paid model requests, provider/schema changes or deployments were made for this slice.
+Researched October 22, 2026. Source status updated December 17, 2026.
+Room-aware Ask and 3D scene preview now include one-turn refinement, suggestions
+grounded in permitted settings and saved scenes, and a restricted weekly routine
+editor. See the [assistant guide](HOME_CONCIERGE.md) for the exact limits.
+The early research and acceptance observations below describe the original
+baseline. The December additions still need staging deployment and phone validation.
 
 ## Implemented first slice and acceptance boundary
 
@@ -344,16 +343,15 @@ review. Do not infer safety from passing a finite test suite.
 
 ## Delivery sequence and acceptance gates
 
-Phase 1 and the bounded foreground voice slice are authorized and implemented in
-source; Preview 91 packaging is verified and physical acceptance remains pending. Later phases need a
-subsequent request. Camera work, hub purchase/pairing, household sync and physical
+The December implementation covers parts of phases 2 and 3. Persistent personal
+memory, telemetry-based explanations and richer scheduling remain proposals. Camera work, hub purchase/pairing, household sync and physical
 iPad testing retain their existing deferrals.
 
 | Phase | Deliverable | Gate before calling it complete |
 | --- | --- | --- |
-| **1 — Spatial Ask and preview** | Implemented: room-aware context, one scoped scene draft, isolated 3D preview, exact change card and existing Review/Create/Run flow | Source/browser checks pass; Preview 91 installed and launched, with physical preview/save/run/persistence acceptance pending. Refinement is not included yet. |
+| **1 — Spatial Ask and preview** | Implemented: room-aware context, one scoped scene draft, isolated 3D preview, exact change card and existing Review/Create/Run flow | Source/browser checks pass; Preview 91 installed and launched, with physical preview/save/run/persistence acceptance pending. Version 2 adds bounded refinement in source. |
 | **2 — Grounded explanations** | Source/time labels, relevant weather facts, explicit preferences and scoped Device Health explanations | Verified read adapters; no invented history or causation; privacy/delete lifecycle; safe unavailable states |
-| **3 — Routine drafting** | Canonical editable draft and dry-run explanation using supported comfort actions | Trigger/condition/exception tests, timezone and conflict policy; foreground-only label until durable execution exists |
+| **3 — Routine drafting** | Weekly comfort drafts, next dates and simple overlap warnings implemented in source. Saved drafts start paused. | Trigger/condition/exception tests, timezone and conflict policy; foreground-only label until durable execution exists |
 | **4 — Measured home intelligence** | Energy/water summaries, maintenance evidence and opt-in insight cards | Real telemetry quality/history, authorized integration and deterministic math; no fabricated savings or unattended expansion |
 | **5 — Natural voice and bounded automation** | Bounded foreground phone-STT/system-TTS slice implemented early; richer realtime audio and approved hub policies remain proposed | Physical interruption/battery/permission/accuracy tests pending; future cloud audio, hardware authority, observed completion and durable execution remain separate gates |
 

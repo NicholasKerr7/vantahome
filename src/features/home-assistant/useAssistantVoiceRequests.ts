@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { normalizeVoiceText } from '../home-voice/voiceCommandLanguage';
 import type { AssistantVoiceController } from './AssistantVoiceControls';
 import type { useHomeConcierge } from './useHomeConcierge';
 
@@ -58,8 +59,24 @@ export function useAssistantVoiceRequests({ request, voice, assistant, roomId, p
       assistant.resetVoiceConversation();
       lastSession.current = request.sessionToken;
     }
+    const words = normalizeVoiceText(request.question).replace(/^(?:can|could|would|will) you /, '');
+    const editing = assistant.canFollowUp && Boolean(response?.scene || response?.routine);
+    if (assistant.canFollowUp && /^(?:cancel|stop|never ?mind|forget it|new topic|start over)$/.test(words)) {
+      assistant.clear();
+      onPrepared('');
+      voice.allowFollowUp(null);
+      void voice.speak('New topic. Nothing changed.');
+      return;
+    }
+    if (editing && /^(?:run|start|activate|enable|save|apply|execute)\b/.test(words)) {
+      voice.allowFollowUp(null);
+      void voice.speak('Open Review to check and save this draft. Nothing has changed.');
+      return;
+    }
+    // Keep edits away from immediate controls, including pronouns that could target a selected room's AC.
+    const continuing = editing || (assistant.canFollowUp && /^(?:(?:set|make|change|move|dim|turn|switch) (?:it|that|them)\b|instead\b)/.test(words));
     onPrepared(request.question);
-    const local = assistant.respondLocally(request.question, () => Boolean(voice.isSessionCurrent(request.sessionToken)));
+    const local = continuing ? null : assistant.respondLocally(request.question, () => Boolean(voice.isSessionCurrent(request.sessionToken)));
     if (local) {
       if (voice.isSessionCurrent(request.sessionToken)) {
         voice.allowFollowUp(assistant.readVoiceFollowUp());
@@ -77,16 +94,18 @@ export function useAssistantVoiceRequests({ request, voice, assistant, roomId, p
     void ask(request.question).finally(() => {
       if (pending.current?.id === request.id) setCompleted(request.id);
     });
-  }, [request, voice?.isSessionCurrent, voice?.speak, voice?.allowFollowUp, roomId, previewing, canAsk, context.reason, context.fingerprint, error, ask, assistant.respondLocally, assistant.resetVoiceConversation, assistant.readVoiceFollowUp, onConsumed, onPrepared]);
+  }, [request, voice?.isSessionCurrent, voice?.speak, voice?.allowFollowUp, roomId, previewing, canAsk, context.reason, context.fingerprint, error, ask, assistant.canFollowUp, assistant.clear, response, assistant.respondLocally, assistant.resetVoiceConversation, assistant.readVoiceFollowUp, onConsumed, onPrepared]);
 
   useEffect(() => {
     const current = pending.current;
     if (!current || completed !== current.id || status === 'asking') return;
     pending.current = null;
     if (!voice?.isSessionCurrent(current.token) || current.fingerprint !== context.fingerprint || !context.available || previewing) return;
-    voice.speak(response
-      ? `${response.answer}${response.scene ? ' Nothing has changed. Preview and review the scene, then save it. Run scene is a separate action.' : ''}`
-      : error || 'I could not complete that request. Your controls are available.');
+    if (error) { void voice.speak(error); return; }
+    void voice.speak(response
+      ? `${response.answer}${response.scene ? ' Nothing has changed. Preview and review the scene, then save it. Run scene is a separate action.'
+        : response.routine ? ' Nothing scheduled. Review and save paused, then enable it separately in Routines.' : ''}`
+      : 'I could not complete that request. Your controls are available.');
   }, [completed, status, response, error, context.fingerprint, context.available, previewing, voice?.isSessionCurrent, voice?.speak]);
 
   useEffect(() => {

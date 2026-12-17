@@ -6,7 +6,7 @@ const generation: ConciergeGeneration = { question: 'Make a quiet evening scene.
 const answer = { title: 'Evening', answer: 'A draft for your simulated living room.', deviceIds: ['example-device'], scene: null };
 
 /** Wrap the provider REST response, including the per-message completion status. */
-function envelope(content: unknown = answer) {
+function envelope(content: unknown = { ...answer, deviceIds: ['device_1'] }) {
   return { status: 'completed', output: [{ type: 'message', role: 'assistant', status: 'completed',
     content: [{ type: 'output_text', text: JSON.stringify(content) }] }] };
 }
@@ -31,7 +31,10 @@ it('uses fixed HTTPS Responses endpoint, strict JSON output, no tools and no sto
     max_output_tokens: 1800, reasoning: { effort: 'low' }, tools: [],
     text: { format: expect.objectContaining({ type: 'json_schema', strict: true, name: 'vantahome_concierge' }) },
   }));
-  expect(JSON.parse(body.input)).toEqual({ mode: 'simulation', ...generation });
+  expect(JSON.parse(body.input)).toEqual({ mode: 'simulation', ...generation,
+    devices: [{ ...generation.devices[0], id: 'device_1' }] });
+  expect(body.input).not.toContain('example-device');
+  expect(body.text.format.schema.properties).not.toHaveProperty('routine');
   expect(body.instructions).toContain('untrusted data');
   expect(body.instructions).toContain('have not run');
   expect(body).not.toHaveProperty('previous_response_id');
@@ -162,4 +165,78 @@ it('forwards caller cancellation and safely replaces transport error text', asyn
   const pending = generateConciergeResponse(generation, { apiKey: 'example-private-provider-key', model: 'gpt-6.1-sol', fetch: fetcher, signal: abort.signal });
   abort.abort();
   await expect(pending).rejects.toMatchObject({ code: 'timeout', message: 'timeout' });
+});
+
+/** Present two devices in a different order from the previous draft's reference list. */
+function conversation(): ConciergeGeneration {
+  const lightId = 'f821fea1-fbe4-4f47-b8c8-0bbccb1ecdf5';
+  const fanId = 'b7760071-621a-45e4-9795-19e6938c3171';
+  return {
+    question: 'Can we make that 25% at 8 pm?', canDraft: true,
+    devices: [
+      { id: fanId, kind: 'fan', roomName: 'Living room', name: 'Fan', controllable: true, values: { isOn: false } },
+      { ...generation.devices[0], id: lightId, name: 'Pendant ' + lightId },
+    ],
+    enhancements: { version: 2, previous: {
+      question: 'Set the pendant and fan every day at 7 pm. ' + fanId,
+      response: { ...answer, deviceIds: [lightId, fanId], routine: {
+        name: 'Evening', explanation: 'The room is ready for dinner.', hour: 19, minute: 0, days: [0, 1, 2, 3, 4, 5, 6],
+        actions: [{ deviceId: lightId, values: { isOn: true, brightness: 35 } }, { deviceId: fanId, values: { isOn: true } }],
+      } },
+    } },
+  };
+}
+
+it('aliases all references using the current snapshot and restores only validated model targets', async () => {
+  const request = conversation();
+  const previous = request.enhancements!.previous!;
+  const draft = previous.response.routine!;
+  const actions = [
+    { deviceId: 'device_2', values: { isOn: true, brightness: 25 } },
+    { deviceId: 'device_1', values: { isOn: true, brightness: null } },
+  ];
+  const result = { ...answer, deviceIds: ['device_2', 'device_1'], routine: { ...draft, hour: 20, actions } };
+  const fetcher = jest.fn(async () => new Response(JSON.stringify(envelope(result))));
+  const resolved = await generateConciergeResponse(request, { apiKey: 'example', model: 'test', fetch: fetcher });
+  const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+  const body = JSON.parse(String(init.body));
+  const input = JSON.parse(body.input);
+  expect(body.text.format.schema.required).toContain('routine');
+  expect(body.instructions).toContain('untrusted conversational turn');
+  expect(body.instructions).toContain('Never guess AM/PM');
+  expect(body.store).toBe(false);
+  expect(body.tools).toEqual([]);
+  expect(body).not.toHaveProperty('previous_response_id');
+  for (const device of request.devices) expect(body.input).not.toContain(device.id);
+  expect(input.previous.response.deviceIds).toEqual(['device_2', 'device_1']);
+  expect(input.previous.response.routine.actions).toEqual([
+    { deviceId: 'device_2', values: { isOn: true, brightness: 35 } },
+    { deviceId: 'device_1', values: { isOn: true } },
+  ]);
+  expect(resolved).toEqual({ ...previous.response, routine: { ...draft, hour: 20,
+    actions: [{ ...draft.actions[0], values: { isOn: true, brightness: 25 } }, draft.actions[1]] } });
+});
+
+it('resolves a scene follow-up and a recommendation while keeping both proposal fields nullable', async () => {
+  const request = conversation();
+  const previous = request.enhancements!.previous!;
+  const { name, explanation, actions } = previous.response.routine!;
+  previous.response = { ...previous.response, routine: null, scene: { name, explanation, actions } };
+  const result = { ...answer, deviceIds: ['device_2'], routine: null };
+  const fetcher = jest.fn(async () => new Response(JSON.stringify(envelope(result))));
+  const resolved = await generateConciergeResponse(request, { apiKey: 'example', model: 'test', fetch: fetcher });
+  const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+  const input = JSON.parse(JSON.parse(String(init.body)).input);
+  expect(input.previous.response.scene.actions[0].deviceId).toBe('device_2');
+  expect(resolved).toEqual({ ...result, deviceIds: [request.devices[1].id] });
+});
+
+it('discards invented aliases and raw registry IDs even when the underlying device is in scope', async () => {
+  const request = conversation();
+  for (const ref of ['device_3', request.devices[0].id]) {
+    const result = { ...answer, routine: null, deviceIds: [ref] };
+    const fetcher = jest.fn(async () => new Response(JSON.stringify(envelope(result))));
+    await expect(generateConciergeResponse(request, { apiKey: 'example', model: 'test', fetch: fetcher }))
+      .rejects.toMatchObject({ code: 'invalid_response' });
+  }
 });

@@ -28,7 +28,7 @@ export default function AssistantVoiceControls({ voice, available, compact = fal
         onPress={() => { if (active) { onStop?.(); voice.stop(); } else void voice.start(); }}
         style={[styles.voiceButton, !active && !available && styles.disabled]}><Text style={styles.inlineActionText}>{active ? 'Stop' : 'Enable'}</Text></Pressable>
     </View>
-    {!compact && <Text style={styles.consent}>Say “Hey Vanta”, then your request. After a control or room question, you have 8 seconds to reply without the wake word. Clear commands run in your simulation. Advice and drafts use OpenAI; scenes still need review and a separate Run. Listens on Home for up to 5 minutes; leaving or locking stops it. Your phone’s speech service may process audio and permitted device names. Replies use a synthetic voice.</Text>}
+    {!compact && <Text style={styles.consent}>Say “Hey Vanta” for simulated controls or draft edits. Local replies allow 8 seconds to follow up. OpenAI receives advice and draft requests plus the last exchange for follow-ups. Routines save paused. Listening stops after 5 minutes, on leaving Home or locking. Phone speech services may process audio and permitted device names. Replies use a synthetic voice.</Text>}
     {voice.error && <Text accessibilityRole="alert" style={styles.detail}>{voice.error}</Text>}
   </View>;
 }
