@@ -51,7 +51,7 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## December 17 — Landscape roof glare after Preview 137
+## December 17 — Preview 138 Landscape roof fix
 
 - The flat roof paving sits 5 mm above the white slab. At a distance the two
   could share a depth value, exposing bright triangles. A fixed depth offset
@@ -59,8 +59,12 @@ defects from ideas or untested risks.
 - Web and offline scenes match (`6fffa555be9d`). Chrome comparisons against
   the same scene with the slab's top faces hidden found bright patches in 41
   of 64 views with the offset disabled and none with it enabled. See
-  `work/roof138` for the day/night sweep and comparison. Phone verification
-  is pending on a future build. Preview 137 is unchanged.
+  `work/roof138` for the day/night sweep and comparison.
+- Installed Preview 138 (`a610eb5`) over Preview 137 on the iPhone 16 Pro Max
+  via Wi-Fi. Verified the signature, exact tested scene in the signed app,
+  restored release metadata, installed version and running process. See
+  `work/preview138-installed-receipt.json`. Visual inspection on the phone
+  is pending. The signing profile expires December 23 at 05:58 UTC.
 
 ## December 17 — Preview 137 Landscape rendering layers
 
