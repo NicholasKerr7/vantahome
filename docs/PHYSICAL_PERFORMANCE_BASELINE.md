@@ -1,6 +1,7 @@
 # Physical iPhone performance baseline
 
-See the [Preview 135 measurements](#december-17-2026--preview-135-on-iphone)
+See the [Preview 136 follow-up](#preview-136-tour-retest) and the
+[Preview 135 measurements](#december-17-2026--preview-135-on-iphone)
 for the December 17 iPhone tests. The older runs below used different builds,
 workloads and system versions. They do not establish a performance improvement.
 
@@ -343,15 +344,56 @@ raw interval tables reproduced the weighted display and GPU means, screen
 brightness and thermal durations. The trace covers whole-device display
 updates. It cannot establish the exact frame rate of the WebView alone.
 
+### Preview 136 tour retest
+
+The new recording ran from 19:13:39.860 to 19:21:42.003 MST on the same
+iPhone 16 Pro Max and iOS build as Preview 135. The user reported 95% in
+response to the tour start prompt. Both recordings had 100% reported
+brightness, nominal thermals throughout and no charging intervals in the
+export. The same Preview process was present at the start, midpoint and
+end of the new run. The earlier charging trace is excluded.
+The end gauge and continuous camera motion are unconfirmed. The profiler
+cannot distinguish tour playback from a stationary view on its own.
+
+| Measurement across the recorded interval | Preview 135 tour | Preview 136 tour retest |
+| --- | ---: | ---: |
+| Duration | 482.04 s | 482.14 s |
+| Power sample coverage | 99.78% | 99.76% |
+| Estimated whole-phone use in percentage points | 1.136 | 1.165 |
+| Mean whole-phone power rate per hour | 8.50% | 8.72% |
+| Display and GPU coverage | 99.95% | 99.90% |
+| Mean display fps | 36.2 | 32.1 |
+| Minimum display fps in samples lasting at least 0.9 s | 9 | 27 |
+| Samples below 24 fps lasting at least 0.9 s | 3 | 0 |
+| Mean device GPU use | 55.7% | 73.6% |
+
+At 8.08–11.11 seconds from recording start the mean display rate was
+30.7 fps, compared with 13.0 fps on Preview 135. The minimum full sample
+in this window rose from 9 to 29 fps. These are time offsets in the
+recordings. The camera positions at those offsets could differ.
+
+**Interpretation.** The early dip did not repeat. The mean display rate
+fell and device GPU use rose by 17.9 percentage points. Over the same
+2:00–8:00 window, GPU use was 74.0% versus 57.5% previously. The power
+rate was 8.68% per hour versus 8.37%. The available data do not show a
+phone energy saving on the tour. Weather, active devices, background
+activity and the exact tour phase were uncontrolled. A single pair cannot
+isolate a build regression. The power estimate integrates observed rates
+and cannot supply a missing battery gauge reading.
+
+Local evidence is in `work/preview136/tour136-*`. The raw per-table reads
+agreed with the grouped power, display, GPU and thermal results. The eight
+offline analyzer tests passed.
+
 ## Next useful measurements
 
 1. Compare signed Previews 134 and 135 on the same phone. Record cold
    start, first interactive frame, peak app and WebContent memory and the first
    visit to each deferred screen.
-2. Repeat the tour and Landscape in reverse order on Preview 136 with matched
-   brightness, weather, powered devices and thermal state. Record tour start
-   separately from recording start. Compare scene frame times, CPU bursts,
-   GPU use and power with the Preview 135 traces, including the first minute.
+2. Check Landscape with the automatic tour disabled. Repeat the tour on both
+   builds with the same weather and powered devices, preferably from a known
+   camera position. Capture scene frame times alongside display samples to
+   investigate the higher device GPU reading.
 3. Repeat floor and room changes at least 20 times. Confirm memory levels off,
    reduced motion still reflects control changes, and leaving and returning to
    Home preserves current grants and restores smooth touch controls.

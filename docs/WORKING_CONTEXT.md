@@ -68,6 +68,12 @@ defects from ideas or untested risks.
   stayed nominal and did not repeat the two early dips. One low sample near
   7:56 remains unexplained. Charging prevented a discharge measurement.
   Do not compare this unconfirmed workload directly to either Preview 135 run.
+- A [fresh tour retest](PHYSICAL_PERFORMANCE_BASELINE.md#preview-136-tour-retest)
+  started from a reported 95% and yielded 99.76% power coverage. The early
+  dip did not repeat and the minimum full sample was 27 fps. Device-wide GPU
+  use rose to 73.6% from 55.7% on the earlier tour. The whole-phone estimate
+  was 1.165 percentage points over the recording. Keep this separate from
+  the stationary Landscape comparison and the user's battery gauge.
 
 ## December 17 — Preview 135 installed and profiled over Wi-Fi
 

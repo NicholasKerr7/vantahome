@@ -15,9 +15,13 @@ simulation-only staging scope. Recheck volatile external state before changing i
   reduce distant glass work, avoid steady idle redraws and keep automatic
   wake-ups at the ambient frame rate. The [charging phone trace](PHYSICAL_PERFORMANCE_BASELINE.md#preview-136-iphone-display-and-thermal-recording)
   showed nominal thermals, no repeat of either early dip and one late 10 fps
-  sample at 7:56. Repeat the tour and Landscape unplugged with confirmed
-  camera mode, matched device states, weather and brightness. Verify battery
-  drain and device GPU use before attributing savings to this change.
+  sample at 7:56.
+- The [tour retest](PHYSICAL_PERFORMANCE_BASELINE.md#preview-136-tour-retest)
+  recorded no full samples below 27 fps. Device GPU use was higher and
+  estimated power slightly higher than the Preview 135 tour. Measure
+  stationary Landscape with Automatic cinematic tour off. Follow up with
+  matched weather, device states, brightness and tour phase to investigate
+  the GPU result before claiming phone savings.
 - A matched Preview 134 comparison for startup, first-use route latency,
   memory, heat and power still requires equivalent device conditions.
 - Local 20-cycle test held geometry and texture counts steady. Collected
