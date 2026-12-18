@@ -51,10 +51,13 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## December 17 — Landscape rendering layers after Preview 136
+## December 17 — Preview 137 Landscape rendering layers
 
-- The local web and native scene builds match at `75810577a69a`. The last
-  installed iPhone build remains Preview 136. No staging or production change.
+- Updated the iPhone 16 Pro Max from Preview 136 to 137 (`082eef6`) over Wi-Fi.
+  Verified the staging app signature, matching embedded and web scene
+  `75810577a69a` (15,080,476 bytes), restored release metadata and launch.
+  The profile expires December 23 at 05:58 UTC. See `work/preview137`
+  and `work/preview137-installed-receipt.json`. No backend or production changes.
 - Settled Landscape now retains separate camera and light visibility results
   and updates changed regions of the existing shadow map. The entire sweep
   of a fan must be hidden in both views before it can stop driving redraws.
@@ -63,7 +66,12 @@ defects from ideas or untested risks.
   the original rendering path.
 - [Browser comparison](PHYSICAL_PERFORMANCE_BASELINE.md#landscape-layers-after-preview-136)
   covers the four viewports, controls, reduced motion and graphics recovery.
-  A matched phone power and temperature test remains open.
+- The [eight-minute phone test](PHYSICAL_PERFORMANCE_BASELINE.md#preview-137-stationary-landscape)
+  completed unplugged with the tour off. The user reported 85% to 84%, cool
+  and stable. Thermals stayed nominal. Compared with Preview 136, device GPU
+  use fell from 78.23% to 59.01% and estimated whole-phone consumption from
+  1.709 to 1.126 percentage points. Repeat with controlled weather and loads
+  before generalizing this result.
 
 ## December 17 — Preview 136 Landscape and cinematic rendering
 

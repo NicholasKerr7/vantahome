@@ -478,7 +478,41 @@ multisampled edges. Keep that approach out of the app.
 
 Local evidence is in `work/perf137/bench` with the simulated bridge,
 timing queries, fixed-frame comparisons and graphics recovery test.
-The new scene has no physical iPhone battery or thermal measurement yet.
+
+### Preview 137 stationary Landscape
+
+On December 17, the same iPhone 16 Pro Max ran signed Preview 137 over Wi-Fi
+from 20:32:00.690 to 20:40:02.902 MST. The user confirmed stationary Landscape,
+tour off, unplugged, cool and stable. The gauge went from 85% before the run
+to 84% afterward. The same app process remained at the start, midpoint and
+finish. Both recordings used iOS 27.2.1 and Instruments 27.3, reported 100%
+brightness and nominal thermals, and contained no charging intervals.
+
+Each column covers the first 480 seconds. Both display and GPU series covered
+that window fully. The power estimate integrates the observed rates only.
+
+| Stationary Landscape | Preview 136 | Preview 137 |
+| --- | ---: | ---: |
+| Mean device GPU use | 78.23% | 59.01% |
+| Mean display rate | 26.80 fps | 30.97 fps |
+| Minimum display rate in samples lasting at least 0.9 s | 19 fps | 28 fps |
+| Time below 24 fps in those samples | 171.6 s | 0 s |
+| Observed power intervals | 479.26 s | 479.30 s |
+| Estimated whole-phone use in percentage points | 1.709 | 1.126 |
+| Mean estimated power rate per hour | 12.84% | 8.46% |
+
+Device GPU use fell by 19.22 percentage points. Estimated whole-phone use
+was 34.1% lower in this pair. The difference persisted over minutes 2–8,
+when mean GPU use was 79.25% and 58.83% respectively. Display samples
+measure the entire screen and cannot establish the scene's own frame rate.
+Weather, active devices and background activity were uncontrolled. Repeat
+with matched scene conditions before attributing the change to the renderer
+alone or using it to predict battery life. Preview 136's initial gauge
+reading arrived mid-run, so compare the estimates separately from the gauges.
+
+Local records are in `work/preview137/landscape137-*` and
+`work/preview136/landscape136-*`. Independent reads of the individual
+trace tables confirmed the measurements, coverage and power integrals.
 
 ## Next useful measurements
 

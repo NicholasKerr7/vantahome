@@ -5,14 +5,14 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Performance — Landscape layers and Preview 136
+## Performance — Landscape layers and Preview 137
 
 - The [visibility and shadow changes](PHYSICAL_PERFORMANCE_BASELINE.md#landscape-layers-after-preview-136)
-  passed local phone and tablet browser checks. Next, test a signed staging
-  build on the iPhone. Compare calm, hidden fan, wind with fan and visible
-  motion independently. Check renderer cadence, GPU use, thermals, memory
-  after repeated orbit and return, and unplugged energy at matched brightness.
-  Keep the previous phone numbers as the baseline until then.
+  passed browser checks and the [Preview 137 stationary iPhone test](PHYSICAL_PERFORMANCE_BASELINE.md#preview-137-stationary-landscape).
+  Device GPU use and estimated whole-phone consumption fell in this pair.
+  Repeat with matched weather and device states. Isolate calm, hidden fan,
+  wind with fan and visible motion, and correlate renderer cadence with
+  phone readings. Keep the tour separate from stationary results.
 
 - Local optimizations and [browser measurements](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--local-performance-comparison)
   are complete. The [two eight-minute runs](PHYSICAL_PERFORMANCE_BASELINE.md#two-completed-eight-minute-runs)
@@ -36,7 +36,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
 - Local 20-cycle test held geometry and texture counts steady. Collected
   JavaScript heap rose 2.89 MB overall, including 0.61 MB in the last ten
   cycles. Check longer phone runs for retained objects and a memory plateau.
-  No confirmed leak or measured phone battery saving yet.
+  No confirmed leak. A repeatable battery benefit remains unverified.
 - Check Reduce Motion, background recovery and a permissions
   change while Home is covered. Keep physical iPad testing deferred.
 
