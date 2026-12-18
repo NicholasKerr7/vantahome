@@ -51,6 +51,20 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 17 — Seaview Blender edition
+
+- The local design file is `output/Seaview-Blender/Seaview-Estate.blend` in
+  the original project workspace, outside the app. It captures `43463b0`
+  with the completed room finishes and the revised nine exterior views.
+  Edit the full-height house in Estate. Ground and Upper are independent
+  cutaways. Pavilion shows the equipment at design scale while Estate keeps
+  the app’s 72% representation. Changes do not sync back to VantaHome.
+- Blender 5.2.2 reopened the file with script execution disabled. All 30
+  textures were packed. Checks covered scene framing, six curtain shape keys,
+  both gate controls and renders from all nine exterior cameras. Local build
+  and verification evidence is in `work/estate-blend`. The camera rollout
+  remains deferred.
+
 ## December 17 — revised exterior sightlines after Preview 139
 
 - The [revised layout](CAMERA_EXPERIENCE_DESIGN.md#december-17--exterior-camera-layout)

@@ -7,6 +7,9 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Exterior cameras — revised angles after Preview 139
 
+- The separate Seaview Blender study at `43463b0` can be used to compare
+  framing for CAM 01–09. Its offline renders leave the staging and phone
+  checks below outstanding.
 - Build a fresh preview for the revised layout. Retire the local Preview 139
   package, which still expects the separate walk-in gate camera. The current
   client supports v4 (136 authored devices) and v5 (142). Update clients
