@@ -78,6 +78,11 @@ defects from ideas or untested risks.
   1.195 estimated battery percentage points. No display sample lasting
   at least 0.9 seconds fell below 28 fps. The end gauge and return to the
   hotspots are unconfirmed. Neither tour trace can prove continuous motion.
+- A [second eight-minute tour](PHYSICAL_PERFORMANCE_BASELINE.md#preview-137-tour-power-investigation)
+  on the same build did not reproduce the 2:03 spike at either the same
+  elapsed time or the matching graphics workload. The tour averaged 30 fps
+  across three offline browser loops. Preserve the existing renderer and
+  pacing. The whole-phone trace cannot identify the source of the burst.
 
 ## December 17 — Preview 136 Landscape and cinematic rendering
 

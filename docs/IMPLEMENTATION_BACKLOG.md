@@ -13,11 +13,11 @@ simulation-only staging scope. Recheck volatile external state before changing i
   Repeat with matched weather and device states. Isolate calm, hidden fan,
   wind with fan and visible motion, and correlate renderer cadence with
   phone readings. Keep the tour separate from stationary results.
-- The [Preview 137 tour recording](PHYSICAL_PERFORMANCE_BASELINE.md#preview-137-cinematic-tour)
-  showed nominal thermals with no sustained display dip. A whole-phone
-  power spike at 2:03–2:11 has no confirmed cause. If repeated, compare
-  captured camera phase and renderer cadence with system activity under
-  matched weather, device states and brightness before changing tour quality.
+- The [tour power investigation](PHYSICAL_PERFORMANCE_BASELINE.md#preview-137-tour-power-investigation)
+  found no repeat of the 2:03–2:11 whole-phone spike on the same build.
+  Leave visuals and pacing unchanged. If sustained bursts return, correlate
+  camera time with CPU and allocation events across Preview, WebContent
+  and graphics processes. The existing trace cannot attribute the burst.
 
 - Local optimizations and [browser measurements](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--local-performance-comparison)
   are complete. The [two eight-minute runs](PHYSICAL_PERFORMANCE_BASELINE.md#two-completed-eight-minute-runs)

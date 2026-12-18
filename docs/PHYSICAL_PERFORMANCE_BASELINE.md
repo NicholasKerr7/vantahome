@@ -1,6 +1,7 @@
 # Physical iPhone performance baseline
 
-See the [Preview 137 tour comparison](#preview-137-cinematic-tour),
+See the [tour power investigation](#preview-137-tour-power-investigation),
+[Preview 137 tour comparison](#preview-137-cinematic-tour),
 [stationary Landscape test](#preview-137-stationary-landscape),
 [Preview 136 Landscape test](#preview-136-stationary-landscape),
 [tour retest](#preview-136-tour-retest) and the
@@ -558,6 +559,59 @@ single runs. Weather, active devices and tour phase were uncontrolled.
 
 Local evidence is under `work/preview137/tour137-*`. The grouped export
 and individual tables agreed on the covered intervals and estimates.
+
+### Preview 137 tour power investigation
+
+The eight-second spike did not repeat. The second Wi-Fi recording ran
+21:12:16–21:20:18 MST on December 17 on the same iPhone 16 Pro Max, iOS
+27.2.1 and Preview 137 process. The user confirmed that the phone was
+unplugged and the tour was moving at the start. Brightness was 100%, no
+charging intervals appeared, and thermals stayed nominal.
+
+| First 480 seconds | Original tour | Repeat tour |
+| --- | ---: | ---: |
+| Observed power intervals | 479.31 s | 478.26 s |
+| Estimated whole-phone use in battery percentage points | 1.195 | 1.112 |
+| Mean device GPU use | 70.51% | 72.54% |
+| Mean display rate | 32.22 fps | 30.25 fps |
+| Lowest display rate in samples lasting at least 0.9 s | 28 fps | 28 fps |
+
+**Timing.** Whole-phone power averaged 50.25% of battery capacity per hour
+at 122.7–130.7 seconds in the first run and 6.86% per hour at the same
+elapsed time in the repeat. Over those eight seconds the estimates were
+0.112 and 0.015 battery percentage points. The repeat had separate bursts
+above 20% per hour lasting at most 2.01 seconds. All were included.
+
+**Camera motion.** The camera loop is 84 seconds. Comparing one-second
+device GPU averages 84 seconds apart from minute one onward gave correlations
+of 0.994 and 0.993. In the original run the four subsequent passes at that
+offset averaged 80.61–81.24% GPU and only 7.81–8.22% per hour, despite 79.07%
+GPU during the spike. For an independent comparison, matching GPU patterns
+outside the event (180–432 seconds) placed the repeat about five seconds
+later. Both halves yielded the same offset. At 127.7–135.7 seconds the repeat
+averaged 80.65% GPU and 7.73% per hour. This is approximate alignment,
+since the traces do not contain exact camera positions.
+
+**Attribution.** Native Preview instructions fell from 649 to 627 million
+per second across the preceding and affected windows. The overlapping
+network samples contained 3,004 bytes and zero reported network impact.
+The graphics driver's device-wide memory counter rose briefly from about
+294 to 473 MiB. No GPU recovery was recorded. These counters cannot assign
+allocations or battery use to the scene. Native app rows may exclude separate
+WebKit work. The timing does not establish a cause.
+
+**Render check.** An offline browser replay of scene `75810577a69a` at
+440 × 956 averaged 30.0 scene fps in each of three loops. At 38.7–46.7 s,
+122.7–130.7 s and 206.7–214.7 s from tour start the observed render pass
+averaged 129.7 draws, with 180 geometries, 24 textures and pixel ratio 1.65.
+Tapping restored the hotspots. This checks the scene under simulated
+conditions, independently of the iPhone measurements.
+
+Keep the tour unchanged. The two runs used the same code. If sustained
+bursts return, correlate camera time and allocation events across the app,
+WebContent and graphics processes before changing rendering. The repeat trace
+and local analysis are under `work/preview137/repeat137*` and
+`work/preview137/spike`. Individual exports confirmed the window estimates.
 
 ## Next useful measurements
 
