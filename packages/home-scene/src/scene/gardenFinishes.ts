@@ -1,4 +1,6 @@
 import { addGardenBathPanel } from './gardenBathPanel';
+import { galleyDetails, gardenFloor, gardenTextiles, gardenTracks, loungeDetails } from './gardenJoinery';
+import { gardenCoves } from './gardenCoves';
 import { InteriorBuilder } from './interiorBuilder';
 
 const brass = '#c99c63';
@@ -29,6 +31,14 @@ function tub(b: InteriorBuilder, guest: boolean) {
     b.drum('matte', '#244749', [0.16, 0.62, -0.36], [0.077, 0.124, 0.077]);
     b.drum('metal', brass, [0.16, 0.693, -0.36], [0.041, 0.022, 0.041]);
     if (b.cutaway) return;
+    // A fixed splash panel covers the far end only. Leave the tray and step-in side clear.
+    const screen = -direction * 0.314;
+    b.box('pane', '#87d3de', [screen, 1.221, 0.51], [0.012, 1.378, 0.544]);
+    b.box('glass', '#93e3d7', [screen, 1.912, 0.51], [0.014, 0.006, 0.546]);
+    b.box('glass', '#93e3d7', [screen, 1.221, 0.235], [0.014, 1.378, 0.006]);
+    for (const foot of [0.316, 0.698]) {
+      b.box('metal', brass, [screen, 0.547, foot], [0.033, 0.041, 0.076], 0.006);
+    }
     // Fluted stone is set against the side wall, clear of the sliding bathroom door.
     const edge = guest ? -0.354 : 0.578;
     for (let i = 0; i < 8; i++) {
@@ -78,20 +88,24 @@ function headboard(b: InteriorBuilder, guest: boolean) {
 /** Add room-owned details in shared material batches, never to the distant landscape. */
 export function gardenFinishes(plan: boolean, assignedRoom: string) {
   const b = new InteriorBuilder(plan);
+  gardenFloor(b, assignedRoom);
   for (const guest of [true, false]) {
     if (!assignedRoom || assignedRoom === (guest ? 'lower-bath' : 'lower-ensuite')) {
       tub(b, guest);
       vanity(b, guest);
       if (!plan) addGardenBathPanel(b, guest);
     }
-    if (!plan && (!assignedRoom || assignedRoom === (guest ? 'lower-guest' : 'lower-bedroom'))) {
-      headboard(b, guest);
+    if (!assignedRoom || assignedRoom === (guest ? 'lower-guest' : 'lower-bedroom')) {
+      gardenTextiles(b, guest);
+      if (!plan) headboard(b, guest);
+      if (!guest && !assignedRoom) gardenTracks(b, true);
     }
   }
   if (!assignedRoom || assignedRoom === 'lower-kitchen') {
     b.box('metal', '#526161', [0.352, 0.932, -12.91], [0.378, 0.014, 0.664], 0.006);
     b.drum('metal', '#9daaa8', [0.352, 0.94, -12.91], [0.068, 0.004, 0.068]);
     if (!plan) {
+      galleyDetails(b);
       // Keep the washer top clear, with linens on a floating shelf above it.
       b.box('wood', walnut, [1.597, 1.352, -14.55], [0.319, 0.034, 0.75], 0.006);
       for (let i = 0; i < 3; i++) {
@@ -103,16 +117,21 @@ export function gardenFinishes(plan: boolean, assignedRoom: string) {
     }
   }
   if (!assignedRoom || assignedRoom === 'lower-lounge') {
+    if (!assignedRoom) gardenTracks(b, false);
+    loungeDetails(b);
     b.box('matte', '#735747', [3.25, 0.438, -6.53], [0.27, 0.053, 0.32], 0.006, 0.16);
     b.box('matte', '#e9e2ce', [3.25, 0.486, -6.53], [0.24, 0.043, 0.29], 0.006, 0.06);
     b.drum('matte', '#354744', [3.16, 0.50, -7.02], [0.136, 0.18, 0.136], 0.69);
     b.plant([3.16, 0.583, -7.02], 0.27, 0.22);
     if (!plan) {
-      b.art([2.72, 1.668, -4.838], 1.58, 0.799, Math.PI, 0);
+      b.art([2.774, 1.668, -4.851], 1.58, 0.799, Math.PI, 0);
       for (let i = 0; i < 22; i++) {
         b.box('wood', walnut, [2.856 + 0.047 * i, 1.349, -9.595], [0.038, 2.68, 0.025], 0.003);
       }
     }
   }
-  return b.build('garden-finishes');
+  const lighting = plan ? undefined : gardenCoves(b, assignedRoom);
+  const group = b.build('garden-finishes');
+  if (lighting) group.add(lighting.mesh);
+  return { group, illuminate: lighting?.illuminate };
 }

@@ -55,12 +55,17 @@ defects from ideas or untested risks.
 
 - The user chose browser inspection only. Preview 140 and staging catalog v5
   remain the last deployed targets. Migration 036 has only run locally.
-  The packaged scene is 18.3 MiB and its hash begins with `5f109c4c675a`.
+  The packaged scene is 18.3 MiB and its hash begins with `073a160b7cde`.
 - Open the standalone scene at `/home-scene/index.html` and choose Lower.
-  The Blender walkout has six indoor rooms with 13 immersive viewpoints,
+  The Blender walkout has six indoor rooms with 15 immersive viewpoints,
   30 simulated devices, a cutaway and its own pavilion circuit. Grounds
   keeps the entrance and lower terrace. The fixed bedroom window has a
   centre-draw curtain. The kitchen window is a separate awning sash.
+- The glass refresh keeps the solid 78 cm cutaway and uses a 95 cm glass
+  section at the walkout. Lounge, kitchen and bedroom open towards the garden.
+  Seating and Appliances show the reverse controls. The ceiling lights also
+  dim the coves. Browser checks covered all 15 views at four sizes, night
+  lighting, six saved device changes and movement between floors.
 - The lower kitchen entrance and lounge terrace doors use exterior permissions.
   Each of the four pocket doors follows its own room grant. Layout sharing
   and floor navigation never create device grants. The Garden lounge and

@@ -254,13 +254,15 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       if (view === 'lower' && !roomOnly && cameraRoomId === 'lower-lounge') {
         // The walkout is long and narrow. Rotate the orbit across its long axis on wide tablets.
         const aspect = size.width / Math.max(size.height, 1);
-        const angle = MathUtils.smoothstep(aspect, 0.52, 1.62) * 1.08 + 0.22;
+        const angle = MathUtils.smoothstep(aspect, 0.52, 1.62) * 1.01 + 0.32;
         const spanX = 4.4 * Math.cos(angle) + 16.25 * Math.sin(angle);
         const spanZ = 16.25 * Math.cos(angle) + 4.4 * Math.sin(angle);
-        const radius = Math.max(spanX / aspect, spanZ * 0.88) * 1.69 + 2;
+        // Short phone viewports reserve proportionally more of the canvas for the mode switch.
+        const inset = 1 - MathUtils.smoothstep(size.height, 350, 570);
+        const radius = (Math.max(spanX / aspect, spanZ * 0.88) * 1.64 + 1.6) * (1 + 0.2 * inset);
         target.current.set(17.96, 0, -8.92);
-        destination.current.set(17.96 + Math.sin(angle) * radius * 0.54,
-          radius * 0.84, -8.92 + Math.cos(angle) * radius * 0.54);
+        destination.current.set(17.96 + Math.sin(angle) * radius * 0.62,
+          radius * 0.785, -8.92 + Math.cos(angle) * radius * 0.62);
       } else if (!isOverview && bounds) {
         // A fitted room plan keeps individual bedside/ceiling controls apart on phones.
         // Keep the orbit on the same side of the lot so the half turn is visible in plan.

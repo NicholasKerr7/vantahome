@@ -3,6 +3,7 @@ import { HOUSE_POSE, houseWorldPoint } from '../housePose';
 import site from '../site-layout.json';
 import { createEstateLighting } from './estateBoundary';
 import { createEstateGate, GATE_DETAIL } from './estateGate';
+import { gardenGlass } from './gardenMaterials';
 import { disposeHouseDetail } from './houseExterior';
 import { createPedestrianLeaf, PEDESTRIAN_LEAF } from './pedestrianEntrance';
 
@@ -25,15 +26,15 @@ function addPlacementGates(detail: Group): void {
 function prepareSurface(node: Mesh, furnished: boolean): void {
   if (!(node.material instanceof MeshStandardMaterial)) return;
   if (node.name === diffuser || node.name === glazing) {
-    const material = node.material.clone();
+    const material = node.name === glazing && furnished ? gardenGlass(false) : node.material.clone();
     node.material = material;
     node.castShadow = false;
     if (node.name === diffuser) material.emissiveIntensity = 0;
-    else {
-      material.transparent = furnished;
-      material.depthWrite = !furnished;
-      material.opacity = furnished ? 0.31 : 1;
-      if (!furnished) material.color.set('#405053');
+    else if (!furnished) {
+      material.transparent = false;
+      material.depthWrite = true;
+      material.opacity = 1;
+      material.color.set('#405053');
     }
   }
   if (node.name === 'estate-pavilion-walk') {

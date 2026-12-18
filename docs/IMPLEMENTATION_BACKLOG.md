@@ -18,6 +18,9 @@ simulation-only staging scope. Recheck volatile external state before changing i
   bedroom curtains at Half and the kitchen awning. Reopen from Devices and
   verify the same readings. Confirm the bathroom controls, room-restricted
   accounts, floor-specific voice commands, and fourth pavilion circuit.
+- On the next physical build check oblique reflections on the terrace glass,
+  the dimmable ceiling coves, and the reverse Seating and Appliances angles.
+  The browser pass does not establish the cost on mobile GPUs.
 - Recheck the arrival bridge, lower terrace, rain and wind during a tour,
   and repeat the stationary and moving performance runs. Physical iPad
   verification remains deferred.

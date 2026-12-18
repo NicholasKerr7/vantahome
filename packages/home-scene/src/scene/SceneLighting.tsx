@@ -25,6 +25,11 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     : view === 'immersive' && roomId === 'grounds' ? [room.look[0], 0, room.look[2]]
     : view === 'immersive' ? houseWorldPoint([room.center[0], floorElevation(room.floor), room.center[1]])
     : view === 'lower' ? [17.96, 0, -9.425] : houseWorldPoint([8.2, 0, -8]);
+  // Light the walkout through its garden glazing, clear of the solid hillside behind it.
+  const garden = view === 'lower' || (view === 'immersive' && room.floor === 'lower');
+  const sunPosition: [number, number, number] = garden
+    ? [focus[0] + 24, focus[1] + (view === 'lower' ? 29 : 13), focus[2] - 10]
+    : [focus[0] - 12, focus[1] + (cinematic ? 18 : 26), focus[2] + 16];
   const shadowRadius = view === 'exterior' ? 50 : view === 'immersive' ? (roomId === 'grounds' ? 12 : 8) : 18;
   useEffect(() => {
     scene.add(shadowTarget);
@@ -52,6 +57,7 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     overcast: new Color('#19132F'),
     twilight: new Color('#291149'),
     sun: new Color('#ffe7c7'),
+    daylight: new Color('#f4fbff'),
     duskSun: new Color('#ffc082'),
     moon: new Color('#b5c9e7'),
     night: new Color('#110530'),
@@ -61,6 +67,7 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
   const cloudAmount = useRef((weather?.cloudCover ?? 0) / 100);
   const detail = view === 'immersive' && roomId === 'utility';
   const full = view === 'exterior' || view === 'immersive';
+  const primaryIntensity = garden ? (full ? 2.45 : 2.9) : cinematic ? 3.4 : full ? 2.6 : 3.6;
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.08);
     const cloudTarget = (weather?.cloudCover ?? 0) / 100;
@@ -74,10 +81,11 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     if (fill.current) fill.current.intensity = detail ? 0.94 : MathUtils.lerp(cinematic ? 0.35 : 0.5, cinematic ? 0.13 : 0.2, amount.current);
     if (rim.current) rim.current.intensity = detail ? 0.82 : MathUtils.lerp(cinematic ? 0.55 : 0.65, cinematic ? 0.22 : 0.48, amount.current);
     if (key.current) {
-      key.current.intensity = MathUtils.lerp(cinematic ? 3.4 : full ? 2.6 : 3.6, cinematic ? 0.65 : 0.2, amount.current)
+      key.current.intensity = MathUtils.lerp(primaryIntensity, cinematic ? 0.65 : 0.2, amount.current)
         * (1 - cloudAmount.current * (cinematic ? 0.72 : 0.35));
       key.current.color.copy(colors.sun).lerp(colors.duskSun, Math.sin(amount.current * Math.PI) * (1 - cloudAmount.current));
-      if (cinematic) key.current.color.lerp(colors.moon, amount.current);
+      if (garden) key.current.color.lerp(colors.daylight, 0.58 * (1 - amount.current));
+      if (cinematic || garden) key.current.color.lerp(colors.moon, amount.current);
     }
     scene.environmentIntensity = MathUtils.lerp(cinematic ? 0.62 : 0.5, cinematic ? 0.12 : 0.13, amount.current);
     // A deep backdrop separates pale architecture from the atmosphere at every real-world hour.
@@ -87,7 +95,7 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
   return <>
     <ambientLight ref={ambient} intensity={0.56} />
     <hemisphereLight ref={hemisphere} args={['#d5dee5', '#74695e', full ? 0.48 : 0.64]} />
-    <directionalLight ref={key} position={[focus[0] - 12, focus[1] + (cinematic ? 18 : 26), focus[2] + 16]} target={shadowTarget} color="#fff0d4" intensity={3.8} castShadow shadow-camera-left={-shadowRadius} shadow-camera-right={shadowRadius} shadow-camera-top={shadowRadius} shadow-camera-bottom={-shadowRadius} shadow-camera-near={0.1} shadow-camera-far={110} shadow-bias={-0.0006} shadow-normalBias={0.04} />
+    <directionalLight ref={key} position={sunPosition} target={shadowTarget} color="#fff0d4" intensity={3.8} castShadow shadow-camera-left={-shadowRadius} shadow-camera-right={shadowRadius} shadow-camera-top={shadowRadius} shadow-camera-bottom={-shadowRadius} shadow-camera-near={0.1} shadow-camera-far={110} shadow-bias={-0.0006} shadow-normalBias={0.04} />
     <directionalLight ref={fill} position={[20, 10, -18]} intensity={0.85} color="#bdccdf" />
     <directionalLight ref={rim} position={[-18, 15, -24]} intensity={1.15} color={cinematic ? '#dae5ed' : '#e4d5c4'} />
     {!detail && <group {...HOUSE_POSE}>

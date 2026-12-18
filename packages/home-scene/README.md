@@ -74,6 +74,13 @@ active representation is attached. The six rooms occupy the same footprint
 as the original walkout in the landscape. The site substitutes live glass
 and curtains for the baked assembly when the facade changes.
 
+Section the tall garden panes and posts at 950 mm and omit their overhead
+tracks in plan. Keep glass as closed solids so `gardenMaterials.ts` can shade
+the nearest skin once. Preserve the `reeds`, `wood`, `stone`, `fabric`,
+`metal` and `mirror` batches with the shared atlas. Pocket doors use the
+same opaque fluted finish as wardrobes. Omit the old staggered parquet
+mesh because `gardenJoinery.ts` supplies the continuous floors at +1 mm.
+
 Keep the four pocket panels, two moving terrace leaves, kitchen entry,
 awning and curtain folds separate. The bedroom picture window stays fixed.
 Review measured pivots in `scene/lowerLevel.ts`, room and detail viewpoints

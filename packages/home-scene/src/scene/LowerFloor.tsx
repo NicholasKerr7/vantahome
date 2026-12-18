@@ -22,15 +22,16 @@ export function LowerFloor({ mode, assignedRoom, deviceStates, onReady, reducedM
   const active = usePageMotion(reducedMotion);
   // Small finishes share the same active floor and never add draw calls to Landscape.
   const detail = useMemo(() => mode === 'site' ? undefined : gardenFinishes(plan, assignedRoom), [plan, assignedRoom, mode]);
-  useEffect(() => () => disposeHouseDetail(detail), [detail]);
+  useEffect(() => () => disposeHouseDetail(detail?.group), [detail]);
   useSceneFrameReady(floor.model, onReady);
   useLayoutEffect(() => {
+    detail?.illuminate?.(deviceStates);
     floor.illuminate(deviceStates);
     floor.animate(deviceStates, 0, reducedMotion);
-  }, [deviceStates, floor, reducedMotion]);
+  }, [deviceStates, detail, floor, reducedMotion]);
   useFrame((_, delta) => floor.animate(deviceStates, delta, !active.current));
   useEffect(() => () => floor.dispose(), [floor]);
   return <primitive object={floor.model}>
-    {detail && <primitive object={detail} />}
+    {detail && <primitive object={detail.group} />}
   </primitive>;
 }

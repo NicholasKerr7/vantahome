@@ -3,6 +3,7 @@ import { getDevice, getRoom, type RoomDefinition } from '../data';
 import { readOpeningPosition } from '../openingPosition';
 import { readLightAppearance } from '../lightAppearance';
 import type { DeviceStates } from '../simulationTypes';
+import { gardenSurfaces } from './gardenMaterials';
 import { PLAN_WALL_HEIGHT } from './planSection';
 import { LOWER_ELEVATION } from './types';
 
@@ -87,11 +88,12 @@ function posePanel({ mesh, id, role }: MovingSurface, amount: number, plan: bool
   }
 }
 
-/** Select the Blender section or full-height surfaces. Only instance-local light materials are cloned. */
+/** Select the Blender section or full-height surfaces. Keep all overrides local to this instance. */
 export function prepareLowerLevel(source: Object3D, plan: boolean, assignedRoom = '') {
   const model = new Group();
   model.name = 'garden-suite';
   model.position.y = plan ? 0 : LOWER_ELEVATION;
+  const surfaces = gardenSurfaces(plan);
   const moving: MovingSurface[] = [];
   const lamps: Lamp[] = [];
   const shell = assignedRoom ? privateShell(getRoom(assignedRoom), plan) : [];
@@ -103,6 +105,9 @@ export function prepareLowerLevel(source: Object3D, plan: boolean, assignedRoom 
     if (batch.startsWith(plan ? 'tall-' : 'cut-')) continue;
     const role = batch.replace(/^(tall|cut)-/, '');
     const mesh = node.clone();
+    if (node.material instanceof MeshStandardMaterial) {
+      mesh.material = surfaces.surface(role, node.material.map) ?? node.material;
+    }
     mesh.castShadow = !role.endsWith('glass');
     mesh.receiveShadow = true;
     if (plan && role.startsWith('curtain-')) mesh.scale.y = 0.295;
@@ -137,6 +142,7 @@ export function prepareLowerLevel(source: Object3D, plan: boolean, assignedRoom 
   }
   /** Cached geometry, maps and base finishes belong to the shared loader. */
   function dispose() {
+    surfaces.dispose();
     for (const { material } of lamps) material.dispose();
     for (const part of shell) { part.geometry.dispose(); part.material.dispose(); }
   }
