@@ -40,7 +40,8 @@ function pier(trim: HouseTrim, x: number, z: number, bottom: number, top: number
 
 /** A recessed threshold, floating tread and full-height frame finish the walk to the front veranda. */
 export function addEntryVeranda(trim: HouseTrim) {
-  trim.block('stone', '#685b50', [3.68, -0.18, -9.26], [2.14, 0.35, 4.63]);
+  // Keep the top of the landing fixed and clear the walkout ceiling below it.
+  trim.block('stone', '#685b50', [3.68, -0.1725, -9.26], [2.14, 0.335, 4.63]);
   trim.block('stone', '#d9cbb2', [3.625, -0.029, -9.26], [2.21, 0.08, 4.64]);
   trim.block('stone', '#cbbcaa', [2.229, -0.14, -9.23], [0.774, 0.065, 2.58]);
   const landing = site.paths[0].elevation;

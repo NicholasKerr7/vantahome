@@ -1,50 +1,84 @@
-import { Group, type Object3D } from 'three';
+import { Group, Mesh, MeshStandardMaterial, type Object3D } from 'three';
+import { HOUSE_POSE, houseWorldPoint } from '../housePose';
 import site from '../site-layout.json';
-import { fitEstateDevices } from './estateDevices';
-import { addEstateBorders } from './estateBorders';
-import { addDriveLights, addEstateBoundary } from './estateBoundary';
-import { addEntrySign, addGatePiers, createEstateGate, fitGateTrack } from './estateGate';
-import { addEstatePalms } from './estatePalms';
-import { addEstatePaving, fitEstateApproach } from './estatePaving';
-import { addPedestrianPortal, createPedestrianLeaf } from './pedestrianEntrance';
-import { createHouseTrim } from './houseTrim';
+import { createEstateLighting } from './estateBoundary';
+import { createEstateGate, GATE_DETAIL } from './estateGate';
+import { disposeHouseDetail } from './houseExterior';
+import { createPedestrianLeaf, PEDESTRIAN_LEAF } from './pedestrianEntrance';
 
 export const GROUNDS_DETAIL = 'seaview-grounds-detail';
+const diffuser = 'house-trim-lamp';
+const glazing = 'estate-lower-glass';
 
-/** The site is a private clone with the P06 replacement already applied. No live device data is stored here. */
-export function fitEstateGrounds(landscape: Object3D, placement = false): Group {
+/** Placement shows both closed leaves without reading the viewer's live device state. */
+function addPlacementGates(detail: Group): void {
+  const gate = createEstateGate();
+  gate.position.fromArray(site.runtime.gate.position);
+  gate.rotation.y = site.runtime.gate.rotationY;
+  const side = createPedestrianLeaf();
+  gate.userData.placementKeepOut = true;
+  side.userData.placementKeepOut = true;
+  detail.add(gate, side);
+}
+
+/** Only cloned materials can hold instance-specific light levels or privacy settings. */
+function prepareSurface(node: Mesh, furnished: boolean): void {
+  if (!(node.material instanceof MeshStandardMaterial)) return;
+  if (node.name === diffuser || node.name === glazing) {
+    const material = node.material.clone();
+    node.material = material;
+    node.castShadow = false;
+    if (node.name === diffuser) material.emissiveIntensity = 0;
+    else {
+      material.transparent = furnished;
+      material.depthWrite = !furnished;
+      material.opacity = furnished ? 0.31 : 1;
+      if (!furnished) material.color.set('#405053');
+    }
+  }
+  if (node.name === 'estate-pavilion-walk') {
+    // The last stone overlaps the pavilion apron at precisely the slab height.
+    node.position.y -= 0.005;
+  }
+}
+
+/** Assemble an instance of the baked, world-space parcel without rotating the house a second time. */
+export function fitEstateGrounds(landscape: Object3D, placement = false, allowInterior = false): Group {
   const detail = new Group();
   detail.name = GROUNDS_DETAIL;
-  const wall = landscape.getObjectByName('landscape-Site_Wall');
-  if (!wall) return detail;
-  fitEstateDevices(landscape);
-  // The original caps protrude through the new stone at both ends of the gate.
-  wall.visible = false;
-  const coping = landscape.getObjectByName('landscape-Site_Coping');
-  if (coping) coping.visible = false;
-  const trim = createHouseTrim();
-  addGatePiers(trim);
-  addPedestrianPortal(trim);
-  fitGateTrack(landscape, detail);
-  addEntrySign(trim);
-  addEstateBoundary(trim);
-  addDriveLights(trim);
-  fitEstateApproach(landscape, trim, detail);
-  trim.build(detail);
-  addEstatePaving(landscape, detail);
-  addEstatePalms(landscape, detail);
-  addEstateBorders(detail);
-  if (placement) {
-    // The placement editor has no animated carriage or access to live state.
-    const gate = createEstateGate();
-    const [x, y, z] = site.runtime.gate.position;
-    gate.position.set(x, y, z);
-    gate.rotation.y = site.runtime.gate.rotationY;
-    gate.userData.placementKeepOut = true;
-    const sideGate = createPedestrianLeaf();
-    sideGate.userData.placementKeepOut = true;
-    detail.add(gate, sideGate);
+  // The gas builder appends this one device in house-local coordinates.
+  const meter = landscape.getObjectByName('gas-fixture-utility-gas-meter');
+  if (meter) {
+    meter.position.set(...houseWorldPoint(meter.position.toArray()));
+    meter.rotation.y += HOUSE_POSE.rotation[1];
   }
+  const furnished = !placement && allowInterior;
+  for (const node of [...landscape.children]) {
+    if (!(node instanceof Mesh) || node.name === 'landscape-Site_Lawn') continue;
+    if (!furnished && node.name === 'estate-lower-interior') {
+      node.removeFromParent();
+      continue;
+    }
+    if (node.name.startsWith('estate-lower-') || node.name === 'estate-terrace-grille') {
+      node.userData.placementKeepOut = true;
+    }
+    prepareSurface(node, furnished);
+    detail.add(node);
+  }
+  if (placement) addPlacementGates(detail);
+  else detail.add(createEstateLighting());
   landscape.add(detail);
   return detail;
+}
+
+/** The GLB cache owns its geometry, textures and base materials across landscape and placement. */
+export function disposeEstateGrounds(detail: Object3D | undefined): void {
+  if (!detail) return;
+  for (const name of ['estate-lighting', GATE_DETAIL, PEDESTRIAN_LEAF]) {
+    disposeHouseDetail(detail.getObjectByName(name));
+  }
+  for (const name of [diffuser, glazing]) {
+    const node = detail.children.find(child => child.name === name);
+    if (node instanceof Mesh && node.material instanceof MeshStandardMaterial) node.material.dispose();
+  }
 }

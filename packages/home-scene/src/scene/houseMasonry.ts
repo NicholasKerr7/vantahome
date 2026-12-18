@@ -61,7 +61,9 @@ function wall(trim: HouseTrim, face: Face, plane: number, from: number, to: numb
   const middle = (from + to) / 2;
   trim.gradient(face, alongZ ? [axis, top - 0.35, middle] : [middle, top - 0.35, axis], to - from, 0.7, 'shade', 0.45);
   if (upper) return;
-  trim.panel(face, plane, from, to, -0.354, -0.036, 0.034, 'stone', '#83776a');
+  // Keep the plinth continuous, 1 mm clear of the garden suite ceiling at −0.35 m.
+  const footing = -0.349;
+  trim.panel(face, plane, from, to, footing, -0.036, 0.034, 'stone', '#83776a');
   trim.panel(face, plane, from, to, -0.036, 0.004, 0.046, 'metal', '#514c48');
 }
 

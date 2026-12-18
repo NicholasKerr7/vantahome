@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferAttribute, BufferGeometry, Group, InstancedMesh, Object3D, type ShaderMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, InstancedMesh, Object3D, type ShaderMaterial } from 'three';
 import type { DeviceDefinition } from '../data';
 import type { DeviceState } from '../state';
 import { readDeviceSetting } from '../deviceCapabilities';
-import { irrigationJetPoint } from './weatherGeometry';
+import { irrigationJetPoint, irrigationLandingOffset } from './weatherGeometry';
 import { advanceTelevisionDisplay, createTelevisionUniforms } from './televisionDisplay';
 import { speakerPlaybackVisible } from './deviceEffectState';
 import { acAirflowPosition, readAcAirflowPreview } from '../devicePreviewBehavior';
@@ -176,6 +176,26 @@ function OperatingEffect({ device, state, canAnimate }: EffectProps) {
   return null;
 }
 
+const jetCount = 4;
+const jetSegments = 24;
+const dropsPerJet = 16;
+
+/** Compensate for slope using one target per jet for both the water stream and droplets. */
+function alignIrrigation(streams: BufferGeometry, arc: number[], offsets: number[], originX: number, heading: number) {
+  const positions = streams.getAttribute('position');
+  const reach = positions.getX(2 * jetSegments - 1);
+  for (let jet = 0; jet < jetCount; jet++) {
+    const offset = irrigationLandingOffset(originX, reach, heading - jet * Math.PI / 2);
+    offsets[jet] = offset;
+    for (let segment = 0; segment < jetSegments; segment++) {
+      const index = 2 * (jet * jetSegments + segment);
+      positions.setY(index, arc[segment]! + offset * segment / jetSegments);
+      positions.setY(index + 1, arc[segment + 1]! + offset * (segment + 1) / jetSegments);
+    }
+  }
+  positions.needsUpdate = true;
+}
+
 /** Pressure-shaped jets and pooled droplets show irrigation without one mesh per water drop. */
 function IrrigationEffect({ device, state, reducedMotion, canAnimate }: EffectProps) {
   const root = useRef<Group>(null);
@@ -183,32 +203,40 @@ function IrrigationEffect({ device, state, reducedMotion, canAnimate }: EffectPr
   const elapsed = useRef(0);
   const transform = useMemo(() => new Object3D(), []);
   const nozzleHeight = device.dimensions[1] * 0.96;
-  const streams = useMemo(() => {
-    const geometry = new BufferGeometry();
+  const originX = device.position[0];
+  const heading = device.rotation[1];
+  const { streams, arc, offsets } = useMemo(() => {
+    const streams = new BufferGeometry();
     const positions: number[] = [];
-    for (let jet = 0; jet < 4; jet++) {
+    const offsets: number[] = [];
+    const path = Array.from({ length: jetSegments + 1 }, (_, index) =>
+      irrigationJetPoint(index / jetSegments, state.level, nozzleHeight));
+    const arc = path.map(([, height]) => height);
+    for (let jet = 0; jet < jetCount; jet++) {
       const angle = jet * Math.PI / 2;
-      for (let segment = 0; segment < 24; segment++) {
-        for (const progress of [segment / 24, (segment + 1) / 24]) {
-          const [distance, height] = irrigationJetPoint(progress, state.level, nozzleHeight);
+      for (let segment = 0; segment < jetSegments; segment++) {
+        for (const index of [segment, segment + 1]) {
+          const [distance, height] = path[index]!;
           positions.push(Math.cos(angle) * distance, height, Math.sin(angle) * distance);
         }
       }
     }
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-    return geometry;
-  }, [nozzleHeight, state.level]);
+    streams.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3).setUsage(DynamicDrawUsage));
+    alignIrrigation(streams, arc, offsets, originX, heading);
+    return { streams, arc, offsets };
+  }, [heading, nozzleHeight, originX, state.level]);
   useEffect(() => () => streams.dispose(), [streams]);
   useFrame((_, delta) => {
     if (!canAnimate.current || !droplets.current || !root.current) return;
     elapsed.current += Math.min(delta, 0.06);
     root.current.rotation.y = elapsed.current * 0.18;
-    for (let index = 0; index < 64; index++) {
-      const jet = Math.floor(index / 16);
-      const progress = (index % 16 / 16 + elapsed.current * 0.75) % 1;
+    alignIrrigation(streams, arc, offsets, originX, heading + root.current.rotation.y);
+    for (let index = 0; index < jetCount * dropsPerJet; index++) {
+      const jet = Math.floor(index / dropsPerJet);
+      const progress = (index % dropsPerJet / dropsPerJet + elapsed.current * 0.75) % 1;
       const [distance, height] = irrigationJetPoint(progress, state.level, nozzleHeight);
       const angle = jet * Math.PI / 2;
-      transform.position.set(Math.cos(angle) * distance, height, Math.sin(angle) * distance);
+      transform.position.set(Math.cos(angle) * distance, height + offsets[jet]! * progress, Math.sin(angle) * distance);
       const size = 0.011 + progress * 0.009;
       transform.scale.set(size, size * (1.35 - progress * 0.35), size);
       transform.updateMatrix();
@@ -221,7 +249,7 @@ function IrrigationEffect({ device, state, reducedMotion, canAnimate }: EffectPr
     <lineSegments geometry={streams} raycast={() => null}>
       <lineBasicMaterial color="#bce0e3" transparent opacity={reducedMotion ? 0.3 : 0.2} depthWrite={false} />
     </lineSegments>
-    {!reducedMotion && <instancedMesh ref={droplets} args={[undefined, undefined, 64]} visible={false} frustumCulled={false} raycast={() => null}>
+    {!reducedMotion && <instancedMesh ref={droplets} args={[undefined, undefined, jetCount * dropsPerJet]} visible={false} frustumCulled={false} raycast={() => null}>
       <sphereGeometry args={[1, 5, 4]} />
       <meshBasicMaterial color="#cce9ee" transparent opacity={0.64} depthWrite={false} />
     </instancedMesh>}

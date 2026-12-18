@@ -1,6 +1,7 @@
 import { getDevice, getRoom, type RoomDefinition } from '../data';
 import type { SimulationDevicePlacement } from '../devicePlacement';
 import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
+import { parcelSurfaceHeight } from '../scene/parcelGrade';
 import { getRoomDoor } from '../roomDoors';
 
 /** The v1 storage contract in migration 026 remains readable across old and current clients. */
@@ -21,9 +22,10 @@ export function placementRoomBounds(room: RoomDefinition): RoomDefinition['bound
   return [left, right, back, originalFront];
 }
 
-/** Follow the corrected partition without mounting a fixture across the D08 bifold. */
+/** Project the v1 storage pose onto the sloping lawn or corrected bedroom wall without rewriting saves. */
 export function presentedPosition(placement: SimulationDevicePlacement): [number, number, number] {
   const [x, y, z] = placement.position;
+  if (placement.modelRoomId === 'grounds') return [x, parcelSurfaceHeight(x, z), z];
   if (placement.modelRoomId !== 'bedroom-2' || placement.mount !== 'wall' || placement.rotationY !== -Math.PI) {
     return [x, y, z];
   }

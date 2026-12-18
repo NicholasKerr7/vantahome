@@ -219,11 +219,11 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       if (lens) {
         const eye = portrait && lens.portraitEye ? lens.portraitEye : lens.eye;
         const aim = portrait && lens.portraitAim ? lens.portraitAim : lens.aim;
-        const elevation = cameraFloor === 'upper' ? UPPER_ELEVATION : 0;
+        const elevation = cameraFloor === 'upper' && cameraRoomId !== 'grounds' ? UPPER_ELEVATION : 0;
         destination.current.set(eye[0], eye[1] + elevation, eye[2]);
         target.current.set(aim[0], aim[1] + elevation, aim[2]);
       }
-      if (cameraRoomId === 'grounds') {
+      if (cameraRoomId === 'grounds' && (!lens || lens.id === 'gate')) {
         const fitted = getEntranceCamera(size.width / Math.max(1, size.height));
         destination.current.set(...fitted.position);
         target.current.set(...fitted.target);

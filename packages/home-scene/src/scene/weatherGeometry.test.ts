@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createWeatherAnchors, irrigationJetPoint, isInsideWeatherParcel, weatherLandingHeight,
+  createWeatherAnchors, irrigationJetPoint, irrigationLandingOffset, isInsideWeatherParcel, weatherLandingHeight,
   weatherMagnitude, weatherParticleCount, weatherPrecipitation, windTravelDirection, weatherWindLandingHeight,
   RAIN_CEILING, RAIN_FLOOR, rainWindSlope, type SceneWeather,
 } from './weatherGeometry';
+import { parcelGrade } from './parcelGrade';
 import { geographicBearingDirection } from '../environment/propertyGeography';
 
 const dryWeather: SceneWeather = {
@@ -24,11 +25,15 @@ describe('weather placement and motion', () => {
   it('stops rain above the house and energy pavilion but lets it reach the open lawn', () => {
     expect(weatherLandingHeight(8, -8)).toBeGreaterThan(7.9);
     expect(weatherLandingHeight(20, -3)).toBeGreaterThan(7.9);
-    expect(weatherLandingHeight(0, -12)).toBe(RAIN_FLOOR);
+    expect(weatherLandingHeight(0, -12)).toBeCloseTo(-0.325);
     // Compact roof at 2.1618 m plus the same 4 cm rain clearance.
     expect(weatherLandingHeight(1.1, 8.4)).toBeCloseTo(2.2018, 4);
-    expect(weatherLandingHeight(-1.7, 4.5)).toBe(RAIN_FLOOR);
-    expect(weatherLandingHeight(25, -18)).toBeCloseTo(-0.325);
+    expect(weatherLandingHeight(-1.7, 4.5)).toBeCloseTo(-0.325);
+    expect(weatherLandingHeight(25, -18)).toBeCloseTo(-3.37875);
+    expect(weatherLandingHeight(16, -19.6)).toBeCloseTo(-0.198);
+    expect(weatherLandingHeight(10.97, -20.72)).toBeCloseTo(-0.6702);
+    expect(weatherLandingHeight(34.71, -5.31)).toBeCloseTo(RAIN_FLOOR);
+    expect(weatherWindLandingHeight(30, -16, 55, 100)).toBeCloseTo(parcelGrade(30) + 0.025);
   });
 
   it('moves precipitation away from all four official compass source directions', () => {
@@ -103,6 +108,15 @@ describe('weather placement and motion', () => {
       .toEqual({ snow: false, ratePerHour: 8 });
     expect(weatherPrecipitation({ ...dryWeather, rainMm: 0.5, intervalSeconds: 0 }))
       .toEqual({ snow: false, ratePerHour: 0 });
+  });
+
+  it('lands the rotating sprinkler on grade in all directions, including across the lower landing', () => {
+    const originX = 24;
+    const [reach] = irrigationJetPoint(1, 100, 0.1728);
+    const launch = parcelGrade(originX);
+    expect(launch + irrigationLandingOffset(originX, reach, 0)).toBeCloseTo(-3.548675);
+    expect(launch + irrigationLandingOffset(originX, reach, Math.PI)).toBeCloseTo(-3.17);
+    expect(irrigationLandingOffset(originX, reach, Math.PI / 2)).toBeCloseTo(0);
   });
 
   it('launches irrigation at the real nozzle and lands exactly at the local lawn', () => {

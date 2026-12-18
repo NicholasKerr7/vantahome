@@ -4,10 +4,10 @@ import { prepareVegetationWind } from './vegetationWind';
 import { windTravelDirection } from '../environment/propertyGeography';
 
 /** Exercise material bindings without a GPU, including the independent depth/distance passes. */
-function compileWindBindings(material: Material) {
+function compileWindMaterial(material: Material) {
   const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '' } as Parameters<Material['onBeforeCompile']>[0];
   material.onBeforeCompile(shader, {} as WebGLRenderer);
-  return shader.uniforms;
+  return shader;
 }
 
 describe('scene-local vegetation resources', () => {
@@ -17,7 +17,7 @@ describe('scene-local vegetation resources', () => {
     authored.name = 'Site Leaf middle';
     const mesh = new Mesh(geometry, authored);
     const controller = prepareVegetationWind(mesh);
-    const bindings = [mesh.material, mesh.customDepthMaterial!, mesh.customDistanceMaterial!].map(compileWindBindings);
+    const bindings = [mesh.material, mesh.customDepthMaterial!, mesh.customDistanceMaterial!].map((material) => compileWindMaterial(material).uniforms);
     for (const bearing of [0, 90, 180, 270]) {
       controller.update(0.05, 24, bearing, true);
       for (const uniforms of bindings) {
@@ -33,6 +33,27 @@ describe('scene-local vegetation resources', () => {
       expect(uniforms.landscapeTime!.value).toBe(previousTime);
     }
     controller.dispose(); geometry.dispose(); authored.dispose();
+  });
+
+  it('roots the lower palms and border leaves independently in the colour and shadow passes', () => {
+    const root = new Group();
+    const geometry = new BoxGeometry();
+    const leaves = new MeshStandardMaterial();
+    leaves.name = 'Site Leaf middle';
+    const palm = new Mesh(geometry, leaves);
+    const border = new Mesh(geometry, leaves);
+    palm.name = 'estate-palm-fronds';
+    border.name = 'estate-border-leaves';
+    root.add(palm, border);
+    const controller = prepareVegetationWind(root);
+    for (const mesh of [palm, border]) {
+      const shaders = [mesh.material, mesh.customDepthMaterial!, mesh.customDistanceMaterial!].map(compileWindMaterial);
+      expect(new Set(shaders.map((shader) => shader.vertexShader)).size).toBe(1);
+      expect(shaders[0].vertexShader).toContain('point.y - parcelGrade(point.x)');
+      expect(shaders[0].vertexShader.includes('31.600')).toBe(mesh === palm);
+    }
+    expect(palm.material.customProgramCacheKey()).not.toBe(border.material.customProgramCacheKey());
+    controller.dispose(); leaves.dispose(); geometry.dispose();
   });
 
   it('deforms botanical batches while preserving shared assets, architecture and cleanup', () => {

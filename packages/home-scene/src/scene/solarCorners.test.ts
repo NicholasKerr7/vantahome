@@ -3,6 +3,8 @@ import { Euler, PerspectiveCamera, Vector3 } from 'three';
 import source from '../solar-corners.json';
 import site from '../site-layout.json';
 import { DEVICES, getDevice } from '../data';
+import { parcelGrade } from './parcelGrade';
+import { solarMount } from './solarMount';
 import { FIXTURE_LIBRARY } from './deviceGeometry';
 import { getLandscapeCamera } from './siteGeometry';
 
@@ -57,8 +59,16 @@ describe('four solar corner streetlights', () => {
   it.each(source.corners)('$corner light keeps its whole inward-facing head and base inside the parcel', ({ id }) => {
     const vertices = occupiedVertices(id);
     expect(Math.min(...vertices.map(parcelClearance))).toBeGreaterThan(0.12);
-    expect(Math.min(...vertices.map((point) => point.y))).toBeCloseTo(site.parcel.lawnElevation, 5);
-    expect(Math.max(...vertices.map((point) => point.y))).toBeLessThan(4);
+    const device = getDevice(id)!;
+    const grade = parcelGrade(device.position[0]);
+    expect(Math.min(...vertices.map((point) => point.y))).toBeCloseTo(grade, 5);
+    expect(Math.max(...vertices.map((point) => point.y))).toBeLessThan(device.hotspot[1]);
+    // Keep the emitter below its diffuser even when the lawn slopes towards the boundary.
+    const glow = FIXTURE_LIBRARY.devices[id]!.parts.find(part => part.role === 'glow')!;
+    const mount = solarMount(device.position[0], device.rotation[1]);
+    expect(mount.position[1]).toBeCloseTo(glow.position[1] - 0.01, 6);
+    const aim = new Vector3(...mount.target).applyEuler(new Euler(...device.rotation)).add(new Vector3(...device.position));
+    expect(aim.y).toBeCloseTo(parcelGrade(aim.x) + 0.02, 6);
   });
 
   it.each([320 / 568, 390 / 844, 834 / 1194, 1024 / 768, 1366 / 1024])('frames all lamp geometry for aspect %s', (aspect) => {

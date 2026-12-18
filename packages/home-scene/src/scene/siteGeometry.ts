@@ -1,6 +1,7 @@
 import siteLayout from '../site-layout.json';
 import solarCorners from '../solar-corners.json';
 import { HOUSE_SCENE_BOUNDS as HOUSE_BOUNDS } from '../houseBounds';
+import { PARCEL_GRADE_BREAKS, parcelGrade } from './parcelGrade';
 
 export type SitePoint3 = [number, number, number];
 
@@ -73,28 +74,51 @@ function boxCorners(min: readonly number[], max: readonly number[]): SitePoint3[
   return corners;
 }
 
+/** Slice the convex parcel at every corner and change of slope for framing and tour terrain. */
+export function parcelSections() {
+  const { vertices } = siteLayout.parcel;
+  const cuts = [...vertices.map(([x]) => x), ...PARCEL_GRADE_BREAKS].sort((a, b) => a - b);
+  return cuts.map(x => {
+    const crossings: number[] = [];
+    for (const [i, [ax, north]] of vertices.entries()) {
+      const [bx, nextNorth] = vertices[(i + 1) % vertices.length];
+      if (x === ax) crossings.push(-north);
+      if (x > Math.min(ax, bx) && x < Math.max(ax, bx)) {
+        crossings.push(-north - (x - ax) / (bx - ax) * (nextNorth - north));
+      }
+    }
+    return { x, front: Math.min(...crossings), back: Math.max(...crossings) };
+  });
+}
+
 /** Return conservative bounds only where the parcel and its modeled components exist. */
 export function getLandscapeFramingPoints(): SitePoint3[] {
   const points: SitePoint3[] = [];
   const { parcel, boundary, road, planting } = siteLayout;
-  const slabBottom = parcel.lawnElevation - parcel.slabThickness;
-  const wallTop = parcel.lawnElevation + boundary.wallHeight + boundary.capThickness;
-  for (const vertex of parcel.vertices) {
-    for (const height of [slabBottom, parcel.lawnElevation, wallTop]) {
-      points.push(point3([vertex[0]!, height, -vertex[1]!]));
+  for (const { x, front, back } of parcelSections()) {
+    const grade = parcelGrade(x);
+    for (const height of [grade - parcel.slabThickness, grade, grade + boundary.wallHeight + boundary.capThickness]) {
+      points.push([x, height, front]);
+      if (front !== back) points.push([x, height, back]);
     }
   }
 
   const [roadMinX, roadMaxX, roadMinY, roadMaxY] = road.bounds;
-  for (const x of [roadMinX!, roadMaxX!]) {
-    for (const y of [roadMinY!, roadMaxY!]) points.push(point3([x, road.elevation, -y]));
+  for (const x of [roadMinX, ...PARCEL_GRADE_BREAKS, roadMaxX]) {
+    const surface = road.elevation + (parcelGrade(x) - parcel.lawnElevation);
+    for (const y of [roadMinY, roadMaxY]) points.push([x, surface, -y], [x, surface - 0.17, -y]);
   }
   points.push(...boxCorners(HOUSE_BOUNDS.min, HOUSE_BOUNDS.max));
 
-  // Crowns need their own modest height envelope, not the house's roof height.
+  // The longest edited frond reaches 1.9 m from its root, with 15 cm of wind travel.
+  const canopyRadius = 2.05;
   for (const palm of planting.palms) {
     const [x, y, height] = point3(palm);
-    points.push(...boxCorners([x - 1.6, parcel.lawnElevation, -y - 1.6], [x + 1.6, height + 1, -y + 1.6]));
+    const grade = parcelGrade(x);
+    points.push(...boxCorners(
+      [x - canopyRadius, grade, -y - canopyRadius],
+      [x + canopyRadius, grade + height + 0.3, -y + canopyRadius],
+    ));
   }
 
   // Solar poles occupy each tall corner individually; do not inflate the entire parcel.

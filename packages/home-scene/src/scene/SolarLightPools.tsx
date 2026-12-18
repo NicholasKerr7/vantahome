@@ -4,6 +4,7 @@ import { MathUtils, Object3D, SpotLight } from 'three';
 import { DEVICES, type DeviceDefinition } from '../data';
 import type { DeviceState } from '../state';
 import { readDevice } from './types';
+import { solarMount } from './solarMount';
 import { readLightAppearance } from '../lightAppearance';
 
 interface SolarLightPoolsProps {
@@ -24,11 +25,12 @@ function SolarLightPool({
   reducedMotion: boolean;
 }) {
   const lamp = useRef<SpotLight>(null);
-  const target = useMemo(() => {
+  const { position, target } = useMemo(() => {
+    const mount = solarMount(device.position[0], device.rotation[1]);
     const aim = new Object3D();
-    aim.position.set(0, 0.02, -0.95);
-    return aim;
-  }, []);
+    aim.position.set(...mount.target);
+    return { position: mount.position, target: aim };
+  }, [device]);
   const appearance = readLightAppearance(device, state);
   const intensity = appearance.on ? appearance.brightness * 0.8 : 0;
   const initialIntensity = useRef(intensity);
@@ -44,7 +46,7 @@ function SolarLightPool({
       <spotLight
         ref={lamp}
         name={`${device.id}-downlight`}
-        position={[0, 3.868, -0.45]}
+        position={position}
         target={target}
         color={appearance.colorHex}
         intensity={initialIntensity.current}

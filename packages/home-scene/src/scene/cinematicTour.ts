@@ -1,6 +1,7 @@
 import { houseWorldPoint } from '../housePose';
 import siteLayout from '../site-layout.json';
 import type { SitePoint3 } from './siteGeometry';
+import { parcelGrade } from './parcelGrade';
 
 export const CINEMATIC_TOUR_DURATION = 84;
 export const CINEMATIC_MAX_FRAME_SECONDS = 0.08;
@@ -46,7 +47,8 @@ const KEYFRAMES: readonly TourKeyframe[] = [
   { time: 34, eye: [-7.5, 12.5, -2.8], target: houseWorldPoint([8.8, 2.3, -8.2]), fov: 42, width: 23, chapter: 'A different perspective', shot: 'overhead' },
   { time: 41, eye: [parcelCenterX, 58, parcelCenterZ + 7], target: [parcelCenterX, 0.4, parcelCenterZ], fov: 46, width: 54, chapter: 'A different perspective', shot: 'overhead' },
   { time: 46, eye: [18, 32, -13], target: houseWorldPoint([8.3, 1, -8.1]), fov: 43, width: 33, chapter: 'Considered from every angle', shot: 'east' },
-  { time: 57, eye: [29, 7.4, -8], target: houseWorldPoint([3.45, 2.85, -9.28]), fov: 36, width: 0, chapter: 'The art of coming home', shot: 'hero' },
+  // Descend above the lower lawn to reveal both the garden level and the raised terrace.
+  { time: 57, eye: [30, parcelGrade(30) + 5, -9], target: [20.65, 0, -9], fov: 45, width: 0, chapter: 'The art of coming home', shot: 'hero' },
   { time: 64, eye: [27, 6.8, 8], target: houseWorldPoint([7, 3, -11]), fov: 36, width: 21, chapter: 'The art of coming home', shot: 'hero' },
   { time: 71, eye: [-9, 8, 7], target: houseWorldPoint([9, 2.3, -10]), fov: 38, width: 32, chapter: 'Your private retreat', shot: 'return' },
   { time: 78, eye: [-20, 11, -26], target: [1, 1.4, -11], fov: 43, width: 28, chapter: 'Your private retreat', shot: 'return' },

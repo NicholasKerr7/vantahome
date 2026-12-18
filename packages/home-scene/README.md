@@ -1,7 +1,7 @@
 # VantaHome scene workspace
 
 This workspace contains the editable browser implementation of VantaHome's
-optional 3D Home simulation: furnished house, landscape, 136 authored devices,
+optional 3D Home simulation: furnished house, landscape, 142 authored devices,
 lighting, weather, and animations. The host can share explicitly paired local
 demo controls with its dashboard; real device services remain separate. See
 [integration notes](../../docs/THREE_D_HOME.md) for
@@ -45,11 +45,18 @@ automatically replace it.
 | `../../assets/home-scene/scene.vhscene` | Self-contained native HTML asset |
 | `../../src/features/three-d-home/generated/` | Asset reference and hash manifest |
 
-Generated outputs are ignored by Git. The editable Blender master is the
-previously delivered `seaview-luxury-smart-home.blend`, maintained outside this
-repository. Export changes into `public/models`, preserve the scene coordinate
-system and IDs, and update hotspot/geometry metadata when objects move. Do not
-add the Blender project to runtime assets.
+Generated outputs are ignored by Git. The edited Blender master is
+`Seaview-Estate-Rebuilt.blend`, maintained outside the repository.
+For `landscape.glb`, evaluate visible site and walkout objects in the Estate
+scene in world metres. Map Blender coordinates to Three.js as `[x, z, -y]`.
+The house has already turned in this scene. Exclude the house, pavilion,
+moving gate leaves, duplicate gas fixture and hidden construction backups.
+Keep lower furnishings, glazing, foliage and lamp surfaces separate for
+access, wind and lighting. Preserve the node names tested in `estateGrounds`
+and refresh the gas fixture with `node scripts/build-gas-device-assets.mjs`
+from the repository root. Check surface heights in `parcelGrade.ts`, device
+anchors, camera images and the entrance views after each change. The flat
+landscape in `assets/renderer-lab` is an independent benchmark fixture.
 
 ## Revised house orientation
 

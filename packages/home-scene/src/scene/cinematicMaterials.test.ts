@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Material, type WebGLRenderer } from 'three';
 import { prepareCinematicMaterials } from './cinematicMaterials';
+import { PARCEL_GRADE_GLSL } from './parcelGrade';
 
 /** Make a named source finish without relying on WebGL, asset decoding, or device state. */
 function surface(name: string): MeshStandardMaterial {
@@ -10,6 +11,20 @@ function surface(name: string): MeshStandardMaterial {
 }
 
 describe('cinematic material ownership', () => {
+  it('tracks local grade and restricts the graphite trim to upright cut faces', () => {
+    const lawn = surface('Site Lawn');
+    const mesh = new Mesh(new BoxGeometry(), lawn);
+    const finishes = prepareCinematicMaterials(mesh);
+    const shader = { vertexShader: '#include <project_vertex>', fragmentShader: '#include <color_fragment>' } as Parameters<Material['onBeforeCompile']>[0];
+    mesh.material.onBeforeCompile(shader, {} as WebGLRenderer);
+    expect(shader.fragmentShader).toContain(PARCEL_GRADE_GLSL);
+    expect(shader.fragmentShader).toContain('parcelGrade(cinematicSurfacePosition.x)');
+    expect(shader.fragmentShader).toContain('verticalEdge * smoothstep');
+    finishes.dispose();
+    mesh.geometry.dispose();
+    lawn.dispose();
+  });
+
   it('enhances physical surfaces with one clone per shared source and restores the original on exit', () => {
     const source = surface('Chalk');
     const originalDispose = vi.spyOn(source, 'dispose');

@@ -2,6 +2,8 @@ import { Box3, Vector3, type Camera, type PerspectiveCamera } from 'three';
 import { DEVICES } from '../data';
 import { readAcAirflowPreview } from '../devicePreviewBehavior';
 import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
+import site from '../site-layout.json';
+import { parcelGrade } from './parcelGrade';
 import { readLightAppearance } from '../lightAppearance';
 import type { DeviceStates } from '../simulationTypes';
 import { speakerPlaybackVisible } from './deviceEffectState';
@@ -28,7 +30,10 @@ export function glassPassScale(camera: PerspectiveCamera, bufferHeight: number, 
   return pixelsPerMetre < (previous === 0.5 ? 32 : 24) ? 0.5 : 1;
 }
 
-export const SHADOW_FLOOR = -1.02;
+// Keep the cutaway studio fixed while the full site sits above its lowest downhill edge.
+export const STUDIO_SHADOW_FLOOR = -1.02;
+const lowestGrade = Math.min(...site.parcel.vertices.map(([x]) => parcelGrade(x)));
+export const SHADOW_FLOOR = lowestGrade - site.parcel.slabThickness - 0.24;
 
 /** Bound the transparent shadow receiver to the projected site plus a soft edge and moving foliage. */
 export function landscapeShadowBounds() {

@@ -2,7 +2,6 @@ import { Group, InstancedMesh, Mesh, MeshStandardMaterial, type Object3D } from 
 import { getDevice } from '../data';
 import type { LightAppearance } from '../lightAppearance';
 import { addHouseMasonry } from './houseMasonry';
-import { addHousePlanting } from './housePlanting';
 import { addRoofDeck } from './houseRoofDeck';
 import type { FixturePart } from './deviceGeometry';
 import { addHouseRoof } from './houseRoof';
@@ -69,7 +68,6 @@ export function createHouseExterior(source: Object3D): Group {
   addHouseRoof(source, detail);
   addRoofDeck(source, detail);
   addHouseWindows(source, detail);
-  addHousePlanting(detail);
   const trim = createHouseTrim();
   addHouseMasonry(trim);
   addEntryVeranda(trim);

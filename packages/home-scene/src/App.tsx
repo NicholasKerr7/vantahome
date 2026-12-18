@@ -6,7 +6,7 @@ import { isEmbeddedScene, reportSceneStatus } from './embeddedHost';
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clearSceneModels } from './scene/SceneModelLoader';
 import { Layers3, RotateCcw } from 'lucide-react';
-import { InteriorInspection } from './InteriorInspection';
+import { InteriorInspection, useInteriorView } from './InteriorInspection';
 import { PavilionInspection } from './PavilionInspection';
 import { SceneViewControls } from './SceneViewControls';
 import HouseScene from './scene/HouseScene';
@@ -79,6 +79,17 @@ class SceneErrorBoundary extends Component<{ children: ReactNode; onRetry: () =>
       <button className="button button-primary" onClick={this.props.onRetry}><RotateCcw size={15} aria-hidden="true" />Retry 3D view</button>
     </div>;
   }
+}
+
+/** Identify the lower level separately while keeping its layout-only views in the grounds picker. */
+function ViewportIdentity({ label, title, caption }: { label: string; title: string; caption: string }) {
+  const { suite } = useInteriorView();
+  const gardenLevel = suite?.room === 'grounds' && suite.setting;
+  return <div className="viewport-top"><div className="viewport-identity">
+    <span className="eyebrow"><span className="viewport-live-mark" />{gardenLevel ? 'LOWER LEVEL' : label}</span>
+    <h1>{gardenLevel ? 'Garden suite' : title}</h1>
+    <p>{gardenLevel ? 'Layout only · Drag to look around.' : caption}</p>
+  </div></div>;
 }
 
 /** Show the home with persistent, accessible scene controls and loading feedback. */
@@ -213,10 +224,12 @@ function HomeViewport({ environment, reducedMotion, onFullControls, onRooms, she
   const hasRoomViews = canExploreInteriorLayout(access) && viewsForRoom(roomId).length > 0;
   const interiorRoom = view === 'immersive' && !preview && hasRoomViews ? roomId : null;
   return <section ref={viewportRef} id="house-preview" data-scene-ready={ready && !sceneFailed} data-pavilion-immersive={roomId === 'utility' && displayView === 'immersive'} tabIndex={-1} className={`viewport ${night ? 'is-night' : ''} ${showcase ? 'is-cinematic' : ''}`} aria-label="Interactive furnished house preview">
-    <div className="viewport-top"><div className="viewport-identity"><span className="eyebrow"><span className="viewport-live-mark" />{displayView === 'exterior' ? overviewLabel : interiorLabel}</span><h1>{displayView === 'exterior' ? 'Seaview grounds' : room.name}</h1><p>{displayView === 'exterior' ? 'The property, from arrival to home.' : layoutOnly ? 'Layout only · Controls stay in your assigned rooms.' : room.area}</p></div></div>
     <PavilionInspection active={roomId === 'utility' && view === 'immersive' && !layoutOnly && !preview}
       showControls={toolsVisible}>
       <InteriorInspection room={interiorRoom} showControls={toolsVisible}>
+        <ViewportIdentity label={displayView === 'exterior' ? overviewLabel : interiorLabel}
+          title={displayView === 'exterior' ? 'Seaview grounds' : room.name}
+          caption={displayView === 'exterior' ? 'The property, from arrival to home.' : layoutOnly ? 'Layout only · Controls stay in your assigned rooms.' : room.area} />
         <div className="scene-container">
           <SceneErrorBoundary key={attempt} onRetry={retryScene} onError={onSceneError}>
             <HouseScene access={access} pavilionEnergy={pavilionVisible ? pavilionFlow : undefined} daylight={lightingMode === 'auto' ? environment.daylight : Number(!night)} environment={environment} suspended={orientationPaused || covered} cinematic={showcase} interactionDisabled={Boolean(preview)} view={view} floor={floor} roomId={roomId} night={night} deviceStates={displayStates} selectedDevice={quickDeviceId ?? selectedDevice} quickDeviceId={quickDeviceId} hotspotControlMode={inlineInspector ? 'inspector' : 'quick'} reducedMotion={reducedMotion} onSelectDevice={openDeviceControls} onReady={onReady} />

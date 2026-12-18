@@ -41,6 +41,7 @@ export function InteriorInspection({ room, showControls, children }: {
     setPreviousRoom(lens.room);
     setView({ ...view, suite: lens });
   }
+  const options = viewsForRoom(room).map(({ id, label }) => <option key={id} value={id}>{label}</option>);
   const suitePicker = room === 'master' || room?.startsWith('bedroom-') || room?.startsWith('bath-');
   return <InteriorContext.Provider value={view}>
     {children}
@@ -50,7 +51,7 @@ export function InteriorInspection({ room, showControls, children }: {
           <span aria-hidden="true">{view.suite.label}</span>
           <ChevronDown size={15} aria-hidden="true" />
           <select aria-label={suitePicker ? 'Suite viewpoint' : 'Room viewpoint'} value={view.suite.id} onChange={(event) => chooseView(event.target.value)}>
-            {viewsForRoom(room).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            {room === 'grounds' ? <>{options[0]}<optgroup label="Lower level">{options.slice(1)}</optgroup></> : options}
           </select>
         </label>}
         {(!view.suite?.setting || view.suite.markerId) && <button type="button" aria-label="Device markers" aria-pressed={view.markers}

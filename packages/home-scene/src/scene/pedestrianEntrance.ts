@@ -2,34 +2,11 @@ import { Group, MathUtils } from 'three';
 import site from '../site-layout.json';
 import { openingFraction } from './deviceMotion';
 import { PEDESTRIAN_GATE_FINS } from '../pedestrianGate';
-import { BRASS, GRAPHITE, SHADOW, type HouseTrim, createHouseTrim } from './houseTrim';
+import { BRASS, GRAPHITE, SHADOW, createHouseTrim } from './houseTrim';
 
 export const PEDESTRIAN_LEAF = 'seaview-pedestrian-leaf';
 const walk = site.runtime.pedestrianGate;
 const { leafWidth: width, leafHeight: height, leafDepth: depth } = walk;
-
-/** A low-profile canopy joins the side piers with a lit bronze reveal and a cedar soffit. */
-export function addPedestrianPortal(trim: HouseTrim) {
-  const x = walk.centerX;
-  const z = site.runtime.gate.openingStart[2];
-  const span = walk.openingWidth;
-  trim.block('metal', SHADOW, [x, 1.858, z], [span, 0.102, 0.525]);
-  trim.block('metal', BRASS, [x, 1.904, z], [span, 0.018, 0.54]);
-  trim.block('stone', '#a99d8c', [x, 1.95, z], [span, 0.073, 0.531]);
-  for (let i = 0; i < 5; i++) {
-    trim.block('wood', PEDESTRIAN_GATE_FINS[i].fill, [x, 1.794, z - 0.177 + i * 0.093], [span, 0.026, 0.087]);
-  }
-  trim.block('lamp', '#f3ce98', [x, 1.788, z - 0.244], [span - 0.08, 0.021, 0.028]);
-  trim.gradient('road', [x, 1.296, z - 0.001], span, 1.01, 'wash', 0.31);
-  trim.gradient('floor', [x, site.driveway.elevation + 0.012, z + 0.32], span, 1.73, 'pool', 0.43);
-  for (const sign of [-1, 1]) {
-    trim.block('metal', GRAPHITE, [x + sign * (span / 2 - 0.008), 0.79, z + 0.104],
-      [0.016, 1.98, 0.139]);
-  }
-  for (const y of [0.045, 0.683, 1.402]) {
-    trim.block('metal', BRASS, [walk.pivot[0] + 0.033, y, walk.pivot[2]], [0.066, 0.123, 0.055]);
-  }
-}
 
 /** Construct the two-sided leaf in hinge space. Positive yaw takes the pull handle into the garden. */
 export function createPedestrianLeaf(): Group {

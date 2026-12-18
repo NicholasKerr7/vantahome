@@ -1,7 +1,10 @@
 import { terraceSky } from './terraceSky';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BackSide, FogExp2, MathUtils, Mesh, MeshStandardMaterial, ShaderMaterial, Vector3 } from 'three';
+import { BackSide, BufferGeometry, Float32BufferAttribute, FogExp2, MathUtils, Mesh, MeshStandardMaterial, ShaderMaterial, Vector3 } from 'three';
+import site from '../site-layout.json';
+import { parcelGrade } from './parcelGrade';
+import { parcelSections } from './siteGeometry';
 import {
   createCinematicAtmosphereState, updateCinematicAtmosphereState, type CinematicWeather,
 } from './cinematicAtmospherePalette';
@@ -38,6 +41,32 @@ const skyFragment = `
   }
 `;
 
+/** Follow the road grade to its edge, leaving the entire parcel open for the lower-level rooms. */
+function createSurroundingTerrain() {
+  const end = site.road.bounds[1];
+  const sections = [
+    { x: -600, front: 0, back: 0 }, ...parcelSections(),
+    { x: end, front: 0, back: 0 }, { x: 600, front: 0, back: 0 },
+  ];
+  const vertices: number[] = [];
+  const indices: number[] = [];
+  for (const [i, { x, front, back }] of sections.entries()) {
+    const y = parcelGrade(Math.min(x, end)) - 0.145;
+    for (const z of [-600, front, back, 600]) vertices.push(x, y, z);
+    if (i === 0) continue;
+    // Join only the two outside strips. Bridging front to back would slice through the hillside.
+    for (const left of [4 * i - 4, 4 * i - 2]) {
+      const right = left + 4;
+      indices.push(left, left + 1, right, left + 1, right + 1, right);
+    }
+  }
+  const terrain = new BufferGeometry();
+  terrain.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  terrain.setIndex(indices);
+  terrain.computeVertexNormals();
+  return terrain;
+}
+
 /** Use the weather-aware tour sky for open balconies and terraces as well. */
 export function CinematicAtmosphere({ daylight, weather, reducedMotion, terrace = false }: {
   daylight: number;
@@ -48,6 +77,7 @@ export function CinematicAtmosphere({ daylight, weather, reducedMotion, terrace 
   const scene = useThree((state) => state.scene);
   const sky = useRef<Mesh>(null);
   const terrain = useRef<MeshStandardMaterial>(null);
+  const surround = useMemo(() => terrace ? null : createSurroundingTerrain(), [terrace]);
   const visibleDaylight = useRef(daylight);
   const atmosphere = useMemo(createCinematicAtmosphereState, []);
   const fog = useMemo(() => new FogExp2('#e6dfc9', 0.0028), []);
@@ -77,6 +107,7 @@ export function CinematicAtmosphere({ daylight, weather, reducedMotion, terrace 
     };
   }, [scene, fog, terrace]);
   useEffect(() => () => { material.dispose(); }, [material]);
+  useEffect(() => () => { surround?.dispose(); }, [surround]);
 
   useFrame(({ camera }, delta) => {
     visibleDaylight.current = reducedMotion ? daylight
@@ -97,8 +128,7 @@ export function CinematicAtmosphere({ daylight, weather, reducedMotion, terrace 
     <mesh ref={sky} material={material} frustumCulled={false} renderOrder={terrace ? 100 : -100}>
       <sphereGeometry args={[400, 32, 16]} />
     </mesh>
-    {!terrace && <mesh name="cinematic-surrounding-terrain" position={[10, -0.495, -6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <planeGeometry args={[1200, 1200]} />
+    {surround && <mesh name="cinematic-surrounding-terrain" geometry={surround} receiveShadow>
       <meshStandardMaterial ref={terrain} color="#879180" roughness={1} metalness={0} />
     </mesh>}
   </group>;

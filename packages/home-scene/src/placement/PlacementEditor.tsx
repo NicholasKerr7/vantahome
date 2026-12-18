@@ -85,7 +85,7 @@ function PlacementCanvas({ placement, devices, disabled, onChange }: { placement
   const [x, , z] = room.outdoor ? [room.center[0], 0, room.center[1]] : houseWorldPoint([room.center[0], 0, room.center[1]]);
   const draft = buildRuntimeDeviceDefinitions([{ id: PREVIEW_ID, name: 'Placement preview', placement }])[0];
   const existing = useMemo(() => buildRuntimeDeviceDefinitions(devices).filter((device) => device.roomId === room.id), [devices, room.id]);
-  const floor = room.outdoor ? -0.34 : 0;
+  const floor = room.outdoor ? draft.position[1] : 0;
   /** Use actual hit positions for surfaces; shared validation handles wall and ceiling snapping. */
   function pick(event: ThreeEvent<MouseEvent>): void {
     event.stopPropagation();
@@ -111,7 +111,7 @@ function PlacementCanvas({ placement, devices, disabled, onChange }: { placement
         <ringGeometry args={[0.24, 0.31, 48]} /><meshBasicMaterial color="#ce9bff" depthTest={false} transparent opacity={0.95} />
       </mesh>
       <mesh position={[draft.position[0], (draft.position[1] + floor) / 2, draft.position[2]]}>
-        <cylinderGeometry args={[0.009, 0.009, Math.max(0.01, placement.position[1] - floor), 6]} /><meshBasicMaterial color="#b46bff" transparent opacity={0.6} />
+        <cylinderGeometry args={[0.009, 0.009, Math.max(0.01, draft.position[1] - floor), 6]} /><meshBasicMaterial color="#b46bff" transparent opacity={0.6} />
       </mesh>
     </group>
   </Canvas>;

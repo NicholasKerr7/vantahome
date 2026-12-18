@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Matrix4, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
 import siteLayout from '../site-layout.json';
+import { PARCEL_GRADE_BREAKS, parcelGrade } from './parcelGrade';
 import { getEntranceCamera, getGatePosition, getLandscapeCamera, getLandscapeFramingPoints } from './siteGeometry';
+import { loadLandscape } from './testing/loadLandscape';
 
 const VIEWPORTS = [
   { label: 'narrow phone portrait', width: 320, height: 700 },
@@ -28,6 +30,31 @@ function projectSite(aspect: number, fov: number): Vector3[] {
 }
 
 describe('landscape camera fit', () => {
+  it('keeps the actual hillside, terrace, plants and sloping road inside the overview on every viewport', async () => {
+    const scene = await loadLandscape();
+    const point = new Vector3();
+    for (const { label, width, height } of VIEWPORTS) {
+      const pose = getLandscapeCamera(width / height);
+      const camera = new PerspectiveCamera(42, width / height, 0.08, 500);
+      camera.position.set(...pose.position);
+      camera.lookAt(...pose.target);
+      camera.updateMatrixWorld();
+      const projection = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      let extent = 0;
+      scene.traverseVisible(mesh => {
+        if (!(mesh instanceof Mesh)) return;
+        const matrix = new Matrix4().multiplyMatrices(projection, mesh.matrixWorld);
+        const positions = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < positions.count; i++) {
+          point.fromBufferAttribute(positions, i).applyMatrix4(matrix);
+          extent = Math.max(extent, Math.abs(point.x), Math.abs(point.y));
+        }
+      });
+      expect(extent, label).toBeGreaterThan(0.8);
+      expect(extent, label).toBeLessThan(0.91);
+    }
+  });
+
   it.each(VIEWPORTS)('frames the Seaview sign, sliding leaf and piers on $label', ({ width, height }) => {
     const pose = getEntranceCamera(width / height);
     const camera = new PerspectiveCamera(72, width / height, 0.08, 1000);
@@ -97,11 +124,15 @@ describe('occupied landscape framing points', () => {
     const points = getLandscapeFramingPoints();
     const { parcel, road } = siteLayout;
     for (const [x, y] of parcel.vertices) {
-      expect(points).toContainEqual([x, parcel.lawnElevation, -y!]);
-      expect(points).toContainEqual([x, parcel.lawnElevation - parcel.slabThickness, -y!]);
+      expect(points).toContainEqual([x, parcelGrade(x), -y!]);
+      expect(points).toContainEqual([x, parcelGrade(x) - parcel.slabThickness, -y!]);
     }
-    for (const x of [road.bounds[0], road.bounds[1]]) {
-      for (const y of [road.bounds[2], road.bounds[3]]) expect(points).toContainEqual([x, road.elevation, -y!]);
+    for (const x of [road.bounds[0], ...PARCEL_GRADE_BREAKS, road.bounds[1]]) {
+      const surface = road.elevation + (parcelGrade(x) - parcel.lawnElevation);
+      for (const y of [road.bounds[2], road.bounds[3]]) {
+        expect(points).toContainEqual([x, surface, -y!]);
+        expect(points).toContainEqual([x, surface - 0.17, -y!]);
+      }
     }
     const { min, max } = HOUSE_SCENE_BOUNDS;
     for (const x of [min[0], max[0]]) {
@@ -116,10 +147,11 @@ describe('occupied landscape framing points', () => {
   it('includes conservative crown corners and both gate posts', () => {
     const points = getLandscapeFramingPoints();
     for (const [x, y, height] of siteLayout.planting.palms) {
-      for (const xOffset of [-1.6, 1.6]) {
-        for (const zOffset of [-1.6, 1.6]) {
-          expect(points).toContainEqual([x! + xOffset, height! + 1, -y! + zOffset]);
-          expect(points).toContainEqual([x! + xOffset, siteLayout.parcel.lawnElevation, -y! + zOffset]);
+      for (const xOffset of [-2.05, 2.05]) {
+        for (const zOffset of [-2.05, 2.05]) {
+          const grade = parcelGrade(x);
+          expect(points).toContainEqual([x! + xOffset, grade + height + 0.3, -y! + zOffset]);
+          expect(points).toContainEqual([x! + xOffset, grade, -y! + zOffset]);
         }
       }
     }

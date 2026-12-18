@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AUTHORED_DEVICES, DEVICES, ROOMS, getDevice } from './data';
 import { buildRuntimeDeviceDefinitions, canPlaceDeviceInRoom, clampDevicePlacement, createDefaultDevicePlacement, getRuntimePlacements, HOUSE_PLACEMENT_EXCLUSION_BOUNDS, MAX_RUNTIME_DEVICES, parseRuntimePlacedDevices, parseSimulationDevicePlacement, replaceRuntimeDevices, SIMULATION_DEVICE_TEMPLATES, type RuntimePlacedDevice } from './devicePlacement';
+import { parcelSurfaceHeight } from './scene/parcelGrade';
 import { getDeviceFixtureGeometry } from './scene/deviceGeometry';
 import { deviceWorldPoint, practicalLightPoint } from './scene/devicePose';
 
@@ -65,10 +66,25 @@ describe('bounded simulation device placement', () => {
   it('keeps a placed lantern at its own saved location when the arrival light moves', () => {
     const entry = placed('grounds-light', 'grounds');
     const [device] = buildRuntimeDeviceDefinitions([entry]);
-    const [x, y, z] = entry.placement.position;
+    const [x, , z] = entry.placement.position;
+    const y = parcelSurfaceHeight(x, z);
     expect(deviceWorldPoint(device, device.position)).toEqual([x, y, z]);
     expect(practicalLightPoint(device, 0)).toEqual([x, expect.closeTo(y + 0.7134, 5), z]);
   });
+
+  it.each([[24, -5.2, -3.31875], [16, -19.6, -0.223], [21.3, -8, -0.223]])(
+    'seats a saved path light and its hotspot at the displayed grade for %s, %s without changing v1 storage',
+    (x, z, expected) => {
+      const entry = placed('grounds-light', 'grounds');
+      entry.placement.position = [x, -0.35, z];
+      expect(parseSimulationDevicePlacement(entry.placement)).toEqual(entry.placement);
+      const [device] = buildRuntimeDeviceDefinitions([entry]);
+      expect(device.position).toEqual([x, expect.closeTo(expected, 5), z]);
+      expect(device.hotspot[1]).toBeGreaterThan(expected);
+      expect(practicalLightPoint(device, 0)[1]).toBeCloseTo(expected + 0.7134, 5);
+      expect(entry.placement.position).toEqual([x, -0.35, z]);
+    },
+  );
 
   it('moves outdoor drafts to the nearest clear house edge and rejects an overlapping saved pose', () => {
     const base = placed('grounds-light', 'grounds').placement;

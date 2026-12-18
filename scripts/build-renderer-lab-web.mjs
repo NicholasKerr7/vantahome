@@ -52,7 +52,7 @@ export async function buildRendererLabWeb(projectRoot = PROJECT_ROOT) {
   const require = createRequire(join(sceneRoot, 'package.json'));
   const { build } = await import(pathToFileURL(require.resolve('vite')).href);
   const models = Object.fromEntries(await Promise.all(LAB_MODEL_NAMES.map(async (name) => {
-    const folder = ['fixtures', 'solar', 'rain'].includes(name) ? join(projectRoot, 'assets/renderer-lab') : join(sceneRoot, 'public/models');
+    const folder = ['fixtures', 'solar', 'rain', 'landscape'].includes(name) ? join(projectRoot, 'assets/renderer-lab') : join(sceneRoot, 'public/models');
     return [name, await readFile(join(folder, `${name}.glb`))];
   })));
   const scratch = await mkdtemp(join(tmpdir(), 'vantahome-renderer-lab-'));

@@ -10,7 +10,7 @@ describe('packaged comparison weather assets', () => {
   it('loads the authored groups with matching foliage names, wet surfaces, and plant-only weather shadows', async () => {
     const sources = {
       exterior: new URL('../../public/models/exterior.glb', import.meta.url),
-      landscape: new URL('../../public/models/landscape.glb', import.meta.url),
+      landscape: new URL('../../../../assets/renderer-lab/landscape.glb', import.meta.url),
       rain: new URL('../../../../assets/renderer-lab/rain.glb', import.meta.url),
     };
     vi.stubGlobal('window', {

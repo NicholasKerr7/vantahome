@@ -86,7 +86,11 @@ function mergedParticleMesh(geometries, material, name) {
 
 /** Rebuild exact foliage triangles around individual crown/soil anchors with original linear colors. */
 function splitFoliage(scene, landscape, layout, groups) {
-  const palms = layout.planting.palms.map(([x, north, height]) => [x, -0.35 + height * 0.59, -north]);
+  // Lab wind stays registered to the flat comparison scene.
+  const palms = [
+    [-5.0, 20.9, 3.7], [4.1, 20.55, 4.0], [18.8, 20.55, 3.5], [32.2, 7.4, 3.7],
+    [21.9, 1.2, 3.4], [13.0, -3.0, 3.6], [-1.5, -1.5, 3.2],
+  ].map(([x, north, height]) => [x, -0.35 + height * 0.59, -north]);
   const shrubs = layout.planting.shrubs.map(({ a, b }) => [(a[0] + b[0]) / 2, -0.35, -(a[1] + b[1]) / 2]);
   const anchors = [...palms, ...shrubs];
   const buckets = anchors.map(() => ({ positions: [], normals: [], colors: [] }));
@@ -144,7 +148,7 @@ export async function createWeatherAssets(repository, layout, manifest) {
   const modelDirectory = path.join(repository, 'packages/home-scene/public/models');
   const [exterior, landscape] = await Promise.all([
     loadGeometryModel(path.join(modelDirectory, 'exterior.glb')),
-    loadGeometryModel(path.join(modelDirectory, 'landscape.glb')),
+    loadGeometryModel(path.join(repository, 'assets/renderer-lab/landscape.glb')),
   ]);
   const scene = new Scene(); scene.name = 'VantaHome surface-aware property weather';
   const groups = [], landingPoints = [], splashPoints = [], runoffPoints = [];

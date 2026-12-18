@@ -1,7 +1,8 @@
-import { Group, Mesh, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import site from '../site-layout.json';
-import { addEstateBorders } from './estateBorders';
+import { landscapeMesh, loadLandscape } from './testing/loadLandscape';
+import { parcelGrade } from './parcelGrade';
 import { prepareVegetationWind } from './vegetationWind';
 
 /** Signed distance to the nearest side of the verified convex parcel in the scene's X/Z axes. */
@@ -24,25 +25,22 @@ function keepClear(x: number, z: number): boolean {
 }
 
 describe('tropical perimeter planting', () => {
-  it('keeps the perimeter inside the lot, with room for access, palm collars and wind', () => {
-    const detail = new Group();
-    addEstateBorders(detail);
-    expect(detail.children).toHaveLength(3);
+  it('keeps the planted perimeter inside the sloping lot with room for services, the gate and palms', async () => {
+    const detail = await loadLandscape();
     let triangles = 0, obstructions = 0, wall = Infinity, trunk = Infinity;
     const point = new Vector3();
-    for (const node of detail.children) {
-      if (!(node instanceof Mesh)) throw new Error('Expected a shared geometry batch');
+    for (const part of ['edging', 'leaves']) {
+      const node = landscapeMesh(detail, 'estate-border-' + part);
       const positions = node.geometry.getAttribute('position');
-      triangles += node.geometry.index.count / 3;
+      triangles += (node.geometry.index?.count ?? positions.count) / 3;
       for (let i = 0; i < positions.count; i++) {
-        point.fromBufferAttribute(positions, i);
+        point.fromBufferAttribute(positions, i).applyMatrix4(node.matrixWorld);
         const { x, y, z } = point;
         wall = Math.min(wall, wallDistance(x, z));
         for (const [px, py] of site.planting.palms) trunk = Math.min(trunk, Math.hypot(x - px, z + py));
-        if (!Number.isFinite(y) || y > 1 || !keepClear(x, z)) obstructions++;
+        const height = y - parcelGrade(x);
+        if (!Number.isFinite(height) || height < -0.001 || height > 1.25 || !keepClear(x, z)) obstructions++;
       }
-      node.geometry.dispose();
-      node.material.dispose();
     }
     expect(wall).toBeGreaterThan(0.39);
     expect(trunk).toBeGreaterThan(0.67);
@@ -50,11 +48,10 @@ describe('tropical perimeter planting', () => {
     expect(triangles).toBeLessThan(16000);
   });
 
-  it('attaches wind only to living plants and restores their materials when leaving the property', () => {
-    const detail = new Group();
-    addEstateBorders(detail);
-    const leaves = detail.getObjectByName('estate-border-leaves') as Mesh;
-    const mulch = detail.getObjectByName('estate-border-edging') as Mesh;
+  it('attaches wind only to living plants and restores their materials when leaving the property', async () => {
+    const detail = await loadLandscape();
+    const leaves = landscapeMesh(detail, 'estate-border-leaves');
+    const mulch = landscapeMesh(detail, 'estate-border-edging');
     const original = leaves.material;
     const rigid = mulch.material;
     const wind = prepareVegetationWind(detail);
@@ -63,8 +60,5 @@ describe('tropical perimeter planting', () => {
     expect(mulch.material).toBe(rigid);
     wind.dispose();
     expect(leaves.material).toBe(original);
-    for (const node of detail.children) {
-      if (node instanceof Mesh) { node.geometry.dispose(); node.material.dispose(); }
-    }
   });
 });

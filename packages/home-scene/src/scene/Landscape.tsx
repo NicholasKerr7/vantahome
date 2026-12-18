@@ -1,3 +1,5 @@
+import { useInteriorView } from '../InteriorInspection';
+import { showsSuiteMarker } from './suiteViews';
 import { SceneModelLoader } from './SceneModelLoader';
 import { FULL_SCENE_ACCESS, canViewSceneDevice } from '../sceneAccess';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -14,18 +16,16 @@ import { prepareVegetationWind, type VegetationWind } from './vegetationWind';
 import { prepareCinematicMaterials } from './cinematicMaterials';
 import { presentationGateLevel } from './cinematicPresentation';
 import type { CinematicTourFrame } from './cinematicTour';
-import { RoadMarkings } from './RoadMarkings';
-import { fitEstateGrounds } from './estateGrounds';
+import { disposeEstateGrounds, fitEstateGrounds } from './estateGrounds';
 import { fitMovingGate } from './estateGate';
 import { disposeHouseDetail } from './houseExterior';
 import { illuminateTrim } from './houseTrim';
 import { readLightAppearance } from '../lightAppearance';
-import { replaceBakedPavilion, disposePavilionReplacement } from './pavilionReplacement';
 import { PEDESTRIAN_GATE_ID } from '../pedestrianGate';
 import { createPedestrianLeaf, pedestrianAngle } from './pedestrianEntrance';
 import { advanceGateMotion } from './gateMotion';
 
-type LandscapeProps = Pick<HouseSceneProps, 'access' | 'view' | 'roomId' | 'deviceStates' | 'selectedDevice' | 'quickDeviceId' | 'hotspotControlMode' | 'reducedMotion' | 'onSelectDevice' | 'cinematic' | 'interactionDisabled'> & { suspended?: boolean; windSpeedKmh?: number; windDirectionDeg?: number; tourFrame?: CinematicTourFrame };
+type LandscapeProps = Pick<HouseSceneProps, 'access' | 'view' | 'roomId' | 'deviceStates' | 'selectedDevice' | 'quickDeviceId' | 'hotspotControlMode' | 'reducedMotion' | 'onSelectDevice' | 'cinematic' | 'interactionDisabled'> & { allowInterior: boolean; suspended?: boolean; windSpeedKmh?: number; windDirectionDeg?: number; tourFrame?: CinematicTourFrame };
 const gateLayout = siteLayout.runtime.gate;
 
 /** Clone cached GLTF objects so shadows and parenting remain local to this scene. */
@@ -41,23 +41,19 @@ function prepareLandscapeModel(source: Object3D): Object3D {
 }
 
 /** Render the traced parcel and move the Blender gate leaf along its real track. */
-export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStates, selectedDevice, quickDeviceId, hotspotControlMode = 'quick', interactionDisabled = false, reducedMotion, suspended = false, onSelectDevice, windSpeedKmh = 0, windDirectionDeg = 0, cinematic = false, tourFrame }: LandscapeProps) {
+export function Landscape({ allowInterior, access = FULL_SCENE_ACCESS, view, roomId, deviceStates, selectedDevice, quickDeviceId, hotspotControlMode = 'quick', interactionDisabled = false, reducedMotion, suspended = false, onSelectDevice, windSpeedKmh = 0, windDirectionDeg = 0, cinematic = false, tourFrame }: LandscapeProps) {
   const [{ scene: site }, { scene: leaf }] = useLoader(SceneModelLoader, ['landscape', 'gate']);
   const { preparedSite, grounds } = useMemo(() => {
     const copy = prepareLandscapeModel(site);
-    replaceBakedPavilion(copy);
-    return { preparedSite: copy, grounds: fitEstateGrounds(copy) };
-  }, [site]);
+    return { preparedSite: copy, grounds: fitEstateGrounds(copy, false, allowInterior) };
+  }, [site, allowInterior]);
   const pedestrian = useMemo(createPedestrianLeaf, []);
   const { preparedLeaf, gateFinish } = useMemo(() => {
     const copy = prepareLandscapeModel(leaf);
     return { preparedLeaf: copy, gateFinish: fitMovingGate(copy) };
   }, [leaf]);
-  useEffect(() => () => {
-    disposeHouseDetail(grounds);
-    disposeHouseDetail(pedestrian);
-    disposePavilionReplacement(preparedSite);
-  }, [grounds, pedestrian, preparedSite]);
+  useEffect(() => () => disposeEstateGrounds(grounds), [grounds]);
+  useEffect(() => () => disposeHouseDetail(pedestrian), [pedestrian]);
   useEffect(() => () => disposeHouseDetail(gateFinish), [gateFinish]);
   useLayoutEffect(() => {
     const siteFinish = prepareCinematicMaterials(preparedSite);
@@ -105,7 +101,8 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
   }, [cinematic, canViewGate, gate.level]);
   // R3F must not reapply the target transform on every control update; animation owns it.
   const initialPosition = useRef(getGatePosition(gate.level));
-  const showHotspot = !interactionDisabled && !cinematic && canViewGate && roomId === 'grounds' && (view === 'exterior' || view === 'immersive');
+  const { markers, suite } = useInteriorView();
+  const showHotspot = markers && showsSuiteMarker(suite, 'entry-gate') && !interactionDisabled && !cinematic && canViewGate && roomId === 'grounds' && (view === 'exterior' || view === 'immersive');
   const gateDevice = getDevice('entry-gate');
   const hotspot = gateDevice ? hotspotPresentation(gateDevice, gate) : null;
 
@@ -127,7 +124,6 @@ export function Landscape({ access = FULL_SCENE_ACCESS, view, roomId, deviceStat
 
   return <group name="seaview-landscape">
     <primitive object={preparedSite} />
-    <RoadMarkings />
     <primitive object={pedestrian} onClick={!interactionDisabled && canViewSide && !cinematic ? (event: ThreeEvent<MouseEvent>) => {
       event.stopPropagation();
       onSelectDevice(PEDESTRIAN_GATE_ID);

@@ -1,15 +1,26 @@
 # VantaHome implementation backlog
 
-Maintained December 17, 2026. This is the current delivery queue, not a claim that
+Maintained December 18, 2026. This is the current delivery queue, not a claim that
 every undiscovered defect has been found. Start with [working context](WORKING_CONTEXT.md)
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Hillside and garden suite — on-device checks
+
+- Inspect the new Landscape, arrival bridge, terrace, six garden suite
+  interiors and return to Entrance on a future iPhone build. Check the tour
+  in wind and rain and repeat the stationary and moving performance runs.
+  The ground and upper cutaways still match the unchanged Blender scenes.
+- The garden suite currently shares architectural views only. A separately
+  controlled floor would require a room and access model, a new cutaway
+  and explicit device assignments before enabling any controls.
+
 ## Exterior cameras — revised angles after Preview 139
 
-- The separate Seaview Blender study at `43463b0` can be used to compare
-  framing for CAM 01–09. Its offline renders leave the staging and phone
-  checks below outstanding.
+- The hillside supersedes the flat Blender study at `43463b0`. Camera Center
+  uses updated daytime previews. Inspect CAM 04 at the new bridge, where
+  the handrail masks part of the paving. These simulated views do not
+  establish physical security coverage.
 - Build a fresh preview for the revised layout. Retire the local Preview 139
   package, which still expects the separate walk-in gate camera. The current
   client supports v4 (136 authored devices) and v5 (142). Update clients

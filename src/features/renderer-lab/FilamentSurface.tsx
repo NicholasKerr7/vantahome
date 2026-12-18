@@ -16,7 +16,7 @@ import { theme } from '../../theme/theme';
 const ASSETS = {
   upper: require('../../../packages/home-scene/public/models/upper.glb'),
   exterior: require('../../../packages/home-scene/public/models/exterior.glb'),
-  landscape: require('../../../packages/home-scene/public/models/landscape.glb'),
+  landscape: require('../../../assets/renderer-lab/landscape.glb'),
   gate: require('../../../packages/home-scene/public/models/gate.glb'),
   fixtures: require('../../../assets/renderer-lab/fixtures.glb'),
   rain: require('../../../assets/renderer-lab/rain.glb'),

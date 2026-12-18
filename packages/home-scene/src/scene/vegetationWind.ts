@@ -1,5 +1,5 @@
 import { Mesh, MeshDepthMaterial, MeshDistanceMaterial, RGBADepthPacking, Vector2, type Material, type Object3D } from 'three';
-import siteLayout from '../site-layout.json';
+import { PARCEL_GRADE_GLSL, parcelGrade } from './parcelGrade';
 import { weatherMagnitude, windTravelDirection } from './weatherGeometry';
 
 interface WindUniforms {
@@ -15,38 +15,55 @@ export interface VegetationWind {
 }
 
 const plantMaterialNames = new Set(['Site Leaf dark', 'Site Leaf light', 'Site Leaf middle', 'Site Trunk', 'Site Bark']);
-const crownLookup = siteLayout.planting.palms.map(([x, north, height], index) => `
-  float distance${index} = distance(point.xz, vec2(${x!.toFixed(4)}, ${(-north!).toFixed(4)}));
-  if (distance${index} < nearest) { nearest = distance${index}; crown = vec3(${x!.toFixed(4)}, ${(siteLayout.parcel.lawnElevation + height! * 0.72).toFixed(4)}, ${(-north!).toFixed(4)}); }
+// World-space crown centres from the six edited Blender trunk end rings.
+// Shared phase and bend keep the fronds attached to their stem as gusts pass.
+const palmCrowns = [
+  [-3.181, 2.296, -20.309], [3.895, 2.510, -20.554], [18.954, -0.294, -20.686],
+  [31.600, -1.321, -5.592], [23.451, -0.851, -1.716], [12.717, 1.194, 4.319],
+] as const;
+const crownLookup = palmCrowns.map(([x, y, z], index) => `
+  float distance${index} = distance(point.xz, vec2(${x.toFixed(3)}, ${z.toFixed(3)}));
+  if (distance${index} < nearest) {
+    nearest = distance${index};
+    crown = vec3(${x.toFixed(3)}, ${(y - parcelGrade(x)).toFixed(4)}, ${z.toFixed(3)});
+  }
 `).join('');
-const windShader = `
+
+/** Select the motion profile per batch so border plants below a crown never bend like a palm. */
+function windShader(palm: boolean): string {
+  return `
+  ${PARCEL_GRADE_GLSL}
   uniform float landscapeTime; uniform float landscapeWind; uniform vec2 landscapeDirection;
   vec3 landscapeBend(vec3 point) {
+    float rootHeight = max(0., point.y - parcelGrade(point.x));
+    ${palm ? `
     float nearest = 1000.; vec3 crown = vec3(0.);
     ${crownLookup}
-    float rootHeight = max(0., point.y - ${siteLayout.parcel.lawnElevation.toFixed(3)});
-    float palm = step(1.0, point.y) * (1.0 - step(2.0, nearest));
-    float phase = palm > .5 ? crown.x * .63 + crown.z * .41 : floor(point.x*1.8)*.57 + floor(point.z*1.8)*.43;
-    float crownHeight = max(.5, crown.y - ${siteLayout.parcel.lawnElevation.toFixed(3)});
-    float bend = palm > .5 ? pow(clamp(rootHeight/crownHeight,0.,1.),2.) * .085 : pow(clamp(rootHeight/.65,0.,1.),2.) * .025;
+    float phase = crown.x * .63 + crown.z * .41;
+    float bend = pow(clamp(rootHeight/crown.y,0.,1.),2.) * .085;
+    ` : `
+    float phase = floor(point.x*1.8)*.57 + floor(point.z*1.8)*.43;
+    float bend = pow(clamp((rootHeight-.057)/.65,0.,1.),2.) * .025;
+    `}
     // Gusts relax around a downwind mean instead of bending equally into the incoming wind.
     float gust = .62 + sin(landscapeTime*.95 + phase)*.25 + sin(landscapeTime*.41 + phase*1.7)*.13;
     point.xz += landscapeDirection * landscapeWind * bend * gust;
     // Fronds flutter away from their supported crown; no movement is added at the trunk root.
-    float leafTip = palm * smoothstep(.12,1.25,nearest);
-    point.y += sin(landscapeTime*2.2 + phase + nearest*3.4) * landscapeWind * leafTip * .027;
+    ${palm ? `float leafTip = smoothstep(.12,1.25,nearest) * smoothstep(.1,.6,rootHeight);
+    point.y += sin(landscapeTime*2.2 + phase + nearest*3.4) * landscapeWind * leafTip * .027;` : ''}
     return point;
   }
 `;
+}
 
 /** Add identical deformation to visible and shadow shaders without altering cached GLTF materials. */
-function applyWindShader(material: Material, uniforms: WindUniforms): void {
+function applyWindShader(material: Material, uniforms: WindUniforms, palm: boolean): void {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = windShader + shader.vertexShader;
+    shader.vertexShader = windShader(palm) + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = landscapeBend(transformed);');
   };
-  material.customProgramCacheKey = () => 'vantahome-rooted-vegetation-wind-v2';
+  material.customProgramCacheKey = () => `vantahome-rooted-vegetation-wind-v3-${palm ? 'palm' : 'border'}`;
 }
 
 /** Animate only the named botanical batches; all foundations, pots and architecture remain untouched. */
@@ -63,12 +80,13 @@ export function prepareVegetationWind(root: Object3D): VegetationWind {
     const originalDistance = node.customDistanceMaterial;
     const originalCulling = node.frustumCulled;
     const material = originalMaterial.clone();
-    applyWindShader(material, uniforms);
+    const palm = node.name.startsWith('estate-palm-');
+    applyWindShader(material, uniforms, palm);
     node.material = material;
     const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
     const distance = new MeshDistanceMaterial();
-    applyWindShader(depth, uniforms);
-    applyWindShader(distance, uniforms);
+    applyWindShader(depth, uniforms, palm);
+    applyWindShader(distance, uniforms, palm);
     node.customDepthMaterial = depth;
     node.customDistanceMaterial = distance;
     ownedMaterials.push(material, depth, distance);

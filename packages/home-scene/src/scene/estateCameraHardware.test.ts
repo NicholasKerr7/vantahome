@@ -1,34 +1,38 @@
-import { readFileSync } from 'node:fs';
-import { Color, DoubleSide, Group, Mesh, PerspectiveCamera, Raycaster, Texture, Vector3, type Object3D } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Color, DoubleSide, Group, Mesh, PerspectiveCamera, Raycaster, Vector3, type Object3D } from 'three';
 import { expect, it } from 'vitest';
 import { getDevice } from '../data';
 import { ESTATE_CAMERA_IDS } from '../estateCameras';
 import { HOUSE_POSE } from '../housePose';
 import { EMPTY_SCENE_ACCESS, FULL_SCENE_ACCESS } from '../sceneAccess';
 import { cameraMount, createEstateCameras, updateCameraLamps } from './estateCameraHardware';
-import { fitEstateGrounds } from './estateGrounds';
+import { disposeEstateGrounds, fitEstateGrounds } from './estateGrounds';
 import { createHouseExterior, disposeHouseDetail } from './houseExterior';
 import { createPavilionArchitecture, createPavilionDoors, createPavilionRoof } from './pavilionArchitecture';
 import { PAVILION_ROTATION, PAVILION_SITE } from './pavilionLayout';
-import { disposePavilionReplacement, replaceBakedPavilion } from './pavilionReplacement';
+import { parcelGrade } from './parcelGrade';
 import { siteBearingDirection } from './siteOrientation';
+import { loadLandscape } from './testing/loadLandscape';
 
 type Point = [number, number, number];
 type CameraId = typeof ESTATE_CAMERA_IDS[number];
 
-/** Match the vertical angles of the rendered stills. Check the edges of each approach as well as its center. */
+// Check a standing person on the hillside. The bridge and house entrances stay at upper grade.
+function onLawn(x: number, z: number): Point {
+  return [x, parcelGrade(x) + 1.35, z];
+}
+
+/** Aim above the new hillside and arrival bridge. Check each approach as well as its center. */
 const views: Record<CameraId, { fov: number; aim: Point; checks: Point[] }> = {
   'entry-camera': {
     fov: 37, aim: [-9.15, 0.45, -21.4],
     checks: [-12.55, -11.45, -10.93, -6.53].flatMap(x => [-0.15, 1.52].map(y => [x, y, -22.12] as Point)),
   },
-  'south-wall-camera': { fov: 84, aim: [15, 0.65, -1.18], checks: [[19, 1, 0], [16, 1, 3], [9, 1, 6]] },
+  'south-wall-camera': { fov: 84, aim: [15, -0.7, -1.18], checks: [onLawn(19, 0), onLawn(16, 3), onLawn(9, 6)] },
   'drive-camera': { fov: 78, aim: [0.75, 0.35, -8.7], checks: [[-7, 1, -17], [-2, 1, -8], [1, 1, -4]] },
-  'arrival-camera': { fov: 55, aim: [18.9, 0.35, -19.25], checks: [[17, 1, -19], [19, 1, -18]] },
+  'arrival-camera': { fov: 55, aim: [18.9, 0.75, -19.25], checks: [[17, 1, -19], [19, 1, -18]] },
   'veranda-camera': { fov: 77, aim: [15.97, 1.15, -8.41], checks: [[16, 1.6, -8.5], [16.7, 1, -9]] },
   'terrace-camera': { fov: 76, aim: [3.65, 0.95, -8.46], checks: [[3.2, 1, -8], [3.2, 1, -9.5]] },
-  'garden-camera': { fov: 80, aim: [26.33, 0.35, -13.13], checks: [[33, 1, -12], [23, 1, -1], [19, 1, -12]] },
+  'garden-camera': { fov: 80, aim: [26.33, -3.389, -13.13], checks: [onLawn(33, -12), onLawn(23, -1), onLawn(20.9, -12)] },
   'rear-camera': { fov: 73, aim: [11.178, 0.6, 2.856], checks: [[10, 1, 7], [15, 1, 4], [17, 1, 2]] },
   'pavilion-camera': { fov: 37, aim: [3.1, 1.08, 5.3], checks: [[2.9, 1, 4.6], [4.65, 1, 8.7]] },
 };
@@ -50,22 +54,14 @@ function checkFraming(id: CameraId, pivot: Vector3, lens: Vector3, solids: Objec
   }
 }
 
-/** Decode the shipped buildings without network requests or an image decoder. */
-async function readModel(name: 'landscape' | 'exterior') {
-  const bytes = readFileSync(new URL(`../../public/models/${name}.glb`, import.meta.url));
-  const loader = new GLTFLoader().register(() => ({ name: 'GeometryOnly', loadTexture: async () => new Texture() }));
-  return (await loader.parseAsync(Uint8Array.from(bytes).buffer, '')).scene;
-}
-
 it('keeps each bracket on solid material and its central sightline clear of the rotated house and grounds', async () => {
-  const landscape = await readModel('landscape');
-  const house = await readModel('exterior');
+  const landscape = await loadLandscape();
+  const house = await loadLandscape('exterior');
   house.getObjectByName('floor-site')?.removeFromParent();
   const facade = createHouseExterior(house);
   house.add(facade);
   house.rotation.set(...HOUSE_POSE.rotation);
   house.position.set(...HOUSE_POSE.position);
-  replaceBakedPavilion(landscape);
   const grounds = fitEstateGrounds(landscape, true);
   const pavilion = new Group();
   pavilion.add(createPavilionArchitecture(), createPavilionDoors(), createPavilionRoof());
@@ -99,8 +95,8 @@ it('keeps each bracket on solid material and its central sightline clear of the 
     const sightline = new Raycaster(pivot, lens, 0, target.length());
     expect(sightline.intersectObjects(solids, false).map(hit => hit.object.name), id).toEqual([]);
   }
-  for (const group of [grounds, facade, pavilion]) disposeHouseDetail(group);
-  disposePavilionReplacement(landscape);
+  disposeEstateGrounds(grounds);
+  for (const group of [facade, pavilion]) disposeHouseDetail(group);
 });
 
 it('omits layout-only hardware and lights only the authorized, armed cameras', () => {

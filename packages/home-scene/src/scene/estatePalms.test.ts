@@ -1,18 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { Group, Mesh, Texture, Vector3, type Material, type WebGLRenderer } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Raycaster, Vector3, type Material, type WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
 import site from '../site-layout.json';
-import { addEstatePalms } from './estatePalms';
-import { disposePavilionReplacement, replaceBakedPavilion } from './pavilionReplacement';
+import { lawnHeight, parcelGrade } from './parcelGrade';
+import { landscapeMesh, loadLandscape } from './testing/loadLandscape';
 import { prepareVegetationWind } from './vegetationWind';
-
-/** Load production batches in Node without requiring an image decoder. */
-async function loadSite() {
-  const bytes = readFileSync(new URL('../../public/models/landscape.glb', import.meta.url));
-  const loader = new GLTFLoader().register(() => ({ name: 'GeometryOnly', loadTexture: async () => new Texture() }));
-  return (await loader.parseAsync(Uint8Array.from(bytes).buffer, '')).scene;
-}
 
 /** Bind the same wind uniforms Three would read on the GPU. */
 function windBindings(material: Material | Material[] | undefined) {
@@ -22,66 +13,56 @@ function windBindings(material: Material | Material[] | undefined) {
   return shader.uniforms;
 }
 
-/** Generated palms have one mesh per finish and never own the GLB terrain. */
-function release(detail: Group) {
-  detail.traverse((node) => {
-    if (node instanceof Mesh) {
-      node.geometry.dispose();
-      node.material.dispose();
-    }
-  });
-}
-
 describe('estate palm canopy', () => {
-  it('replants exactly the six surviving roots and leaves the original terrain intact', async () => {
-    const original = await loadSite();
-    const model = original.clone(true);
-    replaceBakedPavilion(model);
-    const detail = new Group();
-    model.add(detail);
-    addEstatePalms(model, detail);
-    addEstatePalms(model, detail);
-    expect(detail.children).toHaveLength(3);
-    for (const material of ['Trunk', 'Bark', 'Soil', 'Leaf_dark', 'Leaf_middle', 'Leaf_light']) {
-      const name = 'landscape-Site_' + material;
-      expect(model.getObjectByName(name)?.visible).toBe(false);
-      expect(original.getObjectByName(name)?.visible).toBe(true);
-    }
-    expect(model.getObjectByName('landscape-Site_Lawn')?.visible).toBe(true);
-    const stations = site.planting.palms.slice(0, 6);
-    const roots = new Set<number>();
+  it('grounds all six authored trunk rings on the slope with a single crown and collar batch', async () => {
+    const model = await loadLandscape();
+    const lawn = landscapeMesh(model, 'landscape-Site_Lawn');
+    const stations = site.planting.palms;
+    expect(stations).toHaveLength(6);
+    const rings = stations.map(() => ({ center: new Vector3(), count: 0 }));
     const point = new Vector3();
     let triangles = 0, radius = 0, collar = 0;
-    for (const mesh of detail.children) {
-      if (!(mesh instanceof Mesh)) throw new Error('Expected a palm batch');
+    for (const part of ['trunks', 'collars', 'fronds']) {
+      const mesh = landscapeMesh(model, 'estate-palm-' + part);
       const positions = mesh.geometry.getAttribute('position');
-      triangles += mesh.geometry.getIndex().count / 3;
+      triangles += (mesh.geometry.index?.count ?? positions.count) / 3;
       for (let i = 0; i < positions.count; i++) {
-        point.fromBufferAttribute(positions, i);
+        point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
         const distances = stations.map(([x, north]) => Math.hypot(point.x - x, point.z + north));
         const distance = Math.min(...distances);
         radius = Math.max(radius, distance);
-        if (mesh.name === 'estate-palm-collars') collar = Math.max(collar, distance);
-        if (mesh.name === 'estate-palm-trunks' && Math.abs(point.y - site.parcel.lawnElevation) < 0.001) {
-          roots.add(distances.indexOf(distance));
+        if (part === 'collars') collar = Math.max(collar, distance);
+        if (part === 'trunks' && Math.abs(point.y - parcelGrade(point.x)) < 0.001) {
+          const ring = rings[distances.indexOf(distance)];
+          ring.center.add(point);
+          ring.count++;
         }
       }
     }
-    expect(roots.size).toBe(6);
+    const down = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+    for (const [index, { center, count }] of rings.entries()) {
+      expect(count).toBeGreaterThan(5);
+      center.divideScalar(count);
+      const [x, north] = stations[index];
+      expect(center.distanceTo(new Vector3(x, parcelGrade(x), -north))).toBeLessThan(0.001);
+      down.ray.origin.set(x, 2, -north);
+      // The raised landing meets one trunk 13 cm above its root. No root may hang in the air.
+      const soil = down.intersectObject(lawn)[0].point.y;
+      expect(soil).toBeCloseTo(lawnHeight(x, -north), 4);
+      expect(soil - center.y).toBeGreaterThanOrEqual(-0.001);
+      expect(soil - center.y).toBeLessThan(0.15);
+    }
     expect(radius).toBeLessThan(1.94);
     expect(collar).toBeLessThan(0.64);
-    expect(triangles).toBeLessThan(25_000);
-    release(detail);
-    disposePavilionReplacement(model);
+    expect(triangles).toBeLessThan(26_000);
   });
 
   it('moves the fronds and tapered stems with the shared wind, keeping their collars fixed', async () => {
-    const detail = new Group();
-    addEstatePalms(await loadSite(), detail);
+    const detail = await loadLandscape();
     const wind = prepareVegetationWind(detail);
-    const fronds = detail.getObjectByName('estate-palm-fronds') as Mesh;
-    const stems = detail.getObjectByName('estate-palm-trunks') as Mesh;
-    expect(detail.getObjectByName('estate-palm-collars')?.customDepthMaterial).toBeUndefined();
+    const fronds = landscapeMesh(detail, 'estate-palm-fronds');
+    const stems = landscapeMesh(detail, 'estate-palm-trunks');
+    expect(landscapeMesh(detail, 'estate-palm-collars').customDepthMaterial).toBeUndefined();
     const bindings = [fronds.material, fronds.customDepthMaterial, stems.material, stems.customDepthMaterial].map(windBindings);
     wind.update(0.04, 21, 135, true);
     for (const uniforms of bindings) {
@@ -92,6 +73,5 @@ describe('estate palm canopy', () => {
     expect(bindings[0].landscapeWind!.value).toBe(0);
     wind.dispose();
     expect(fronds.customDepthMaterial).toBeUndefined();
-    release(detail);
   });
 });

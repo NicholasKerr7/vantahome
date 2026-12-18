@@ -58,8 +58,11 @@ describe('Landscape rendering budget', () => {
   it('keeps the full site and projected shadows inside a padded receiver', () => {
     const { position: [cx, height, cz], size: [width, depth] } = landscapeShadowBounds();
     expect(height).toBe(SHADOW_FLOOR);
+    // The edited downhill edge reaches −4.72 m. No part may fall through the shadow receiver.
+    expect(height).toBeLessThan(-4.72);
     expect(width * depth).toBeLessThan(4000);
     for (const [x, y, z] of getLandscapeFramingPoints()) {
+      expect(y).toBeGreaterThan(height);
       const distance = (y - height) / 26;
       expect(Math.abs(x + 12 * distance - cx)).toBeLessThan(width / 2 - 3);
       expect(Math.abs(z - 16 * distance - cz)).toBeLessThan(depth / 2 - 3);

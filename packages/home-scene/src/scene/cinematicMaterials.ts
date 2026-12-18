@@ -1,13 +1,15 @@
 import { Mesh, MeshStandardMaterial, type Material, type Object3D } from 'three';
-import site from '../site-layout.json';
+import { PARCEL_GRADE_GLSL } from './parcelGrade';
 
 // Only the cut face below grass level receives a graphite plinth and a fine bronze reveal.
 const parcelEdge = `
-  float depthBelowGrass = ${site.parcel.lawnElevation.toFixed(4)} - cinematicSurfacePosition.y;
+  vec3 face = abs(cross(dFdx(cinematicSurfacePosition), dFdy(cinematicSurfacePosition)));
+  float depthBelowGrass = parcelGrade(cinematicSurfacePosition.x) - cinematicSurfacePosition.y;
   float antialias = max(fwidth(depthBelowGrass), 0.001);
   float reveal = 1.0 - smoothstep(0.006, 0.01 + antialias, abs(depthBelowGrass - 0.093));
   vec3 edgeColor = mix(vec3(0.028, 0.024, 0.033), vec3(0.29, 0.19, 0.104), reveal * min(1.0, 0.02 / antialias));
-  diffuseColor.rgb = mix(diffuseColor.rgb, edgeColor, smoothstep(0.001, 0.021, depthBelowGrass));
+  float verticalEdge = step(face.y, max(face.x, face.z));
+  diffuseColor.rgb = mix(diffuseColor.rgb, edgeColor, verticalEdge * smoothstep(0.001, 0.021, depthBelowGrass));
 `;
 
 interface SurfaceFinish {
@@ -180,6 +182,7 @@ function applySurfaceGrain(material: MeshStandardMaterial, source: MeshStandardM
       cinematicSurfacePosition = (modelMatrix * cinematicWorldPosition).xyz;
     `);
     shader.fragmentShader = `${surfaceFunctions}
+      ${finish.profile === 'lawn' ? PARCEL_GRADE_GLSL : ''}
       vec2 cinematicFinishDetail(vec2 point) { ${detail.shader} }
       ${shader.fragmentShader}`;
     shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
@@ -200,7 +203,7 @@ function applySurfaceGrain(material: MeshStandardMaterial, source: MeshStandardM
     `);
   };
   // All generated shader constants participate; roughness/reflection remain normal uniforms.
-  material.customProgramCacheKey = () => `${previousKey}:cinematic-surface-v3:${finish.profile}:${finish.grain}:${detail.roughness}:${detail.relief}`;
+  material.customProgramCacheKey = () => `${previousKey}:cinematic-surface-v4:${finish.profile}:${finish.grain}:${detail.roughness}:${detail.relief}`;
 }
 
 /** Enhance selected physical finishes on an already-cloned model without touching cached assets or device state. */

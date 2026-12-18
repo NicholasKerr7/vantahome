@@ -8,7 +8,7 @@ import {
 import { PAVILION_EQUIPMENT, PAVILION_SITE, PAVILION_ROTATION } from '../scene/pavilionLayout';
 import { createHouseExterior, HOUSE_DETAIL, disposeHouseDetail } from '../scene/houseExterior';
 import { disposeInteriors, fitInteriors } from '../scene/interiorRooms';
-import { fitEstateGrounds, GROUNDS_DETAIL } from '../scene/estateGrounds';
+import { disposeEstateGrounds, fitEstateGrounds, GROUNDS_DETAIL } from '../scene/estateGrounds';
 import { disposePavilionReplacement, replaceBakedPavilion } from '../scene/pavilionReplacement';
 import { disposeRoomGeometry, isolateRoomGeometry } from '../scene/roomPrivacy';
 import { disposePlanWalls, finishPlanWalls } from '../scene/planWalls';
@@ -51,7 +51,8 @@ export function preparePlacementModel(scenes: readonly Object3D[], room: RoomDef
   }
   const model = new Group();
   const landscape = scenes[0]!.clone(true);
-  replaceBakedPavilion(landscape);
+  // Older placement models contain the retired structure, the edited property is already clear.
+  if (!landscape.getObjectByName('estate-lower-shell')) replaceBakedPavilion(landscape);
   fitEstateGrounds(landscape, true);
   const house = scenes[1]!.clone(true);
   house.userData = { ...house.userData, placementKeepOut: true };
@@ -78,7 +79,7 @@ export function disposePlacementModel(model: Object3D): void {
     return disposeRoomGeometry(model);
   }
   disposeHouseDetail(model.getObjectByName(HOUSE_DETAIL));
-  disposeHouseDetail(model.getObjectByName(GROUNDS_DETAIL));
+  disposeEstateGrounds(model.getObjectByName(GROUNDS_DETAIL));
   disposePavilionArchitecture(pavilion);
   disposePavilionReplacement(model);
 }

@@ -1,5 +1,6 @@
 import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
 import siteLayout from '../site-layout.json';
+import { lawnHeight, PARCEL_WALKS, parcelGrade } from './parcelGrade';
 import { PAVILION_ROOF_CORNERS } from './pavilionLayout';
 import { precipitationRatePerHour } from '../environment/precipitation';
 import type { WeatherSnapshot } from '../environment/types';
@@ -12,12 +13,14 @@ export type SceneWeather = Pick<WeatherSnapshot,
 
 export type WeatherPoint = [number, number];
 export const RAIN_CEILING = 13;
-export const RAIN_FLOOR = siteLayout.parcel.lawnElevation + 0.025;
+const groundClearance = 0.025;
 export const PARCEL_POINTS: WeatherPoint[] = siteLayout.parcel.vertices.map(([x, y]) => [x!, -y!]);
+export const RAIN_FLOOR = Math.min(...PARCEL_POINTS.map(([x]) => parcelGrade(x))) + groundClearance;
 const roofX = PAVILION_ROOF_CORNERS.map(([x]) => x);
 const roofZ = PAVILION_ROOF_CORNERS.map(([, , z]) => z);
 type RoofEnvelope = { minX: number; maxX: number; minZ: number; maxZ: number; height: number };
 const ROOF_ENVELOPES: readonly RoofEnvelope[] = [
+  ...PARCEL_WALKS.map((walk) => ({ ...walk, height: walk.height + groundClearance })),
   // Extend the moving house envelope by 70 cm for overhang and 5 cm for roof clearance.
   { minX: HOUSE_SCENE_BOUNDS.min[0] - 0.7, maxX: HOUSE_SCENE_BOUNDS.max[0] + 0.7,
     minZ: HOUSE_SCENE_BOUNDS.min[2] - 0.7, maxZ: HOUSE_SCENE_BOUNDS.max[2] + 0.7,
@@ -70,8 +73,8 @@ export function createWeatherAnchors(count: number): WeatherPoint[] {
 }
 
 /** Find the highest roof touched by a conservative path corridor, including authored overhangs. */
-function roofHeightForCorridor(minX: number, maxX: number, minZ: number, maxZ: number): number {
-  let landing = RAIN_FLOOR;
+function roofHeightForCorridor(minX: number, maxX: number, minZ: number, maxZ: number, groundHeight: number): number {
+  let landing = groundHeight + groundClearance;
   for (const roof of ROOF_ENVELOPES) {
     if (maxX >= roof.minX && minX <= roof.maxX && maxZ >= roof.minZ && minZ <= roof.maxZ) {
       landing = Math.max(landing, roof.height);
@@ -82,7 +85,7 @@ function roofHeightForCorridor(minX: number, maxX: number, minZ: number, maxZ: n
 
 /** End vertical rain above roof envelopes so water cannot fall through furnished rooms or the pavilion. */
 export function weatherLandingHeight(x: number, z: number): number {
-  return roofHeightForCorridor(x, x, z, z);
+  return roofHeightForCorridor(x, x, z, z, lawnHeight(x, z));
 }
 
 /** Keep a complete wind-drift corridor above roofs, including streak tails and snow flutter. */
@@ -94,7 +97,9 @@ export function weatherWindLandingHeight(x: number, z: number, windSpeedKmh: num
   const maxX = Math.max(x, x - travelX * drift) + padding;
   const minZ = Math.min(z, z - travelZ * drift) - padding;
   const maxZ = Math.max(z, z - travelZ * drift) + padding;
-  return roofHeightForCorridor(minX, maxX, minZ, maxZ);
+  // The capped wind slope rises much faster than the terrain. Only the final
+  // contact (plus snow flutter) needs ground clearance; roofs use the full path.
+  return roofHeightForCorridor(minX, maxX, minZ, maxZ, lawnHeight(x - padding, z + padding));
 }
 
 /** Select rain in mm/h or snow in cm/h without counting snow water equivalent as rain. */
@@ -113,7 +118,12 @@ export function weatherParticleCount(ratePerHour: number, smallViewport: boolean
   return Math.round(Math.min(maximum, 85 + Math.sqrt(rate) * (smallViewport ? 54 : 98)));
 }
 
-/** A ballistic water jet leaves the nozzle and lands at lawn height, with pressure controlling reach. */
+/** Vertical offset of the rotating jet's landing point relative to the sprinkler base. */
+export function irrigationLandingOffset(originX: number, reach: number, angle: number): number {
+  return parcelGrade(originX + reach * Math.cos(angle)) - parcelGrade(originX);
+}
+
+/** A ballistic jet above its launch grade. Add the landing offset linearly along its trajectory. */
 export function irrigationJetPoint(progress: number, level: number, nozzleHeight: number): [number, number, number] {
   const t = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
   const pressure = weatherMagnitude(level, 100) / 100;

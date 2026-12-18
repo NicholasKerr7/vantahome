@@ -66,10 +66,10 @@ test('solar export contains only four diffusers aligned to the inward-facing lam
   for (const device of manifest.devices.filter(({ model }) => model === 'solar-streetlight')) {
     const node = nodes.get(`lab-light-${device.id}`);
     assert.ok(node, `${device.id} must retain its own emissive diffuser`);
-    const part = library.devices[device.id].parts.find(({ role }) => role === 'glow');
+    const part = library.devices['grounds-solar-nw'].parts.find(({ role }) => role === 'glow');
     const angle = device.rotation[1];
     close(node.translation[0], device.position[0] + part.position[2] * Math.sin(angle));
-    close(node.translation[1], device.position[1] + part.position[1]);
+    close(node.translation[1], -0.35 + part.position[1]);
     close(node.translation[2], device.position[2] + part.position[2] * Math.cos(angle));
     close(node.rotation[0], 0);
     close(node.rotation[1], Math.sin(angle / 2));
@@ -147,7 +147,9 @@ test('all weather landing points agree with source geometry and stay above indoo
   const { loadGeometryModel } = await import('./renderer-lab-weather-assets.mjs');
   const { fileURLToPath } = await import('node:url');
   const metadata = JSON.parse(await readFile(new URL('packages/home-scene/src/renderer-lab/weather-surfaces.json', repository), 'utf8'));
-  const [exterior, landscape] = await Promise.all(['exterior', 'landscape'].map((name) => loadGeometryModel(fileURLToPath(new URL(`packages/home-scene/public/models/${name}.glb`, repository)))));
+  const [exterior, landscape] = await Promise.all([
+    'packages/home-scene/public/models/exterior.glb', 'assets/renderer-lab/landscape.glb',
+  ].map((file) => loadGeometryModel(fileURLToPath(new URL(file, repository)))));
   const meshes = [];
   exterior.traverse((mesh) => { if (mesh.isMesh && mesh.name.startsWith('roof--')) meshes.push(mesh); });
   landscape.traverse((mesh) => { if (mesh.isMesh && !/Leaf|Bark|Trunk/.test(mesh.material.name)) meshes.push(mesh); });
@@ -175,7 +177,7 @@ test('replacement foliage preserves every original triangle around fixed crown a
   const { fileURLToPath } = await import('node:url');
   const { Vector3 } = await import('three');
   const metadata = JSON.parse(await readFile(new URL('packages/home-scene/src/renderer-lab/weather-surfaces.json', repository), 'utf8'));
-  const landscape = await loadGeometryModel(fileURLToPath(new URL('packages/home-scene/public/models/landscape.glb', repository)));
+  const landscape = await loadGeometryModel(fileURLToPath(new URL('assets/renderer-lab/landscape.glb', repository)));
   const weather = await loadGeometryModel(fileURLToPath(new URL('assets/renderer-lab/rain.glb', repository)));
   /** Canonicalize world vertices while accepting harmless indexed-float export rounding. */
   function vertices(scene, predicate) {

@@ -51,9 +51,28 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## December 18 — Seaview Blender edition
+## December 18 — Hillside property and garden suite
 
-- Use `~/Downloads/Seaview-Estate-Rebuilt.blend`. For recovery, extract
+- The app uses the owner's edited `01   Estate` from
+  `~/Downloads/Seaview-Estate-Rebuilt.blend` (SHA-256 prefix `bf26cfd0242f`).
+  Only that scene changed. The previous backup below predates these edits.
+  The new landscape includes the slope, bridge, curved path, terrace, garden,
+  railings and furnished walkout. Both moving gates and the existing device
+  IDs stay in the simulation. The flat comparison site stays in Renderer Lab.
+- Open Grounds & entry → Gate view → Entrance to inspect Lower terrace and
+  the six room views. These are architectural views with no new controls or
+  floor-plan tabs. Interior layout access is required. Exterior-only and
+  placement views omit the furnishings and make the lower glazing opaque.
+- The local export and inspection workspace is `work/estate-import`.
+  Blender 5.2.2 evaluated the visible geometry on a copy. The export uses
+  material batches, baked contact shading and separate meshes for moving
+  foliage, privacy glass and lights. See the scene README for export rules.
+  Browser checks covered 440 × 956, 834 × 1194 and 1194 × 834. The offline
+  bundle is 16.7 MiB. No phone install or staging migration in this pass.
+
+## December 18 — Original Seaview Blender edition
+
+- For recovery of the pre-edit model only, extract
   `output/Seaview-Blender/Seaview-Estate-Backup.zip` in the original workspace
   to a fresh folder. The older 111 KB file contains only three objects.
   The rebuilt model has four scenes and 736 objects in Estate. It captures `43463b0`

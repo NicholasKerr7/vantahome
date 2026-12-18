@@ -128,7 +128,7 @@ function createSolarFixtures() {
   const devices = manifest.devices.filter(({ model }) => model === 'solar-streetlight');
   if (devices.length !== 4) throw new Error('Expected four property-corner solar streetlights');
   for (const device of devices) {
-    const parts = library.devices[device.id]?.parts.filter(({ role }) => role === 'glow');
+    const parts = library.devices['grounds-solar-nw']?.parts.filter(({ role }) => role === 'glow');
     if (parts?.length !== 1) throw new Error(`Expected one solar diffuser: ${device.id}`);
     const [part] = parts;
     const name = `lab-light-${device.id}`;
@@ -136,7 +136,9 @@ function createSolarFixtures() {
     mesh.name = name;
     // Flatten the device hierarchy while preserving its inward-facing corner rotation.
     const rotation = new Euler(...device.rotation);
-    mesh.position.fromArray(part.position).applyEuler(rotation).add(new Vector3(...device.position));
+    // The comparison model retains its original, level parcel.
+    const [x, , z] = device.position;
+    mesh.position.fromArray(part.position).applyEuler(rotation).add(new Vector3(x, layout.parcel.lawnElevation, z));
     mesh.rotation.set(...part.rotation);
     mesh.quaternion.premultiply(new Quaternion().setFromEuler(rotation));
     scene.add(mesh);

@@ -43,7 +43,7 @@ import { SceneScheduling } from './SceneScheduling';
 import { LandscapeRenderer } from './LandscapeRenderer';
 import { weatherPrecipitation } from './weatherGeometry';
 import { RENDER_QUALITY, type RenderQualityTier } from './renderQuality';
-import { landscapeCadence, landscapePlacementKey, landscapeTargets, landscapeShadowBounds, SHADOW_FLOOR } from './landscapeRendering';
+import { landscapeCadence, landscapePlacementKey, landscapeTargets, landscapeShadowBounds, STUDIO_SHADOW_FLOOR } from './landscapeRendering';
 import { canPresentCinematic } from './cinematicPresentation';
 import { createCinematicTourFrame } from './cinematicTour';
 import { CinematicAtmosphere } from './CinematicAtmosphere';
@@ -128,7 +128,7 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
 }
 
 const landscapeFloor = landscapeShadowBounds();
-const studioFloor = { position: [8, SHADOW_FLOOR, -8] as const, size: [200, 200] as const };
+const studioFloor = { position: [8, STUDIO_SHADOW_FLOOR, -8] as const, size: [200, 200] as const };
 
 /** Render the furnished house with accessible hotspots and synchronized devices. */
 export default function HouseScene({ suspended = false, ...props }: HouseSceneProps & { suspended?: boolean }) {
@@ -142,7 +142,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
   const roomOnly = requiresRoomIsolation(access, view);
   const inspection = usePavilionInspection();
   const { suite } = useInteriorView();
-  const terrace = !roomOnly && view === 'immersive' && (suite?.setting === 'outdoor' || Boolean(suite?.windowId));
+  const terrace = !roomOnly && view === 'immersive' && (suite?.setting === 'outdoor' || suite?.setting === 'walkout' || Boolean(suite?.windowId));
   const pavilionRoom = view === 'immersive' && props.roomId === 'utility';
   const studio = pavilionRoom && Boolean(inspection);
   const showSite = !roomOnly && !studio && (view === 'exterior' || view === 'immersive');
@@ -154,7 +154,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
   const slabHeight = view === 'immersive' && isolated?.floor === 'upper' ? UPPER_ELEVATION : 0;
   const visibleStates = useMemo(() => scopeSceneDeviceStates(props.deviceStates, access), [props.deviceStates, access]);
   const landscape = view === 'exterior' && !cinematic;
-  const shadowFloor = landscape ? landscapeFloor : studioFloor;
+  const shadowFloor = showSite ? landscapeFloor : studioFloor;
   const [hiddenFans, setHiddenFans] = useState<ReadonlySet<string>>();
   const cadence = landscape ? landscapeCadence(visibleStates, weather, hiddenFans) : 'normal';
   const targets = useMemo(() => cadence === 'normal' ? '' : landscapeTargets(visibleStates), [cadence, visibleStates]);
@@ -193,7 +193,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
         <HotspotLayout active={!cinematic && !props.interactionDisabled} access={props.access} roomId={props.roomId} view={view}>
           {!cinematic && <Devices {...visibleProps} />}
           {(showSite || pavilionRoom) && <PavilionBuilding illuminate={pavilionRoom} access={access} deviceStates={visibleStates} reducedMotion={props.reducedMotion || suspended} />}
-          {showSite && <Landscape {...visibleProps} suspended={suspended} tourFrame={tourFrame} windSpeedKmh={weather?.windSpeedKmh ?? 0} windDirectionDeg={weather?.windDirectionDeg ?? 0} />}
+          {showSite && <Landscape {...visibleProps} allowInterior={canExploreInteriorLayout(access)} suspended={suspended} tourFrame={tourFrame} windSpeedKmh={weather?.windSpeedKmh ?? 0} windDirectionDeg={weather?.windDirectionDeg ?? 0} />}
         </HotspotLayout>
         {showSite && <SolarLightPools deviceStates={visibleStates} reducedMotion={props.reducedMotion} />}
         {!roomOnly && !studio && weather ? <WeatherEffects weather={weather} view={view} roomId={props.roomId} reducedMotion={props.reducedMotion} /> : null}

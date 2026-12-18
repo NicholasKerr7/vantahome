@@ -1,3 +1,4 @@
+import { groundsViews } from './groundsViews';
 import { bedroomWindowViews } from './bedroomWindowViews';
 import { isFittedRoom, roomViews } from './roomViews';
 import { breakfastView, deckView, familyPassages, kitchenViews, livingViews } from './passageViews';
@@ -17,7 +18,7 @@ export interface SuiteView extends Lens {
   id: string;
   label: string;
   room: string;
-  setting?: 'passage' | 'outdoor';
+  setting?: 'passage' | 'outdoor' | 'walkout';
   markerId?: string;
   windowId?: string;
 }
@@ -94,6 +95,7 @@ const sharedViews = {
 
 /** Limit the picker to viewpoints within the current room or its connected suite. */
 export function viewsForRoom(room: string | null): readonly SuiteView[] {
+  if (room === 'grounds') return groundsViews;
   if (room === 'living') return livingViews;
   if (room === 'kitchen') return kitchenViews;
   if (room && isFittedRoom(room)) return sharedViews[room];

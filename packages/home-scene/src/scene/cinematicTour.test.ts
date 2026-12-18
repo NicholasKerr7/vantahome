@@ -75,6 +75,20 @@ describe('authored exterior property tour', () => {
     expect(crossingCount).toBe(1);
   });
 
+  it.each([0.46, 0.75, 1.5, 2.4])('frames the new garden level and terrace together at aspect %s', (aspect) => {
+    const frame = sampleCinematicTour(57, aspect);
+    const camera = new PerspectiveCamera(frame.fov, aspect, 0.08, 500);
+    camera.position.set(...frame.eye);
+    camera.lookAt(...frame.target);
+    camera.updateMatrixWorld();
+    for (const height of [-3.17, 0.82, 2.8]) {
+      const projected = new Vector3(20.65, height, -9).project(camera);
+      expect(Math.abs(projected.y)).toBeLessThan(0.9);
+      expect(projected.z).toBeGreaterThan(-1);
+      expect(projected.z).toBeLessThan(1);
+    }
+  });
+
   it('loops continuously with no cut in position, target, lens, or presentation gate', () => {
     const start = sampleCinematicTour(0, 0.75);
     const end = sampleCinematicTour(CINEMATIC_TOUR_DURATION, 0.75);

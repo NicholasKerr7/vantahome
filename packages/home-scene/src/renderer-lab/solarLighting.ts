@@ -1,3 +1,4 @@
+import site from '../site-layout.json';
 import solarCorners from '../solar-corners.json';
 
 type VectorTuple = [number, number, number];
@@ -13,13 +14,13 @@ export interface SolarLightRig {
 export const SOLAR_LIGHT_CONE: [number, number] = [0.01, 0.88];
 export const SOLAR_LIGHT_RADIUS = 9;
 
-/** Rotate local Y-up lamp coordinates, then convert the surveyed Blender anchor. */
+/** The comparison asset retains its flat lawn. Only the footprint and yaw match the graded property. */
 function worldPosition(local: VectorTuple, anchor: number[], rotationY: number): VectorTuple {
   const cosine = Math.cos(rotationY);
   const sine = Math.sin(rotationY);
   return [
     anchor[0] + local[0] * cosine + local[2] * sine,
-    anchor[2] + local[1],
+    site.parcel.lawnElevation + local[1],
     -anchor[1] - local[0] * sine + local[2] * cosine,
   ];
 }
