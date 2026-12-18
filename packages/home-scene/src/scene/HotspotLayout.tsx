@@ -9,14 +9,13 @@ import { FULL_SCENE_ACCESS, canViewSceneDevice } from '../sceneAccess';
 import {
   createContext,
   useContext,
-  useLayoutEffect,
   useMemo,
   useRef,
   type ReactNode,
   type RefObject,
 } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BufferAttribute, Matrix4, Vector3 } from 'three';
+import { BufferAttribute, Matrix4, Vector3, type LineSegments } from 'three';
 import { DEVICES, getRoom } from '../data';
 import {
   arrangeHotspots,
@@ -25,7 +24,12 @@ import {
 } from './arrangeHotspots';
 import { UPPER_ELEVATION, type HouseSceneProps } from './types';
 
-const LayoutContext = createContext<RefObject<ScreenPositions> | null>(null);
+interface HotspotProjection {
+  current: ScreenPositions;
+  revision: number;
+}
+
+const LayoutContext = createContext<HotspotProjection | null>(null);
 
 /** Share one deterministic screen layout with all of the selected room's HTML controls. */
 export function HotspotLayout({
@@ -37,8 +41,6 @@ export function HotspotLayout({
 }: Pick<HouseSceneProps, 'roomId' | 'view' | 'access'> & { active?: boolean; children: ReactNode }) {
   const { inspection, pose } = usePavilionPresentation();
   const { markers, suite } = useInteriorView();
-  const positions = useRef<ScreenPositions>({});
-  const previousProjection = useRef('');
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const anchors = useMemo(() => {
@@ -54,22 +56,20 @@ export function HotspotLayout({
       return { id: device.id, world: new Vector3(...deviceWorldPoint(device, [x, y + elevation, z])) };
     });
   }, [active, roomId, view, access, inspection, pose, markers, suite]);
-  // Keep the landscape mounted during tours. Never carry prior screen positions across grants.
-  useLayoutEffect(() => {
-    previousProjection.current = '';
-    positions.current = {};
-  }, [anchors]);
-  // Device motion does not move anchors. Reproject only when a layout input or the camera changes.
+  // A new grant, viewpoint or viewport starts with no positions from the previous layout.
   const projection = useMemo(() => ({
-    valid: false,
+    current: {} as ScreenPositions,
+    revision: 0,
+    key: '',
     view: new Matrix4(),
     lens: new Matrix4(),
   }), [anchors, inspection?.view, size.width, size.height]);
   useFrame(() => {
     if (!anchors.length || document.hidden) return;
-    if (projection.valid && projection.view.equals(camera.matrixWorldInverse)
+    if (projection.revision && projection.view.equals(camera.matrixWorldInverse)
       && projection.lens.equals(camera.projectionMatrix)) return;
-    projection.valid = true;
+    // Even when rounding leaves the same button coordinates, the line's depth can change.
+    projection.revision += 1;
     projection.view.copy(camera.matrixWorldInverse);
     projection.lens.copy(camera.projectionMatrix);
     const projected = projectHotspotAnchors(anchors, camera, size);
@@ -82,14 +82,14 @@ export function HotspotLayout({
             `${anchor.id}:${anchor.x.toFixed(2)},${anchor.y.toFixed(2)}`,
         )
         .join(';');
-    if (key === previousProjection.current) return;
-    previousProjection.current = key;
-    positions.current = inspection
+    if (key === projection.key) return;
+    projection.key = key;
+    projection.current = inspection
       ? arrangePavilionMarkers(projected, inspection.view, size.width, size.height)
       : arrangeHotspots(projected, size.width, size.height);
   }, -1);
   return (
-    <LayoutContext.Provider value={positions}>
+    <LayoutContext.Provider value={projection}>
       {children}
     </LayoutContext.Provider>
   );
@@ -100,24 +100,24 @@ export function useHotspotLayout() {
   return useContext(LayoutContext);
 }
 
-/** Keep an offset marker visibly connected to the exact physical device location. */
-export function HotspotLeader({
-  id,
-  position,
-}: {
-  id: string;
-  position: [number, number, number];
-}) {
+/** Reuse the line until its camera, device anchor or screen layout moves. */
+export function useHotspotLeaderProjection(
+  id: string,
+  position: [number, number, number],
+  line: RefObject<LineSegments | null>,
+) {
   const layout = useHotspotLayout();
-  const line = useRef<import('three').LineSegments>(null);
+  const [x, y, z] = position;
+  const previous = useMemo(() => ({ revision: -1 }), [layout, id, x, y, z]);
   const vertices = useMemo(() => new Float32Array(6), []);
   const point = useMemo(() => new Vector3(), []);
   const end = useMemo(() => new Vector3(), []);
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   useFrame(() => {
+    if (!line.current || previous.revision === layout?.revision || document.hidden) return;
+    previous.revision = layout?.revision ?? 0;
     const coordinates = layout?.current[id];
-    if (!line.current || document.hidden) return;
     if (!coordinates) {
       line.current.visible = false;
       return;
@@ -151,6 +151,19 @@ export function HotspotLeader({
       true;
     line.current.geometry.computeBoundingSphere();
   });
+  return vertices;
+}
+
+/** Keep an offset marker visibly connected to the exact physical device location. */
+export function HotspotLeader({
+  id,
+  position,
+}: {
+  id: string;
+  position: [number, number, number];
+}) {
+  const line = useRef<LineSegments>(null);
+  const vertices = useHotspotLeaderProjection(id, position, line);
   return (
     <lineSegments ref={line} raycast={() => null}>
       <bufferGeometry>

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { Box3, Group, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three';
+import { Box3, DataTexture, Group, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { addHouseRoof } from './houseRoof';
+import { disposeHouseDetail } from './houseExterior';
 
 /** Use the shipped exterior without decoding any embedded images in the headless runner. */
 async function loadHouse() {
@@ -12,6 +13,30 @@ async function loadHouse() {
 }
 
 describe('roof finishes', () => {
+  it('reuses the authored pixels across tour transitions with independently disposable textures', async () => {
+    const original = await loadHouse();
+    const landscape = new Group(), tour = new Group();
+    addHouseRoof(original.clone(true), landscape);
+    addHouseRoof(original.clone(true), tour);
+    const first = landscape.getObjectByName('house-roof-terracotta') as Mesh;
+    const second = tour.getObjectByName('house-roof-terracotta') as Mesh;
+    if (!(first.material instanceof MeshStandardMaterial && second.material instanceof MeshStandardMaterial)) {
+      throw new Error('Expected a clay finish on both roofs');
+    }
+    for (const name of ['map', 'normalMap'] as const) {
+      const a = first.material[name], b = second.material[name];
+      if (!(a instanceof DataTexture && b instanceof DataTexture)) throw new Error('Missing roof texture');
+      expect(a).not.toBe(b);
+      expect(a.source).not.toBe(b.source);
+      expect(a.image.data).toBe(b.image.data);
+      expect(a.image.data).toHaveLength(256 * 256 * 4);
+      // A tile edge exercises the normal profile and the dark lap in the original finish.
+      expect(Array.from(a.image.data.slice(-4))).toEqual(name === 'map' ? [88, 42, 29, 255] : [128, 156, 247, 255]);
+    }
+    disposeHouseDetail(landscape);
+    disposeHouseDetail(tour);
+  });
+
   it('respects the existing hip profiles, keeps the original reusable and stays within a mobile render budget', async () => {
     const original = await loadHouse();
     const source = original.clone(true);

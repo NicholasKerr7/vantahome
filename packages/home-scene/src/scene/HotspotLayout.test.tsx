@@ -1,20 +1,25 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PerspectiveCamera } from 'three';
-import { afterEach, expect, it, vi } from 'vitest';
-import { FULL_SCENE_ACCESS, type SceneAccess } from '../sceneAccess';
-import { HotspotLayout, useHotspotLayout } from './HotspotLayout';
+import { BufferAttribute, LineSegments, PerspectiveCamera, Vector3 } from 'three';
+import { afterEach, assert, expect, it, vi } from 'vitest';
+import { EMPTY_SCENE_ACCESS, FULL_SCENE_ACCESS, type SceneAccess } from '../sceneAccess';
+import { HotspotLayout, useHotspotLayout, useHotspotLeaderProjection } from './HotspotLayout';
 import * as placement from './arrangeHotspots';
 
-const frame = vi.hoisted(() => ({ draw: () => {} }));
+const frame = vi.hoisted(() => ({ draw: () => {}, leader: () => {} }));
 const renderer = { camera: new PerspectiveCamera(48, 1, 0.1, 500), size: { width: 440, height: 440 } };
 vi.mock('@react-three/fiber', () => ({
-  useFrame: (draw: () => void) => { frame.draw = draw; },
+  useFrame: (draw: () => void, priority?: number) => {
+    if (priority === -1) frame.draw = draw;
+    else frame.leader = draw;
+  },
   useThree: (select: (state: typeof renderer) => unknown) => select(renderer),
 }));
 
 afterEach(() => {
+  renderer.camera = new PerspectiveCamera(48, 1, 0.1, 500);
+  renderer.size = { width: 440, height: 440 };
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -60,5 +65,78 @@ it('skips static projections and hidden tour markers, then restores only the cur
     expect(project).toHaveBeenCalledTimes(3);
   } finally {
     act(() => root.unmount());
+  }
+});
+
+it('keeps a settled Landscape leader idle and follows the next pose, lens, resize, move and grant', () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const root = createRoot(document.createElement('div'));
+  const { camera } = renderer;
+  camera.position.set(0, 80, 30);
+  camera.lookAt(8, 0, -8);
+  camera.updateMatrixWorld();
+  const line = { current: new LineSegments() };
+  const project = vi.spyOn(line.current, 'worldToLocal');
+  let position: [number, number, number] = [0, 1, 0];
+  let layout: ReturnType<typeof useHotspotLayout>;
+  /** Keep the control offset from a real anchor so the leader must reach its screen target. */
+  function Probe() {
+    layout = useHotspotLayout();
+    const vertices = useHotspotLeaderProjection('entry-gate', position, line);
+    if (!line.current.geometry.attributes.position)
+      line.current.geometry.setAttribute('position', new BufferAttribute(vertices, 3));
+    return null;
+  }
+  /** Run layout before the line as in a Three.js frame. */
+  function draw() {
+    frame.draw();
+    frame.leader();
+  }
+  /** Change external inputs without remounting the existing line. */
+  function present(access = FULL_SCENE_ACCESS) {
+    act(() => root.render(
+      <HotspotLayout roomId="grounds" view="exterior" access={access}><Probe /></HotspotLayout>,
+    ));
+    draw();
+  }
+  /** A displaced line must still terminate at the exact button location. */
+  function checkLeader() {
+    const vertices = line.current.geometry.attributes.position;
+    expect(Array.from(vertices.array.slice(0, 3))).toEqual(position);
+    const end = new Vector3().fromBufferAttribute(vertices, 1).project(camera);
+    const target = layout?.current['entry-gate'];
+    assert(target);
+    expect((end.x + 1) * renderer.size.width / 2).toBeCloseTo(target[0], 3);
+    expect((1 - end.y) * renderer.size.height / 2).toBeCloseTo(target[1], 3);
+  }
+
+  try {
+    present();
+    expect(line.current.visible).toBe(true);
+    checkLeader();
+    for (let i = 0; i < 180; i++) draw();
+    position = [...position];
+    present();
+    expect(project).toHaveBeenCalledTimes(1);
+    camera.position.x += 1;
+    camera.updateMatrixWorld();
+    draw();
+    camera.zoom += 0.1;
+    camera.updateProjectionMatrix();
+    draw();
+    renderer.size = { width: 640, height: 440 };
+    present();
+    position = [2, 3, 1];
+    present();
+    expect(project).toHaveBeenCalledTimes(5);
+    checkLeader();
+    present(EMPTY_SCENE_ACCESS);
+    expect(line.current.visible).toBe(false);
+    present();
+    expect(line.current.visible).toBe(true);
+    expect(project).toHaveBeenCalledTimes(6);
+  } finally {
+    act(() => root.unmount());
+    line.current.geometry.dispose();
   }
 });

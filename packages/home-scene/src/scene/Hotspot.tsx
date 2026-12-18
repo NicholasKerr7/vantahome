@@ -5,6 +5,8 @@ import { Vector3 } from 'three';
 import { HotspotLeader, useHotspotLayout } from './HotspotLayout';
 import './hotspot.css';
 
+const OFFSCREEN: [number, number] = [-10000, -10000];
+
 interface HotspotProps {
   id: string;
   label: string;
@@ -37,6 +39,7 @@ export function Hotspot({
 }: HotspotProps) {
   const layout = useHotspotLayout();
   const button = useRef<HTMLButtonElement>(null);
+  const lastLabel = useRef<{ element: HTMLButtonElement; edge: string } | null>(null);
   const quickControls = controlMode === 'quick';
   const supplyPaused = useDeviceSupplyPaused(id);
   const status = supplyPaused ? 'On · waiting for power' : stateLabel ?? (on ? 'On' : 'Off');
@@ -53,10 +56,13 @@ export function Hotspot({
                 : placed && placed[0] > size.width - 100
                   ? 'right'
                   : 'center';
-            // Align edge labels inward without changing the projected touch target.
-            if (button.current && button.current.dataset.labelEdge !== edge)
-              button.current.dataset.labelEdge = edge;
-            return placed ?? [-10000, -10000];
+            // Drei asks on every frame. Only touch the DOM when the button or edge changes.
+            const element = button.current;
+            if (element && (lastLabel.current?.element !== element || lastLabel.current.edge !== edge)) {
+              element.dataset.labelEdge = edge;
+              lastLabel.current = { element, edge };
+            }
+            return placed ?? OFFSCREEN;
           }
           const projected = new Vector3()
             .setFromMatrixPosition(object.matrixWorld)

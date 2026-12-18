@@ -22,25 +22,31 @@ function repeatingMap(data: Uint8Array, size: number): DataTexture {
   return map;
 }
 
-/** Bake rolled edges, firing variation and shaded overlaps into a small reusable field of clay tiles. */
-function firedClay(): MeshStandardMaterial {
+/** Compute each tile's colour and each repeated column's profile once, even on the first load. */
+function bakeClayTiles() {
   const size = CELLS * TEXELS;
   const paint = new Uint8Array(size * size * 4);
   const normals = new Uint8Array(paint.length);
+  const firing = Array.from({ length: CELLS * CELLS }, (_, tile) =>
+    0.065 * Math.sin(tile * 13.17) + 0.035 * Math.cos(tile * 4.31));
+  const columns = Array.from({ length: TEXELS }, (_, column) => {
+    const u = (column + 0.5) / TEXELS;
+    const roll = Math.max(0, 1 - Math.abs(u - 0.23) * 4.35);
+    const bend = Math.sin(roll * Math.PI) * Math.sign(u - 0.23);
+    return { roll, bend, edge: 0.24 * Math.pow(1 - u, 12) };
+  });
   for (let y = 0; y < size; y++) {
     const v = (y % TEXELS + 0.5) / TEXELS;
     const overlap = Math.pow(v, 11);
     const lip = Math.pow(1 - v, 18);
+    const row = Math.floor(y / TEXELS) * CELLS;
     for (let x = 0; x < size; x++) {
       const offset = (y * size + x) * 4;
-      const u = (x % TEXELS + 0.5) / TEXELS;
-      const roll = Math.max(0, 1 - Math.abs(u - 0.23) * 4.35);
-      const bend = Math.sin(roll * Math.PI) * Math.sign(u - 0.23);
-      const tile = Math.floor(y / TEXELS) * CELLS + Math.floor(x / TEXELS);
-      const firing = 0.065 * Math.sin(tile * 13.17) + 0.035 * Math.cos(tile * 4.31);
+      const { roll, bend, edge } = columns[x % TEXELS];
+      const tile = row + Math.floor(x / TEXELS);
       const fleck = ((x * 73 + y * 41 + x * y * 3) % 23 - 11) * 0.002;
-      const tone = 0.98 + firing + fleck + 0.09 * roll - 0.18 * bend
-        - 0.47 * overlap + 0.12 * lip - 0.24 * Math.pow(1 - u, 12);
+      const tone = 0.98 + firing[tile] + fleck + 0.09 * roll - 0.18 * bend
+        - 0.47 * overlap + 0.12 * lip - edge;
       paint[offset] = 145 * tone;
       paint[offset + 1] = 69 * tone;
       paint[offset + 2] = 49 * tone;
@@ -51,6 +57,15 @@ function firedClay(): MeshStandardMaterial {
       normals[offset + 3] = 255;
     }
   }
+  return { paint, normals, size };
+}
+
+let clayTiles: ReturnType<typeof bakeClayTiles> | undefined;
+
+/** Share only the baked pixels. Each presentation owns and disposes its own GPU textures. */
+function firedClay(): MeshStandardMaterial {
+  clayTiles ??= bakeClayTiles();
+  const { paint, normals, size } = clayTiles;
   const map = repeatingMap(paint, size);
   map.colorSpace = SRGBColorSpace;
   return new MeshStandardMaterial({ map, normalMap: repeatingMap(normals, size), roughness: 0.78, envMapIntensity: 0.47 });

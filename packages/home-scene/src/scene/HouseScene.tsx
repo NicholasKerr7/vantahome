@@ -18,7 +18,7 @@ import { disposeRoomGeometry, isolateRoomGeometry, prepareExteriorOverview, disp
 import { requiresRoomIsolation, scopeSceneDeviceStates } from './scenePresentationAccess';
 import { SceneModelLoader } from './SceneModelLoader';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useLoader } from '@react-three/fiber';
 import { ACESFilmicToneMapping, Mesh, PCFSoftShadowMap } from 'three';
 import { CameraRig } from './CameraRig';
 import { CinematicStage } from './CinematicStage';
@@ -39,9 +39,9 @@ import siteLayout from '../site-layout.json';
 import { readDevice, UPPER_ELEVATION, type HouseSceneProps } from './types';
 import { usePageMotion } from './usePageMotion';
 import { useSceneFrameReady } from './useSceneFrameReady';
-import { AdaptiveQuality } from './AdaptiveQuality';
+import { SceneScheduling } from './SceneScheduling';
 import { RENDER_QUALITY, type RenderQualityTier } from './renderQuality';
-import { bindSceneVisibilityScheduling } from './visibilityScheduling';
+import { landscapeCadence, landscapeTargets, landscapeShadowBounds, SHADOW_FLOOR } from './landscapeRendering';
 import { canPresentCinematic } from './cinematicPresentation';
 import { createCinematicTourFrame } from './cinematicTour';
 import { CinematicAtmosphere } from './CinematicAtmosphere';
@@ -125,20 +125,8 @@ function HouseModel({ view, roomId, access = FULL_SCENE_ACCESS, deviceStates, re
   return <primitive object={preparedScene} />;
 }
 
-/** Keep covered scenes fresh on demand and stop rendering only when the document is hidden. */
-function VisibilityScheduling({ suspended, reducedMotion }: { suspended: boolean; reducedMotion: boolean }) {
-  const setFrameloop = useThree((state) => state.setFrameloop);
-  const invalidate = useThree((state) => state.invalidate);
-  useEffect(
-    () => bindSceneVisibilityScheduling(document, suspended, setFrameloop, invalidate, reducedMotion),
-    [invalidate, setFrameloop, suspended, reducedMotion],
-  );
-  // Device poses applied by useFrame also need a paint after updates without a mesh prop change.
-  useEffect(() => {
-    if (reducedMotion && !suspended && !document.hidden) invalidate();
-  });
-  return null;
-}
+const landscapeFloor = landscapeShadowBounds();
+const studioFloor = { position: [8, SHADOW_FLOOR, -8] as const, size: [200, 200] as const };
 
 /** Render the furnished house with accessible hotspots and synchronized devices. */
 export default function HouseScene({ suspended = false, ...props }: HouseSceneProps & { suspended?: boolean }) {
@@ -163,6 +151,10 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
     ? (view === 'ground' || view === 'upper' ? planFootprints(isolated) : [isolated.bounds]) : [];
   const slabHeight = view === 'immersive' && isolated?.floor === 'upper' ? UPPER_ELEVATION : 0;
   const visibleStates = useMemo(() => scopeSceneDeviceStates(props.deviceStates, access), [props.deviceStates, access]);
+  const landscape = view === 'exterior' && !cinematic;
+  const shadowFloor = landscape ? landscapeFloor : studioFloor;
+  const cadence = landscape ? landscapeCadence(visibleStates, weather) : 'normal';
+  const targets = useMemo(() => cadence === 'normal' ? '' : landscapeTargets(visibleStates), [cadence, visibleStates]);
   const visibleProps = { ...props, access, view, cinematic, deviceStates: visibleStates };
   // Reset animation history immediately on revocation instead of easing from a formerly visible reading.
   const presentationScope = `${access.deviceIds.join('|')}:${canExploreInteriorLayout(access)}`;
@@ -174,8 +166,9 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
       gl.domElement.setAttribute('role', 'img');
       gl.domElement.setAttribute('aria-label', 'Interactive furnished house. Drag to orbit, pinch or scroll to zoom. In immersive mode, drag or use arrow keys to look around.');
     }} fallback={null}>
-      <AdaptiveQuality onChange={setQualityTier} ambientMotion={!suspended && !props.reducedMotion} />
-      <VisibilityScheduling suspended={suspended} reducedMotion={props.reducedMotion} />
+      <SceneScheduling onQualityChange={setQualityTier} landscape={landscape} cadence={cadence}
+        motionKey={`${presentationScope}:${props.daylight}:${weather?.cloudCover}:${targets}`}
+        suspended={suspended} reducedMotion={props.reducedMotion} />
       <MaterialEnvironment />
       <SceneLighting key={`lighting:${presentationScope}`} cinematic={cinematic} daylight={props.daylight} environment={props.environment} night={props.night} view={view} floor={props.floor} roomId={props.roomId} deviceStates={visibleStates} reducedMotion={props.reducedMotion} shadowMapSize={quality.shadowMapSize} />
       <CameraRig roomOnly={requiresRoomIsolation(access, props.view)} exteriorOnly={exteriorOnly} view={props.view} floor={props.floor} roomId={props.roomId} reducedMotion={props.reducedMotion} suspended={suspended} tourFrame={tourFrame} tourAllowed={cinematic} />
@@ -204,7 +197,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
           <boxGeometry args={[right - left, 0.12, front - back]} /><meshStandardMaterial color="#b6aca0" roughness={0.7} />
         </mesh>)}
       </group>}
-      {!studio && <mesh position={[8, -1.02, -8]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[200, 200]} /><shadowMaterial color="#02080c" transparent opacity={0.42} depthWrite={false} /></mesh>}
+      {!studio && <mesh position={shadowFloor.position} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={shadowFloor.size} /><shadowMaterial color="#02080c" transparent opacity={0.42} depthWrite={false} /></mesh>}
     </Canvas>
     {showCompass && <PropertyCompass markers={compassMarkers} />}
     </>;

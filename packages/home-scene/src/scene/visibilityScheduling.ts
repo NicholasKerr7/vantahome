@@ -1,3 +1,5 @@
+import type { AmbientCadence } from './landscapeRendering';
+
 type SceneFrameLoop = "always" | "demand" | "never";
 type VisibilitySource = Pick<
   Document,
@@ -6,7 +8,6 @@ type VisibilitySource = Pick<
 
 const INTERACTION_MS = 3200;
 const SETTLE_MS = 400;
-const AMBIENT_FRAME_MS = 1000 / 30;
 const INPUT_EVENTS = ["pointerdown", "pointermove", "pointerup", "wheel", "keydown"];
 
 /** Give gestures the full refresh rate, pace ambient motion and let static views sleep. */
@@ -16,7 +17,10 @@ export function bindSceneVisibilityScheduling(
   setFrameloop: (mode: SceneFrameLoop) => void,
   invalidate: () => void,
   reducedMotion = false,
-): () => void {
+  initialCadence: AmbientCadence = 'normal',
+) {
+  let idle = initialCadence;
+  let frameMs = 0;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
   let ambientFrame: number | undefined;
   let nextPaint = 0;
@@ -26,7 +30,7 @@ export function bindSceneVisibilityScheduling(
   function paceMotion(now: number) {
     if (now + 1 >= nextPaint) {
       invalidate();
-      nextPaint = Math.max(nextPaint + AMBIENT_FRAME_MS, now + AMBIENT_FRAME_MS / 2);
+      nextPaint = Math.max(nextPaint + frameMs, now + frameMs / 2);
     }
     ambientFrame = requestAnimationFrame(paceMotion);
   }
@@ -40,10 +44,28 @@ export function bindSceneVisibilityScheduling(
     }
     settleTimer = undefined;
     setFrameloop("demand");
-    if (!reducedMotion) {
-      nextPaint = performance.now() + AMBIENT_FRAME_MS;
+    scheduleAmbient();
+  }
+
+  /** Replace only the automatic paint loop, keeping the camera clock and gesture deadline. */
+  function scheduleAmbient() {
+    if (ambientFrame !== undefined) cancelAnimationFrame(ambientFrame);
+    ambientFrame = undefined;
+    if (!reducedMotion && idle !== 'still') {
+      // At 20 fps the 50 ms wind step stays within the vegetation shader's limit.
+      frameMs = 1000 / (idle === 'breeze' ? 20 : 30);
+      nextPaint = performance.now() + frameMs;
       ambientFrame = requestAnimationFrame(paceMotion);
     }
+  }
+
+  /** Waking for weather, a device change or the tour must not simulate a user gesture. */
+  function setCadence(next: AmbientCadence) {
+    if (idle === next) return;
+    idle = next;
+    if (page.hidden || suspended || settleTimer !== undefined) return;
+    scheduleAmbient();
+    invalidate();
   }
 
   /** Cancel both kinds of pending work before hiding, resuming or unmounting. */
@@ -74,6 +96,10 @@ export function bindSceneVisibilityScheduling(
     else if (suspended) {
       setFrameloop("demand");
       invalidate();
+    } else if (idle !== 'normal') {
+      activeUntil = 0;
+      settle();
+      invalidate();
     } else interact();
   }
 
@@ -83,9 +109,11 @@ export function bindSceneVisibilityScheduling(
   if (!suspended) {
     for (const name of INPUT_EVENTS) page.addEventListener(name, interact, inputOptions);
   }
-  return () => {
+  /** Remove both timers and all event handlers when replacing a canvas binding. */
+  function dispose() {
     stopScheduling();
     page.removeEventListener("visibilitychange", syncVisibility);
     for (const name of INPUT_EVENTS) page.removeEventListener(name, interact, inputOptions);
-  };
+  }
+  return { dispose, setCadence };
 }

@@ -25,7 +25,7 @@ describe("scene visibility scheduling", () => {
     const source = visibilitySource();
     const setFrameloop = vi.fn();
     const invalidate = vi.fn();
-    const dispose = bindSceneVisibilityScheduling(
+    const { dispose } = bindSceneVisibilityScheduling(
       source.page,
       true,
       setFrameloop,
@@ -46,14 +46,14 @@ describe("scene visibility scheduling", () => {
     const source = visibilitySource();
     const setFrameloop = vi.fn();
     const invalidate = vi.fn();
-    const dismiss = bindSceneVisibilityScheduling(
+    const { dispose: dismiss } = bindSceneVisibilityScheduling(
       source.page,
       true,
       setFrameloop,
       invalidate,
     );
     dismiss();
-    const dispose = bindSceneVisibilityScheduling(
+    const { dispose } = bindSceneVisibilityScheduling(
       source.page,
       false,
       setFrameloop,
@@ -78,14 +78,14 @@ describe("scene visibility scheduling", () => {
     const source = visibilitySource(true);
     const setFrameloop = vi.fn();
     const invalidate = vi.fn();
-    const covered = bindSceneVisibilityScheduling(
+    const { dispose: covered } = bindSceneVisibilityScheduling(
       source.page,
       true,
       setFrameloop,
       invalidate,
     );
     covered();
-    const dispose = bindSceneVisibilityScheduling(
+    const { dispose } = bindSceneVisibilityScheduling(
       source.page,
       false,
       setFrameloop,
@@ -118,7 +118,7 @@ describe("idle scene pacing", () => {
     const { page, events, change } = visibilitySource();
     const mode = vi.fn();
     const paint = vi.fn();
-    const dispose = bindSceneVisibilityScheduling(page, false, mode, paint);
+    const { dispose } = bindSceneVisibilityScheduling(page, false, mode, paint);
     vi.advanceTimersByTime(3400);
     expect(mode).toHaveBeenLastCalledWith("demand");
     paint.mockClear();
@@ -150,7 +150,7 @@ describe("idle scene pacing", () => {
     const { page, events } = visibilitySource();
     const mode = vi.fn();
     const paint = vi.fn();
-    const dispose = bindSceneVisibilityScheduling(page, false, mode, paint, true);
+    const { dispose } = bindSceneVisibilityScheduling(page, false, mode, paint, true);
     for (const name of ["wheel", "keydown", "pointerup"]) {
       vi.advanceTimersByTime(1500);
       expect(mode).toHaveBeenLastCalledWith("demand");
@@ -165,10 +165,58 @@ describe("idle scene pacing", () => {
     dispose();
   });
 
+  it.each(["still", "breeze"] as const)("keeps %s responsive to gestures, backgrounding and cleanup", (idle) => {
+    const { page, events, change } = visibilitySource();
+    const mode = vi.fn();
+    const paint = vi.fn();
+    const { dispose } = bindSceneVisibilityScheduling(page, false, mode, paint, false, idle);
+    expect(mode).toHaveBeenLastCalledWith("demand");
+    paint.mockClear();
+    vi.advanceTimersByTime(2000);
+    const expected = idle === "still" ? 0 : 40;
+    expect(Math.abs(paint.mock.calls.length - expected)).toBeLessThanOrEqual(idle === "still" ? 0 : 1);
+    events.dispatchEvent(new Event("pointerdown"));
+    expect(mode).toHaveBeenLastCalledWith("always");
+    vi.advanceTimersByTime(3300);
+    expect(mode).toHaveBeenLastCalledWith("demand");
+    change(true);
+    expect(mode).toHaveBeenLastCalledWith("never");
+    expect(vi.getTimerCount()).toBe(0);
+    change(false);
+    expect(mode).toHaveBeenLastCalledWith("demand");
+    dispose();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("starts the tour at its ambient rate without triggering a gesture or interrupting a drag", () => {
+    const { page, events, change } = visibilitySource();
+    const mode = vi.fn();
+    const paint = vi.fn();
+    const binding = bindSceneVisibilityScheduling(page, false, mode, paint, false, "still");
+    binding.setCadence("normal");
+    paint.mockClear();
+    vi.advanceTimersByTime(2000);
+    expect(Math.abs(paint.mock.calls.length - 60)).toBeLessThanOrEqual(1);
+    expect(mode.mock.calls).toEqual([["demand"]]);
+    events.dispatchEvent(new Event("pointerdown"));
+    binding.setCadence("still");
+    vi.advanceTimersByTime(3000);
+    expect(mode).toHaveBeenLastCalledWith("always");
+    vi.advanceTimersByTime(300);
+    expect(mode).toHaveBeenLastCalledWith("demand");
+    expect(vi.getTimerCount()).toBe(0);
+    change(true);
+    paint.mockClear();
+    binding.setCadence("breeze");
+    expect(paint).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+    binding.dispose();
+  });
+
   it("never starts animation for an input over a covered scene", () => {
     const { page, events } = visibilitySource();
     const mode = vi.fn();
-    const dispose = bindSceneVisibilityScheduling(page, true, mode, vi.fn());
+    const { dispose } = bindSceneVisibilityScheduling(page, true, mode, vi.fn());
     events.dispatchEvent(new Event("pointerdown"));
     vi.advanceTimersByTime(6000);
     expect(mode.mock.calls).toEqual([["demand"]]);

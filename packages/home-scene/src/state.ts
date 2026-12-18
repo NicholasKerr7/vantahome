@@ -8,13 +8,15 @@ import { assessEnergySupplyImpact } from './energySupplyReview';
 import { requestEnergyReviewPrompt } from './energyReviewPrompt';
 import { applyModelPreset } from './modelScenePresets';
 import { create } from 'zustand';
+import { shallow } from 'zustand/vanilla/shallow';
+import { sameList, sameSceneAccess, shareDeviceStates } from './sceneSnapshotReuse';
 import { synchronizeSolarLights, type LightingMode } from './lightingAutomation';
 import { advanceSafetySimulation, pauseSafetySimulation, restoreSafetySimulation, synchronizeSafetySimulation } from './safetySimulation';
 import { acknowledgeFireIncident, clearSimulatedFireSources, resetFireIncident } from './fireSafetySimulation';
 import { validateStoredSetting, type SettingValue } from './deviceCapabilities';
 import { applyDeviceSetting, clampLevel, createPositionState, runDeviceActionState, setDeviceLevelState, toggleDeviceState } from './deviceControlActions';
 export { applyDeviceSetting, clampLevel, createPositionState, runDeviceActionState, setDeviceLevelState, toggleDeviceState } from './deviceControlActions';
-import { DEVICES, getDevice, getRoom, isPositionDevice, ROOMS, type DeviceId, type FloorId, type PresetId, type RoomId, type ViewId } from './data';
+import { AUTHORED_DEVICES, DEVICES, getDevice, getRoom, isPositionDevice, ROOMS, type DeviceDefinition, type DeviceId, type FloorId, type PresetId, type RoomId, type ViewId } from './data';
 
 import type { DeviceStates } from './simulationTypes';
 export type { DeviceState, DeviceStates } from './simulationTypes';
@@ -47,6 +49,8 @@ interface HomeStore extends HomeSnapshot {
   /** Account display preference supplied by the host; never part of the saved simulation. */
   tempUnit: 'C' | 'F';
   access: SceneAccess;
+  /** The shared catalog mutates in place. Keep its placed definitions to detect moves and renames. */
+  placedDevices: readonly DeviceDefinition[];
   applyAccessSnapshot: (snapshot: Partial<HomeSnapshot>, access: SceneAccess) => void;
   setRoom: (roomId: RoomId) => void;
   setFloor: (floor: FloorId) => void;
@@ -244,8 +248,26 @@ function commitReviewedCommand(reduce: (state: HomeStore) => Partial<HomeSnapsho
   useHomeStore.setState({ ...change, energyReviewKey: impact ? approvedKey : undefined });
 }
 
+/** Keep settled projections stable only after the bridge has accepted and rebased this snapshot. */
+function retainSceneInputs(state: HomeStore, next: HomeStore): HomeStore {
+  // Moves, renames and grant changes must refresh every projection, even with identical readings.
+  if (!sameList(state.placedDevices, next.placedDevices) || !sameSceneAccess(state.access, next.access)) return next;
+  const shared = {
+    ...next,
+    access: state.access,
+    placedDevices: state.placedDevices,
+    deviceStates: shareDeviceStates(state.deviceStates, next.deviceStates),
+    indoorContext: shallow(state.indoorContext, next.indoorContext) ? state.indoorContext : next.indoorContext,
+    powerPausedDeviceIds: sameList(state.powerPausedDeviceIds, next.powerPausedDeviceIds)
+      ? state.powerPausedDeviceIds : next.powerPausedDeviceIds,
+    energy: JSON.stringify(state.energy) === JSON.stringify(next.energy) ? state.energy : next.energy,
+  };
+  return shallow(state, shared) ? state : shared;
+}
+
 export const useHomeStore = create<HomeStore>((set) => ({
   ...readInitialState(), persistenceError: false, tempUnit: 'C',
+  placedDevices: [],
   access: isEmbeddedScene() ? EMPTY_SCENE_ACCESS : FULL_SCENE_ACCESS,
   /** Reconcile grants and navigation atomically, retaining valid choices on host echoes. */
   applyAccessSnapshot: (snapshot, access) => set((state) => {
@@ -267,9 +289,15 @@ export const useHomeStore = create<HomeStore>((set) => ({
     let view = state.view;
     if (newlyScopedOverview || (room?.outdoor && overview)) view = state.view === 'immersive' && layout && !newlyScopedOverview ? 'immersive' : 'exterior';
     else if (room && (!keepRoom || (view === 'exterior' && !overview) || (view === 'immersive' && !layout))) view = room.floor;
-    return { ...snapshot, energy: snapshot.energy ?? null, energyMode: snapshot.energyMode ?? 'local', powerPausedDeviceIds: snapshot.powerPausedDeviceIds ?? [], access, activePreset: null, roomId, selectedDevice, view,
+    return retainSceneInputs(state, {
+      ...state, ...snapshot, access, activePreset: null, roomId, selectedDevice, view,
+      placedDevices: DEVICES.slice(AUTHORED_DEVICES.length),
+      energy: snapshot.energy ?? null,
+      energyMode: snapshot.energyMode ?? 'local',
+      powerPausedDeviceIds: snapshot.powerPausedDeviceIds ?? [],
       floor: room?.outdoor ? getRoom(bookmarkRoom).floor : room?.floor ?? state.floor,
-      indoorContext: room && !room.outdoor ? { roomId, selectedDevice } : indoorContext };
+      indoorContext: room && !room.outdoor ? { roomId, selectedDevice } : indoorContext,
+    });
   }),
   /** Explore assigned rooms or shared layouts without inferring device visibility. */
   setRoom: guardScenePreviewControl((roomId) => set((state) => {

@@ -1,5 +1,5 @@
 import { terraceSky } from './terraceSky';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, FogExp2, MathUtils, Mesh, MeshStandardMaterial, ShaderMaterial, Vector3 } from 'three';
 import {
@@ -63,7 +63,8 @@ export function CinematicAtmosphere({ daylight, weather, reducedMotion, terrace 
     vertexShader: skyVertex, fragmentShader: skyFragment,
   }), [atmosphere, terrace]);
 
-  useEffect(() => {
+  // Fog selects a shader variant. Set it before Fiber submits the first tour frame.
+  useLayoutEffect(() => {
     // The terrace has depth in the sky itself. Keep the indoor shader variants warm across lens changes.
     if (terrace) return;
     const previousBackground = scene.background;
