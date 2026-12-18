@@ -7,13 +7,10 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Hillside and garden suite — on-device checks
 
-- The user chose the browser only for the new Lower floor. Keep staging at
-  migration 035 and leave Preview 140 on the phone until a rollout is requested.
-- When requested, verify and install a compatible preview before applying
-  `036_model_lower_level.sql` on staging. Recheck existing registry state first.
-  Confirm a v6 receipt for 26 spaces and 174 authored devices, with previous
-  user fixtures, room grants and simulation revisions intact. Older clients
-  cannot accept the expanded shared catalog.
+- Preview 141 and staging migration 036 are installed. All six new rooms and
+  32 new device bindings were verified against the app catalog, including
+  both PDLC films. Keep shared simulation off pending a separate rollout.
+  Older clients cannot accept the expanded catalog.
 - On a signed-in phone, test Lower → Garden lounge, terrace door travel, the
   bedroom curtains at Half and the kitchen awning. Reopen from Devices and
   verify the same readings. Confirm the bathroom controls, room-restricted
@@ -22,7 +19,7 @@ simulation-only staging scope. Recheck volatile external state before changing i
   the terrace doors. Check the opening from Lower terrace, the separate
   bedroom film and curtains, and both saved finishes after relaunch.
   The 50 W per clear bank is a simulation estimate pending film selection.
-- On the next physical build check oblique reflections on the terrace glass,
+- On Preview 141 check oblique reflections on the terrace glass,
   the dimmable ceiling coves, and the reverse Seating and Appliances angles.
   The browser pass does not establish the cost on mobile GPUs.
 - Recheck the arrival bridge, lower terrace, rain and wind during a tour,
@@ -36,10 +33,10 @@ simulation-only staging scope. Recheck volatile external state before changing i
   the handrail masks part of the paving. These simulated views do not
   establish physical security coverage.
 - Preview 140 replaced 138 over Wi-Fi before staging migration 035.
-  Keep other clients on 140 or later before enabling shared simulation.
+  The Lower rollout now requires 141 or later for shared simulation.
   Preview 138 cannot read the six extra IDs and the superseded local
   Preview 139 package expects the earlier walk-in camera.
-- On Preview 140, check the signed-in registry and confirm that permitted
+- On Preview 141, check the signed-in registry and confirm that permitted
   accounts see all nine views and restricted accounts retain their scope.
   On the phone, check Locate, Watch, saved favorites and the original
   arming preferences across a restart. Inspect the 3D gate positions with

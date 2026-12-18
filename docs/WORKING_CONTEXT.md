@@ -51,11 +51,22 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## December 18 — Lower floor available in the browser
+## December 18 — Preview 141 installed and Lower enabled on staging
 
-- The user chose browser inspection only. Preview 140 and staging catalog v5
-  remain the last deployed targets. Migration 036 has only run locally.
-  The packaged scene is 18.3 MiB and its hash begins with `a3ff348fd44b`.
+- The signed Release from `c0b8b98` replaced Preview 140 over Wi-Fi on the
+  iPhone 16 Pro Max. The embedded 18.3 MiB scene matched the tested browser
+  package (`a3ff348fd44b`). The signing profile expires December 23 at
+  05:58 UTC. Production metadata was restored.
+- After iOS confirmed build 141, applied only `036_model_lower_level.sql`
+  to staging. The prepared home now has 26 spaces and 174 simulated devices.
+  The transaction preserved prior rooms, devices, three members, nine grants
+  and device state. A fresh read verified catalog v6, all 32 new bindings,
+  both film actions, access restrictions and both 206-device sync limits.
+  Shared simulation remains off. No production or physical device changes.
+- All 175 host and 35 scene checks passed. iOS confirmed launch and the same
+  process stayed running after deployment. Evidence is in `work/preview141`
+  and `work/preview141-installed-receipt.json`. See the
+  [on-device checks](IMPLEMENTATION_BACKLOG.md#hillside-and-garden-suite--on-device-checks).
 - Open the standalone scene at `/home-scene/index.html` and choose Lower.
   The Blender walkout has six indoor rooms with 15 immersive viewpoints,
   32 simulated devices, a cutaway and its own pavilion circuit. Grounds
@@ -87,8 +98,6 @@ defects from ideas or untested risks.
   Browser checks included all six room cards and 30 full controls. After a
   reload, the curtain position, kitchen sash, terrace door, en suite door,
   bedside lamp and lounge light matched the saved values.
-- See [Lower floor rollout](IMPLEMENTATION_BACKLOG.md#hillside-and-garden-suite--on-device-checks)
-  before any signed-in testing. The phone, staging and production were untouched.
 
 ## December 18 — Preview 140 installed and staging updated
 
