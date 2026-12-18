@@ -1,6 +1,6 @@
 # VantaHome working context
 
-Last maintained: **2026-12-17**. Read this before rediscovering the project.
+Last maintained: **2026-12-18**. Read this before rediscovering the project.
 
 Track remaining work and deeper implementation opportunities in the maintained
 [implementation backlog](IMPLEMENTATION_BACKLOG.md). Update it at meaningful
@@ -51,10 +51,12 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
-## December 17 — Seaview Blender edition
+## December 18 — Seaview Blender edition
 
-- The local design file is `output/Seaview-Blender/Seaview-Estate.blend` in
-  the original project workspace, outside the app. It captures `43463b0`
+- Use `~/Downloads/Seaview-Estate-Rebuilt.blend`. For recovery, extract
+  `output/Seaview-Blender/Seaview-Estate-Backup.zip` in the original workspace
+  to a fresh folder. The older 111 KB file contains only three objects.
+  The rebuilt model has four scenes and 736 objects in Estate. It captures `43463b0`
   with the completed room finishes and the revised nine exterior views.
   Edit the full-height house in Estate. Ground and Upper are independent
   cutaways. Pavilion shows the equipment at design scale while Estate keeps
