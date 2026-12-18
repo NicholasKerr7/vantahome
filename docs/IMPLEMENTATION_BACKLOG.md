@@ -7,8 +7,9 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Hillside and garden suite — on-device checks
 
-- Inspect the new Landscape, arrival bridge, terrace, six garden suite
-  interiors and return to Entrance on a future iPhone build. Check the tour
+- On the installed Preview 140, inspect Landscape and the arrival bridge.
+  Open Grounds & entry → Gate view → Entrance, try Lower terrace and the
+  six garden suite interiors, then return to Entrance. Check the tour
   in wind and rain and repeat the stationary and moving performance runs.
   The ground and upper cutaways still match the unchanged Blender scenes.
 - The garden suite currently shares architectural views only. A separately
@@ -21,13 +22,11 @@ simulation-only staging scope. Recheck volatile external state before changing i
   uses updated daytime previews. Inspect CAM 04 at the new bridge, where
   the handrail masks part of the paving. These simulated views do not
   establish physical security coverage.
-- Build a fresh preview for the revised layout. Retire the local Preview 139
-  package, which still expects the separate walk-in gate camera. The current
-  client supports v4 (136 authored devices) and v5 (142). Update clients
-  using shared simulation before applying
-  `035_model_estate_cameras.sql` to staging. Preview 138 cannot read shared
-  snapshots containing the six new IDs. Migration 035 has only run locally.
-- After rollout, reload the signed-in registry and check that permitted
+- Preview 140 replaced 138 over Wi-Fi before staging migration 035.
+  Keep other clients on 140 or later before enabling shared simulation.
+  Preview 138 cannot read the six extra IDs and the superseded local
+  Preview 139 package expects the earlier walk-in camera.
+- On Preview 140, check the signed-in registry and confirm that permitted
   accounts see all nine views and restricted accounts retain their scope.
   On the phone, check Locate, Watch, saved favorites and the original
   arming preferences across a restart. Inspect the 3D gate positions with

@@ -51,6 +51,26 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 18 — Preview 140 installed and staging updated
+
+- Signed Release Preview 140 from `eb6f08d` replaced 138 over Wi-Fi on
+  the iPhone 16 Pro Max. The app includes the verified browser scene
+  `574873e3f3da`, the garden suite and all nine camera images. The
+  signing profile covers the phone through December 23 at 05:58 UTC.
+  Production metadata was restored and Renderer Lab remains separate.
+- After iOS reported build 140, applied only `035_model_estate_cameras.sql`
+  to staging. The sole prepared home went from 136 to 142 simulated devices
+  with all nine expected cameras. Existing devices, 20 rooms, three members,
+  nine room grants and existing state were preserved. The transaction
+  checked prior rows before commit. A second read verified the migration
+  digest, bindings, sync limits and function permissions. Shared simulation
+  remains off. No production or real-device changes.
+- All 204 focused compatibility, camera and access tests passed. iOS
+  confirmed launch after migration and the process stayed running. Inspect
+  the signed-in dashboard and sightlines on the phone using the
+  [backlog](IMPLEMENTATION_BACKLOG.md#hillside-and-garden-suite--on-device-checks).
+  Evidence is in `work/preview140` and `work/preview140-installed-receipt.json`.
+
 ## December 18 — Hillside property and garden suite
 
 - The app uses the owner's edited `01   Estate` from
@@ -68,7 +88,7 @@ defects from ideas or untested risks.
   material batches, baked contact shading and separate meshes for moving
   foliage, privacy glass and lights. See the scene README for export rules.
   Browser checks covered 440 × 956, 834 × 1194 and 1194 × 834. The offline
-  bundle is 16.7 MiB. No phone install or staging migration in this pass.
+  bundle is 16.7 MiB. The subsequent Preview 140 rollout is recorded above.
 
 ## December 18 — Original Seaview Blender edition
 
