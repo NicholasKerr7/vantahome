@@ -20,7 +20,12 @@ export function addRoofDeck(source: Object3D, detail: Group) {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   geometry.computeVertexNormals();
-  const material = new MeshStandardMaterial({ color: '#aaa295', roughness: 0.84, envMapIntensity: 0.56 });
+  const material = new MeshStandardMaterial({
+    color: '#aaa295', roughness: 0.84, envMapIntensity: 0.56,
+    // At Landscape distances the 5 mm finish can share a depth value with the white slab.
+    // A fixed bias keeps the paving in front without pulling it over the fascia at shallow angles.
+    polygonOffset: true, polygonOffsetUnits: -4,
+  });
   // World-scale pavers. Prefilter the 10 mm joints as the camera pulls back to avoid moiré.
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = 'varying vec2 deckUV;\n' + shader.vertexShader.replace('#include <begin_vertex>',

@@ -7,6 +7,9 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Performance — Landscape layers and Preview 137
 
+- On the next iPhone build, orbit Landscape in daylight and at night, then
+  zoom fully out. Confirm the flat roof stays evenly paved around the clay
+  tiles and the dark edge trim stays visible. Browser checks passed.
 - The [visibility and shadow changes](PHYSICAL_PERFORMANCE_BASELINE.md#landscape-layers-after-preview-136)
   passed browser checks and the [Preview 137 stationary iPhone test](PHYSICAL_PERFORMANCE_BASELINE.md#preview-137-stationary-landscape).
   Device GPU use and estimated whole-phone consumption fell in this pair.

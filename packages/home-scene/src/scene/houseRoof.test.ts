@@ -3,6 +3,7 @@ import { Box3, DataTexture, Group, Mesh, MeshStandardMaterial, Texture, Vector3 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { addHouseRoof } from './houseRoof';
+import { addRoofDeck } from './houseRoofDeck';
 import { disposeHouseDetail } from './houseExterior';
 
 /** Use the shipped exterior without decoding any embedded images in the headless runner. */
@@ -13,6 +14,30 @@ async function loadHouse() {
 }
 
 describe('roof finishes', () => {
+  it('keeps the paving in front of the chalk slab without changing the slab or bypassing depth tests', async () => {
+    const source = await loadHouse();
+    const chalk = source.getObjectByName('roof--chalk');
+    if (!(chalk instanceof Mesh)) throw new Error('Missing roof slab');
+    const slabGeometry = chalk.geometry;
+    const slabMaterial = chalk.material;
+    const detail = new Group();
+    addRoofDeck(source, detail);
+    const deck = detail.getObjectByName('house-roof-deck');
+    if (!(deck instanceof Mesh && deck.material instanceof MeshStandardMaterial)) throw new Error('Missing roof paving');
+
+    // Three depth units still exposed white patches at maximum zoom-out on portrait tablets.
+    expect(deck.material).toMatchObject({
+      polygonOffset: true, polygonOffsetUnits: -4, polygonOffsetFactor: 0,
+      depthTest: true, depthWrite: true,
+    });
+    expect(deck.receiveShadow).toBe(true);
+    expect(chalk.visible).toBe(true);
+    expect(chalk.geometry).toBe(slabGeometry);
+    expect(chalk.material).toBe(slabMaterial);
+    expect(chalk.material).toMatchObject({ polygonOffset: false });
+    disposeHouseDetail(detail);
+  });
+
   it('reuses the authored pixels across tour transitions with independently disposable textures', async () => {
     const original = await loadHouse();
     const landscape = new Group(), tour = new Group();
