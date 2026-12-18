@@ -234,14 +234,124 @@ individual XML tables reproduced the grouped power and thermal summaries and
 the weighted display and GPU estimates. All eight analyzer regressions and
 48 focused tour and frame scheduling tests passed.
 
+## December 17, 2026 — Landscape rendering changes after Preview 135
+
+The browser comparison used the embedded scene from Preview 135
+(`66daaaff06c6`) and its replacement (`c05862b33ecd`) in Chrome on the Mac.
+Both loaded the same simulated home through the host bridge. At 440 × 956,
+four glass meshes triggered a second pass over 339 opaque draws in addition to
+the 356 main draws and 238 shadow draws. Landscape can see the interior through
+glass. The cinematic tour presents the exterior differently.
+
+The new renderer halves each dimension of the **offscreen glass texture** at
+a distance, leaving a quarter of the texture area. It restores full resolution
+on approach. The main canvas, window materials, shadow resolution and geometry
+remain intact. A smaller transparent shadow receiver still covers the projected
+property. The extra pass still submits geometry, so the texture area alone
+cannot predict device GPU use.
+
+### Browser results
+
+After movement settled, these three-second windows counted actual Three.js
+renders at 440 × 956. The simulation used the same starting device states
+with the indoor fan off, changing only the test weather between rows.
+
+| Weather | Preview 135 frames | Updated frames |
+| --- | ---: | ---: |
+| Calm | 90 | 0 |
+| Wind only, 15 km/h | 90 | 60 |
+| Rain and wind | 90 | 90 |
+
+An incoming gate change woke the still view. The gate moved through an
+intermediate position, reached its target and settled again. Orbit and zoom
+responded, close-up glass returned to full resolution and a running fan
+resumed animation at 29.9 fps. Duplicate authorized snapshots, static hotspot
+leaders and unchanged labels no longer require repeated work. The tour sets
+fog before its first render and reuses the baked roof pixels across visits.
+
+For a continuously moving view, the Mac's Apple M2 GPU timed each WebGL
+render with the fan active and 15 km/h wind. Four fresh sessions per build
+used 120 valid timer samples each, with both build orders tested twice.
+Each session submitted 695 main and glass draws per frame at a 683 × 1369
+drawing buffer and approximately 30 fps. No timer samples were disjoint.
+
+| GPU milliseconds per render, pooled | Preview 135 | Preview 136 |
+| --- | ---: | ---: |
+| Mean | 10.68 | 8.51 |
+| Median | 10.42 | 9.25 |
+| 90th percentile | 13.58 | 10.54 |
+
+The mean fell about 20% in that workload. Individual runs varied and their
+medians overlapped. The timer covers the scene submission on the Mac and
+excludes other UI work. Phone power and device-wide GPU utilization are
+separate measurements.
+
+The automatic wake-up originally triggered a three-second burst at full
+refresh. The scheduler now keeps a single gesture deadline and changes only
+the ambient timer. With an iOS build running concurrently, one browser run
+still fell to 20, 14 and 10 frames in seconds 8–11 of the tour. A separate
+instrumented repeat after the build recorded 31, 30 and 29 frames, with no
+long main-thread task in that window. An additional full 84-second tour
+after the build held 29.98–30.05 fps across six 14-second windows, including
+30 frames in each second of the suspect interval. The largest interval
+between submissions over the full tour was 76.3 ms. Tapping restored the
+hotspots and dragging averaged 56.7 fps in that run. These results cannot
+identify the cause of the original iPhone dip.
+
+Day and night comparisons used a fixed camera, reduced motion and a 1.65
+pixel ratio. The table counts changed WebGL pixels, excluding the app overlay.
+
+| Viewport | Pixels per frame | Day changes | Night changes | Largest channel difference out of 255 |
+| --- | ---: | ---: | ---: | ---: |
+| 390 × 844 | 710,400 | 205 | 188 | 2 |
+| 440 × 956 | 935,027 | 236 | 191 | 1 |
+| 820 × 1180 | 2,278,090 | 543 | 518 | 1 |
+| 1180 × 820 | 1,692,310 | 38 | 38 | 1 |
+
+The local test logs live under `work/perf136`. The `verified-*` results,
+`next-diagnose.log`, `unloaded-tour.log` and `gputimer-*.json` use the final scene.
+The Preview 135 iPhone dip occurred relative to the recording start, with the
+tour already running. Its cause and any savings in phone GPU time or battery
+remain unverified until a matched on-device retest.
+
+### Preview 136 iPhone display and thermal recording
+
+Installed Preview 136 (`fa1fd9e`) over Wi-Fi on the same iPhone 16 Pro Max.
+The 18:56:31–19:04:33 MST trace ran for 482.01 seconds. The same Preview
+process was present at the beginning, midpoint and end. Brightness was
+100% over the observed interval. The device reported nominal thermals
+throughout. The charging table covered 481.33 seconds and usable battery
+rate coverage was zero. Exclude this run from battery comparisons.
+
+| Window from recording start | Mean display fps | Mean device GPU use |
+| --- | ---: | ---: |
+| Seconds 8–11 | 35.36 | 83.34% |
+| Seconds 60–70 | 31.30 | 73.36% |
+| First seven minutes | 32.27 | 73.02% |
+| Entire recording, 99.86% coverage | 33.19 | 70.73% |
+
+The earlier low display readings did not recur in either early window.
+The minimum full sample during the first seven minutes was 28 fps. Device
+GPU use remained substantial. The workload changed near the end, with
+several 60 fps intervals showing zero device GPU activity. The only full
+sample below 24 fps measured 10 fps at 7:56 with 7% GPU utilization.
+The recording does not identify the visible screen or the cause of that
+sample. Keep it separate from the confirmed Preview 135 workloads.
+
+Local evidence is in `work/preview136/display136-*`. Independent checks of
+raw interval tables reproduced the weighted display and GPU means, screen
+brightness and thermal durations. The trace covers whole-device display
+updates. It cannot establish the exact frame rate of the WebView alone.
+
 ## Next useful measurements
 
 1. Compare signed Previews 134 and 135 on the same phone. Record cold
    start, first interactive frame, peak app and WebContent memory and the first
    visit to each deferred screen.
-2. Repeat both workloads at fixed brightness and weather after thermal
-   recovery, reversing their order. Capture scene frame times separately to
-   check whether display dips coincide with slow Three.js frames.
+2. Repeat the tour and Landscape in reverse order on Preview 136 with matched
+   brightness, weather, powered devices and thermal state. Record tour start
+   separately from recording start. Compare scene frame times, CPU bursts,
+   GPU use and power with the Preview 135 traces, including the first minute.
 3. Repeat floor and room changes at least 20 times. Confirm memory levels off,
    reduced motion still reflects control changes, and leaving and returning to
    Home preserves current grants and restores smooth touch controls.

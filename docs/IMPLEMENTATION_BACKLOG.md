@@ -5,15 +5,19 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Performance — Preview 135 sustained iPhone runs complete
+## Performance — Preview 136 Landscape and tour
 
 - Local optimizations and [browser measurements](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--local-performance-comparison)
   are complete. The [two eight-minute runs](PHYSICAL_PERFORMANCE_BASELINE.md#two-completed-eight-minute-runs)
   finished over Wi-Fi with nominal thermals. The user confirmed smooth tour
   playback, a cool phone and the return of the hotspots after tapping.
-- Check the higher GPU and power readings in Landscape with the tour off.
-  Repeat in reverse order with matched conditions. Trace scene frame times
-  and CPU work around the brief early tour dip before changing rendering.
+- Preview 136 installed over Wi-Fi. [Landscape changes](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--landscape-rendering-changes-after-preview-135)
+  reduce distant glass work, avoid steady idle redraws and keep automatic
+  wake-ups at the ambient frame rate. The [charging phone trace](PHYSICAL_PERFORMANCE_BASELINE.md#preview-136-iphone-display-and-thermal-recording)
+  showed nominal thermals, no repeat of either early dip and one late 10 fps
+  sample at 7:56. Repeat the tour and Landscape unplugged with confirmed
+  camera mode, matched device states, weather and brightness. Verify battery
+  drain and device GPU use before attributing savings to this change.
 - A matched Preview 134 comparison for startup, first-use route latency,
   memory, heat and power still requires equivalent device conditions.
 - Local 20-cycle test held geometry and texture counts steady. Collected

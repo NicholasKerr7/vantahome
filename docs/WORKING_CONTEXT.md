@@ -51,6 +51,24 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 17 — Preview 136 Landscape and cinematic rendering
+
+- Updated the paired iPhone 16 Pro Max from 135 to 136 (`fa1fd9e`) over Wi-Fi.
+  Verified the signed staging build, embedded scene `c05862b33ecd`
+  (15,068,396 bytes), running process and restored production metadata.
+  Signing expires December 23 at 05:58 UTC. Installation evidence is under
+  `work/preview136` and `work/preview136-installed-receipt.json`.
+- Calm Landscape can sleep. Distant wind alone runs at 20 fps. Automatic
+  transitions use ambient pacing and gestures retain full speed. The glass
+  pass returns to full resolution on approach. Keep the scene's camera,
+  device grants, animation targets and reduced motion in the wake-up tests.
+- See [performance results](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--landscape-rendering-changes-after-preview-135)
+  and `work/perf136` for the browser comparison. No production changes.
+- The [eight-minute phone trace](PHYSICAL_PERFORMANCE_BASELINE.md#preview-136-iphone-display-and-thermal-recording)
+  stayed nominal and did not repeat the two early dips. One low sample near
+  7:56 remains unexplained. Charging prevented a discharge measurement.
+  Do not compare this unconfirmed workload directly to either Preview 135 run.
+
 ## December 17 — Preview 135 installed and profiled over Wi-Fi
 
 - Verified signed staging build 135 from `2e7dbd6`, the 15,063,554-byte scene
