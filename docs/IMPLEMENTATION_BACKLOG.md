@@ -5,6 +5,19 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
+## Exterior cameras — Preview 139
+
+- Preview 139 supports both the existing v4 catalog (136 authored devices)
+  and v5 (142). Update clients using shared simulation before applying
+  `035_model_estate_cameras.sql` to staging. Preview 138 cannot read shared
+  snapshots containing the six new IDs. Migration 035 has only run locally.
+- After rollout, reload the signed-in registry and check that permitted
+  accounts see all nine views and restricted accounts retain their scope.
+  On the phone, check Locate, Watch, saved favorites and the original
+  arming preferences across a restart. Inspect the 3D gate positions with
+  both gates open and closed, in daylight and at night. Camera Center
+  thumbnails show a fixed daytime scene.
+
 ## Performance — Landscape layers and Preview 137
 
 - In Preview 138 on the iPhone, orbit Landscape in daylight and at night, then

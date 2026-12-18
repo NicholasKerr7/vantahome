@@ -30,7 +30,7 @@ defects from ideas or untested risks.
 - Device hotspots: quick controls on mobile, full controls available; tablet
   avoids duplicating the adjacent inspector's quick toggle.
 - Simulation first. No hub purchased or connected; NUC 15 is the user's intended
-  hub direction. The 20-space/136-authored-device model and up to 32 household-added
+  hub direction. The 20-space/142-authored-device model and up to 32 household-added
   fixtures are simulation-only.
 - Accepted November 1: bring physical-device detail screens into the same console
   design when preparing real-device integration. Reuse artwork/layout through
@@ -50,6 +50,26 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## December 17 — Preview 139 exterior cameras
+
+- Source `2b4b0a0` adjusts the three original mounts and adds six
+  [exterior cameras](CAMERA_EXPERIENCE_DESIGN.md#december-17--exterior-camera-layout).
+  Camera Center uses a still from each simulated lens. The original device
+  IDs, saved settings, favorites and camera access checks are preserved.
+  Sharing the layout alone does not expose camera controls or hotspots.
+- Checked all nine supports and central sightlines against the scene. All
+  nine hotspots were reachable at six Landscape sizes. Camera Center passed
+  ten browser sizes, including navigation to the last page and a saved
+  favorite across reload. See `work/camera139` for the map, views and checks.
+- The host, scene, scripts and local PostgreSQL suites passed. Rehearsed
+  migration 035 on existing homes. Staging and production remain unchanged.
+  Follow the [rollout order](IMPLEMENTATION_BACKLOG.md#exterior-cameras--preview-139)
+  before upgrading shared homes.
+- Signed Preview 139 is local in `work/preview139`. Verified the target profile,
+  all nine images, the matching browser and embedded scene `dcce537f55f9`,
+  and restored release metadata. The profile expires December 23 at 05:58 UTC.
+  Preview 138 remains the last verified installation on the phone.
 
 ## December 17 — Preview 138 Landscape roof fix
 

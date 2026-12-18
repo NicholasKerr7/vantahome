@@ -15,8 +15,7 @@ portrait/landscape tablet overview, optional paged wall, focused viewer, scoped
 favorites, VISION Controls, and Locate back to the existing 3D hotspot. Watch is
 available from camera hotspots and VISION. No second property renderer is mounted.
 
-The preview uses existing bundled generated illustrations, identified as visual
-references, not property-camera footage. Activity projects the last saved sample
+The October preview used generic illustrations. Activity projects the last saved sample
 event per camera; no photo, video, capture timestamp or recording is fabricated.
 Camera.live, camera.history, camera.manage, current household/room grants and
 protected access stay separate. Account/session/scope changes retire the view;
@@ -28,6 +27,31 @@ a mixed catalog. No live feed, authenticated media session, microphone/talk,
 recording timeline, export, hardware pilot or permission expansion was added.
 Those portions of the original plan below remain future work. See the
 [working context](WORKING_CONTEXT.md) for build and acceptance evidence.
+
+## December 17 — Exterior camera layout
+
+Preview 139 keeps the IDs of the vehicle gate, driveway and dining terrace
+cameras. Six new exterior views follow the rotated house and its access routes.
+
+| Camera ID | View | Vertical field of view |
+| --- | --- | --- |
+| `entry-camera` | Vehicle threshold from inside the gate | 65° |
+| `drive-camera` | Motor court toward the vehicle gate | 65° |
+| `pedestrian-camera` | Walk-in gate from the corner light pole | 74° |
+| `arrival-camera` | Wraparound front walk | 54° |
+| `veranda-camera` | Front door across the landing | 76° |
+| `terrace-camera` | Dining terrace and steps | 76° |
+| `garden-camera` | Side lawn | 67° |
+| `rear-camera` | Rear lawn and perimeter | 76° |
+| `pavilion-camera` | Pavilion approach and generator bay | 52° |
+
+Camera Center displays static 896 × 504 daytime renders from the model with
+the gates closed. Regenerate `assets/camera-views` when the mounts or main
+sightlines change. Use the head transform from `cameraMount` in
+`estateCameraHardware.ts`, looking along local +Z from 11 cm ahead of the
+pivot. Each view uses the angle above and a 5 cm near plane. A clear center
+ray checks aim only. Actual coverage, nighttime detail and moving obstacles
+require field testing with real equipment.
 
 ## Playback foundations from the research baseline
 
