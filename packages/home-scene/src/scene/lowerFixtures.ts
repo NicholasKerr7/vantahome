@@ -15,6 +15,7 @@ export function lowerFixtures(library: Record<string, FixtureGeometry>): Record<
     'lower-lounge-ac': library['bedroom-3-ac'],
     'lower-lounge-smoke': library['bedroom-3-smoke'],
     'lower-lounge-door': fitted,
+    'lower-lounge-glass': fitted,
     'lower-kitchen-light': library['laundry-light'],
     'lower-kitchen-fridge': display([0.09, 1.46, 0.295], [0.12, 0.072, 0.005]),
     'lower-kitchen-washer': display([-0.075, 0.774, 0.311], [0.15, 0.035, 0.004]),
@@ -23,6 +24,7 @@ export function lowerFixtures(library: Record<string, FixtureGeometry>): Record<
     'lower-kitchen-door': fitted,
     'lower-kitchen-window': fitted,
     'lower-bedroom-curtains': fitted,
+    'lower-bedroom-glass': fitted,
   };
   for (const room of ['lower-bedroom', 'lower-guest']) {
     hardware[room + '-light'] = library[room === 'lower-bedroom' ? 'bedroom-3-light' : 'laundry-light'];

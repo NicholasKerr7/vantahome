@@ -4,7 +4,8 @@ import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { DEVICES, ROOMS, getRoom, roomLocation, type DeviceDefinition, type DeviceId, type RoomDefinition } from './data';
 import { deviceCardIcon } from './DeviceControlCard';
 import { deviceMatchesQuery } from './deviceBrowserSearch';
-import { deviceStatus } from './deviceCapabilities';
+import { pausedDeviceStatus } from './quickDevicePresentation';
+import { useDeviceSupplyPaused } from './useDeviceSupplyPaused';
 import { useHomeStore } from './state';
 import { roomIcon } from './DashboardChrome';
 import { paginateItems } from './dashboardPagination';
@@ -60,11 +61,14 @@ function LibraryDeviceCard({ device, onSelect }: { device: DeviceDefinition; onS
   const current = storedState ?? { on: device.defaultOn, level: device.defaultLevel };
   const Icon = deviceCardIcon(device);
   const presentation = hotspotPresentation(device, current);
-  return <button className="library-item library-device-card has-cinematic-artwork" data-library-device={device.id} data-device-active={presentation.active} data-device-monitoring={presentation.monitoring} data-device-tone={presentation.tone} aria-label={`${device.name}, ${getRoom(device.roomId).name}, ${deviceStatus(device, current)}. Open full controls`} onClick={onSelect}>
+  const paused = useDeviceSupplyPaused(device.id);
+  const active = presentation.active && !paused;
+  const status = paused ? pausedDeviceStatus(device) : presentation.stateLabel;
+  return <button className="library-item library-device-card has-cinematic-artwork" data-library-device={device.id} data-device-active={active} data-device-monitoring={presentation.monitoring} data-device-tone={presentation.tone} aria-label={`${device.name}, ${getRoom(device.roomId).name}, ${status}. Open full controls`} onClick={onSelect}>
     <CinematicArtwork artwork={deviceArtwork(device)} />
     <span className="library-card-top"><span className="library-card-symbol"><Icon size={22} strokeWidth={1.4} aria-hidden="true" /></span><span className="library-card-destination">Controls<ChevronRight size={14} aria-hidden="true" /></span></span>
     <span className="library-card-identity"><small>{getRoom(device.roomId).name}</small><strong>{device.name}</strong></span>
-    <span className={`library-card-footer library-card-state ${presentation.active ? 'library-active' : ''}`}><span className="library-card-state-dot" aria-hidden="true" />{deviceStatus(device, current)}</span>
+    <span className={`library-card-footer library-card-state ${active ? 'library-active' : ''}`}><span className="library-card-state-dot" aria-hidden="true" />{status}</span>
   </button>;
 }
 

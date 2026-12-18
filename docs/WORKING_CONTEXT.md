@@ -30,7 +30,7 @@ defects from ideas or untested risks.
 - Device hotspots: quick controls on mobile, full controls available; tablet
   avoids duplicating the adjacent inspector's quick toggle.
 - Simulation first. No hub purchased or connected; NUC 15 is the user's intended
-  hub direction. The 26-space/172-authored-device model and up to 32 household-added
+  hub direction. The 26-space/174-authored-device model and up to 32 household-added
   fixtures are simulation-only.
 - Accepted November 1: bring physical-device detail screens into the same console
   design when preparing real-device integration. Reuse artwork/layout through
@@ -55,12 +55,24 @@ defects from ideas or untested risks.
 
 - The user chose browser inspection only. Preview 140 and staging catalog v5
   remain the last deployed targets. Migration 036 has only run locally.
-  The packaged scene is 18.3 MiB and its hash begins with `073a160b7cde`.
+  The packaged scene is 18.3 MiB and its hash begins with `a3ff348fd44b`.
 - Open the standalone scene at `/home-scene/index.html` and choose Lower.
   The Blender walkout has six indoor rooms with 15 immersive viewpoints,
-  30 simulated devices, a cutaway and its own pavilion circuit. Grounds
+  32 simulated devices, a cutaway and its own pavilion circuit. Grounds
   keeps the entrance and lower terrace. The fixed bedroom window has a
   centre-draw curtain. The kitchen window is a separate awning sash.
+- Search Devices for PDLC or tap the layers marker at Terrace doors or
+  Picture window. Each room saves Clear or Frosted independently. The film
+  covers the Garden bedroom picture window and all four Garden lounge panes.
+  The moving panels retain their finish and leave any open gap visible.
+  Curtains and door travel are separate controls. Clear is the initial
+  preference. Each bank has an illustrative 50 W load while clear and
+  frosts at 0 W if supply pauses. An explicit Frosted choice persists
+  through restoration. The kitchen glazing stays untreated.
+- The local 036 rehearsal also upgraded a 172-device v6 home twice, adding
+  both films once and preserving existing settings. Browser checks covered
+  both films, a reload, open doors, reduced motion, day and night views and
+  the Lower terrace from outside.
 - The glass refresh keeps the solid 78 cm cutaway and uses a 95 cm glass
   section at the walkout. Lounge, kitchen and bedroom open towards the garden.
   Seating and Appliances show the reverse controls. The ceiling lights also

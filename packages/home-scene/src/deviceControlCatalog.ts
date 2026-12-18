@@ -81,6 +81,11 @@ export const TV_SOURCE_OPTIONS = ['Live TV', 'Guide', 'YouTube', 'Netflix', 'Set
 
 // These fields are the extra controls authored directly in the original detail screens.
 export const supplementalCapabilities: Partial<Record<DeviceKind, DeviceCapability[]>> = {
+  // The film has two distinct electrical states, independent of the underlying opening.
+  'privacy-glass': [
+    action('privacy-glass', 'frost', 'Frost glass', { isOn: false }),
+    action('privacy-glass', 'clear', 'Clear glass', { isOn: true }),
+  ],
   ...gasCapabilities,
   light: [
     choice('light', 'color', 'Color', LIGHT_COLOR_PRESETS.map(({ label, value }): [string, string] => [label, value]), 'controls'),

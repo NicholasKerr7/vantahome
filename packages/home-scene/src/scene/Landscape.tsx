@@ -16,6 +16,7 @@ import { prepareVegetationWind, type VegetationWind } from './vegetationWind';
 import { prepareCinematicMaterials } from './cinematicMaterials';
 import { presentationGateLevel } from './cinematicPresentation';
 import type { CinematicTourFrame } from './cinematicTour';
+import { createGardenFilm } from './gardenPrivacy';
 import { disposeEstateGrounds, fitEstateGrounds } from './estateGrounds';
 import { fitMovingGate } from './estateGate';
 import { disposeHouseDetail } from './houseExterior';
@@ -43,12 +44,13 @@ function prepareLandscapeModel(source: Object3D): Object3D {
 /** Render the traced parcel and move the Blender gate leaf along its real track. */
 export function Landscape({ liveLower = false, allowInterior, access = FULL_SCENE_ACCESS, view, roomId, deviceStates, selectedDevice, quickDeviceId, hotspotControlMode = 'quick', interactionDisabled = false, reducedMotion, suspended = false, onSelectDevice, windSpeedKmh = 0, windDirectionDeg = 0, cinematic = false, tourFrame }: LandscapeProps) {
   const [{ scene: site }, { scene: leaf }] = useLoader(SceneModelLoader, ['landscape', 'gate']);
-  const { preparedSite, grounds } = useMemo(() => {
+  const { preparedSite, grounds, film } = useMemo(() => {
     const copy = prepareLandscapeModel(site);
     if (liveLower) {
       for (const mesh of [...copy.children]) if (mesh.name.startsWith('estate-lower-')) copy.remove(mesh);
     }
-    return { preparedSite: copy, grounds: fitEstateGrounds(copy, false, allowInterior) };
+    const film = createGardenFilm();
+    return { preparedSite: copy, film, grounds: fitEstateGrounds(copy, false, allowInterior, film.frost) };
   }, [site, allowInterior, liveLower]);
   const pedestrian = useMemo(createPedestrianLeaf, []);
   const { preparedLeaf, gateFinish } = useMemo(() => {
@@ -65,12 +67,14 @@ export function Landscape({ liveLower = false, allowInterior, access = FULL_SCEN
     return () => { siteFinish.dispose(); leafFinish.dispose(); walkFinish.dispose(); };
   }, [preparedSite, preparedLeaf, pedestrian]);
   useLayoutEffect(() => {
+    // The distant facade shares the effective state without loading the moving Lower model.
+    film.update(deviceStates, 0, true);
     const path = getDevice('grounds-light');
     const light = path && canViewSceneDevice(access, path.id)
       ? readLightAppearance(path, readDevice(deviceStates, path.id)) : undefined;
     illuminateTrim(grounds, light);
     illuminateTrim(gateFinish, light);
-  }, [access, deviceStates, grounds, gateFinish]);
+  }, [access, deviceStates, grounds, gateFinish, film]);
   const wind = useRef<VegetationWind | null>(null);
   const canAnimate = usePageMotion(reducedMotion);
   // Restore wind material clones before releasing the owned plant batches.

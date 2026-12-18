@@ -1,3 +1,5 @@
+import { getDevice } from '../data';
+import { pausedDeviceStatus } from '../quickDevicePresentation';
 import { useDeviceSupplyPaused } from '../useDeviceSupplyPaused';
 import { useRef } from 'react';
 import { Html } from '@react-three/drei';
@@ -42,7 +44,7 @@ export function Hotspot({
   const lastLabel = useRef<{ element: HTMLButtonElement; edge: string } | null>(null);
   const quickControls = controlMode === 'quick';
   const supplyPaused = useDeviceSupplyPaused(id);
-  const status = supplyPaused ? 'On · waiting for power' : stateLabel ?? (on ? 'On' : 'Off');
+  const status = supplyPaused ? pausedDeviceStatus(getDevice(id)) : stateLabel ?? (on ? 'On' : 'Off');
   return (
     <>
       <HotspotLeader id={id} position={position} />

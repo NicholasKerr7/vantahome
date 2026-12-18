@@ -1,5 +1,6 @@
-import { FrontSide, MeshStandardMaterial, type Texture } from 'three';
+import { FrontSide, MeshStandardMaterial, Vector2, type Texture } from 'three';
 import { surfaceFunctions } from './cinematicMaterials';
+import { createGardenFilm, filmFragment, filmVertex } from './gardenPrivacy';
 import { interiorMaterial } from './interiorMaterials';
 
 // The glass is a closed solid. Only its nearest skin should tint the garden, even from outside.
@@ -30,16 +31,20 @@ const section = `
 `;
 
 /** Single-pass low-iron glazing for both the baked estate and the moving garden doors. */
-export function gardenGlass(plan: boolean) {
+export function gardenGlass(plan: boolean, frost = new Vector2(1, 1), estate = false) {
   const pane = new MeshStandardMaterial({
     color: plan ? '#77ced7' : '#c3f2ff', roughness: 0.14, metalness: 0.12,
     transparent: true, opacity: plan ? 0.67 : 0.13, depthWrite: false, side: FrontSide,
   });
   pane.name = 'Garden glazing';
-  pane.customProgramCacheKey = () => plan ? 'garden-section' : 'garden-sky';
+  pane.customProgramCacheKey = () => estate ? 'garden-estate' : plan ? 'garden-section' : 'garden-sky';
   pane.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
-      (plan ? section : reflection) + '\n#include <opaque_fragment>');
+    shader.uniforms.gardenFrost = { value: frost };
+    const varying = 'varying vec3 gardenPane;\n';
+    shader.vertexShader = varying + 'uniform vec2 gardenFrost;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n' + filmVertex(estate));
+    shader.fragmentShader = varying + shader.fragmentShader.replace('#include <opaque_fragment>',
+      (plan ? section : reflection) + filmFragment + '\n#include <opaque_fragment>');
   };
   return pane;
 }
@@ -70,6 +75,7 @@ function satinPanel() {
 
 /** All opaque Blender batches use the same baked contact-shadow atlas. Borrow it from the loader. */
 export function gardenSurfaces(plan: boolean) {
+  const film = createGardenFilm();
   const materials = new Map<string, MeshStandardMaterial>();
   /** Reuse a single material per finish, including both sliding and fixed banks of glass. */
   function surface(role: string, map: Texture | null) {
@@ -78,7 +84,7 @@ export function gardenSurfaces(plan: boolean) {
     if (cached) return cached;
     let material: MeshStandardMaterial;
     switch (finish) {
-      case 'glass': material = gardenGlass(plan); break;
+      case 'glass': material = gardenGlass(plan, film.frost); break;
       case 'reeds': material = satinPanel(); break;
       case 'metal': case 'mirror': case 'fabric': case 'wood': case 'stone':
         material = interiorMaterial(finish);
@@ -95,5 +101,5 @@ export function gardenSurfaces(plan: boolean) {
     for (const material of materials.values()) material.dispose();
     materials.clear();
   }
-  return { surface, dispose };
+  return { surface, updateFilm: film.update, dispose };
 }

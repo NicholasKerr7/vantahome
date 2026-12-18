@@ -60,7 +60,7 @@ test('the expanded authored catalog retains all 32 placed fixtures within the se
     const states = createDefaultSimulationSnapshot().deviceStates;
     const bindings = DEVICES.map((device) => ({ deviceId: device.id, modelDeviceId: device.id }));
     const value = { ...snapshot(), devices: bindings.map((binding) => ({ ...binding, revision: 1, state: states[binding.modelDeviceId] })) };
-    expect(parseSharedHomeSnapshot(value, { ...scope, bindings }).devices).toHaveLength(204);
+    expect(parseSharedHomeSnapshot(value, { ...scope, bindings }).devices).toHaveLength(206);
     expect(() => parseSharedHomeSnapshot({ ...value, devices: [...value.devices, value.devices[0]] }, { ...scope, bindings })).toThrow(HouseholdSyncError);
   } finally { replaceRuntimeDevices([]); }
 });

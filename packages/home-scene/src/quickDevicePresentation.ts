@@ -1,6 +1,6 @@
 import { PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import { isSmartCurtain } from './bedroomTreatments';
-import { isPositionDevice, type DeviceDefinition } from './data';
+import { getRoom, isPositionDevice, type DeviceDefinition } from './data';
 import { formatCapabilityValue, getCapabilities, isMonitor, quickActionLabel, readDeviceSetting, type DeviceCapability, type DeviceKind } from './deviceCapabilities';
 import type { DeviceState } from './simulationTypes';
 
@@ -33,8 +33,17 @@ export function coverAccessibleName(device: DeviceDefinition): string {
   return `smart ${device.kind === 'garage' ? 'shutter' : device.kind}`;
 }
 
+/** An interrupted film is physically frosted even while its saved preference is Clear. */
+export function pausedDeviceStatus(device: DeviceDefinition | undefined): string {
+  return device?.kind === 'privacy-glass' ? 'Frosted · waiting for power' : 'On · waiting for power';
+}
+
 /** Keep sensor, appliance and opening actions distinct from ordinary power switches. */
-export function primaryDeviceAction(device: DeviceDefinition, state: DeviceState): { isSwitch: boolean; label: string; accessibleLabel: string } {
+export function primaryDeviceAction(device: DeviceDefinition, state: DeviceState, supplyPaused = false): { isSwitch: boolean; label: string; accessibleLabel: string } {
+  if (device.kind === 'privacy-glass') {
+    const label = supplyPaused && state.on ? 'Keep frosted' : quickActionLabel(device, state);
+    return { isSwitch: false, label, accessibleLabel: `${label} in ${getRoom(device.roomId).name}` };
+  }
   const position = isPositionDevice(device);
   const isSwitch = !position && !isMonitor(device.kind) && !ACTION_KINDS.has(device.kind);
   const label = quickActionLabel(device, state);

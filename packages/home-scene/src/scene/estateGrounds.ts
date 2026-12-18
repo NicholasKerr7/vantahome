@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, type Object3D } from 'three';
+import { Group, Mesh, MeshStandardMaterial, type Object3D, type Vector2 } from 'three';
 import { HOUSE_POSE, houseWorldPoint } from '../housePose';
 import site from '../site-layout.json';
 import { createEstateLighting } from './estateBoundary';
@@ -23,10 +23,10 @@ function addPlacementGates(detail: Group): void {
 }
 
 /** Only cloned materials can hold instance-specific light levels or privacy settings. */
-function prepareSurface(node: Mesh, furnished: boolean): void {
+function prepareSurface(node: Mesh, furnished: boolean, frost?: Vector2): void {
   if (!(node.material instanceof MeshStandardMaterial)) return;
   if (node.name === diffuser || node.name === glazing) {
-    const material = node.name === glazing && furnished ? gardenGlass(false) : node.material.clone();
+    const material = node.name === glazing && furnished ? gardenGlass(false, frost, true) : node.material.clone();
     node.material = material;
     node.castShadow = false;
     if (node.name === diffuser) material.emissiveIntensity = 0;
@@ -44,7 +44,7 @@ function prepareSurface(node: Mesh, furnished: boolean): void {
 }
 
 /** Assemble an instance of the baked, world-space parcel without rotating the house a second time. */
-export function fitEstateGrounds(landscape: Object3D, placement = false, allowInterior = false): Group {
+export function fitEstateGrounds(landscape: Object3D, placement = false, allowInterior = false, frost?: Vector2): Group {
   const detail = new Group();
   detail.name = GROUNDS_DETAIL;
   // The gas builder appends this one device in house-local coordinates.
@@ -63,7 +63,7 @@ export function fitEstateGrounds(landscape: Object3D, placement = false, allowIn
     if (node.name.startsWith('estate-lower-') || node.name === 'estate-terrace-grille') {
       node.userData.placementKeepOut = true;
     }
-    prepareSurface(node, furnished);
+    prepareSurface(node, furnished, frost);
     detail.add(node);
   }
   if (placement) addPlacementGates(detail);

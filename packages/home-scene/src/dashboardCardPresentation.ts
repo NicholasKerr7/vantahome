@@ -17,8 +17,15 @@ function numericReading(value: unknown, unit: string): string {
 export function deviceCardReading(
   device: DeviceDefinition,
   state: DeviceState,
+  supplyPaused = false,
 ): { value: string; caption: string } {
+  if (supplyPaused)
+    return device.kind === "privacy-glass"
+      ? { value: "Frosted", caption: "Waiting for power" }
+      : { value: "Waiting", caption: "On · power deferred" };
   const status = deviceStatus(device, state);
+  if (device.kind === "privacy-glass")
+    return { value: status, caption: "PDLC film" };
   if (isPositionDevice(device))
     return {
       value: `${Math.round(state.level)}%`,

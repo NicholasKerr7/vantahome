@@ -8,7 +8,7 @@ import { getDevice, getRoom, type DeviceDefinition, type DeviceId } from './data
 import { deviceActionFeedback, deviceStatus, isMonitor } from './deviceCapabilities';
 import { deviceCardIcon } from './DeviceControlCard';
 import { PrimaryDeviceRange } from './PrimaryDeviceRange';
-import { primaryDeviceAction, primaryDeviceRange } from './quickDevicePresentation';
+import { pausedDeviceStatus, primaryDeviceAction, primaryDeviceRange } from './quickDevicePresentation';
 import { hotspotPresentation } from './hotspotPresentation';
 import { useHomeStore, type DeviceState } from './state';
 import './quick-device-controls.css';
@@ -36,7 +36,7 @@ function QuickDeviceControlsContents({ device, current, onClose, onFullControls 
   const power = useRef<HTMLButtonElement>(null);
   const toggleDevice = useHomeStore((state) => state.toggleDevice);
   const controllable = useHomeStore((state) => canControlSceneDevice(state.access, deviceId));
-  const action = primaryDeviceAction(device, current);
+  const action = primaryDeviceAction(device, current, supplyPaused);
   const range = primaryDeviceRange(device, current);
   const Icon = deviceCardIcon(device);
   const ActionIcon = action.isSwitch ? Power : Icon;
@@ -74,7 +74,7 @@ function QuickDeviceControlsContents({ device, current, onClose, onFullControls 
       <div className="quick-device-identity"><p className="quick-device-room">{getRoom(device.roomId).name}</p><h2 id="quick-device-title">{device.name}</h2></div>
       <button type="button" className="quick-device-close" aria-label="Close quick controls" onClick={() => onClose()}><X size={18} aria-hidden="true" /></button>
     </div>
-    <p id="quick-device-state" className={`quick-device-state ${presentation.active ? 'is-on' : ''}`} aria-live="polite"><span aria-hidden="true" />{supplyPaused ? 'On · waiting for power' : energyStatus ?? deviceActionFeedback(device, current) ?? deviceStatus(device, current)}<span className="quick-device-value">{range?.text ?? (isMonitor(device.kind) ? 'Demo readings' : '')}</span></p>
+    <p id="quick-device-state" className={`quick-device-state ${presentation.active && !supplyPaused ? 'is-on' : ''}`} aria-live="polite"><span aria-hidden="true" />{supplyPaused ? pausedDeviceStatus(device) : energyStatus ?? deviceActionFeedback(device, current) ?? deviceStatus(device, current)}<span className="quick-device-value">{range?.text ?? (isMonitor(device.kind) ? 'Demo readings' : '')}</span></p>
     {controllable ? <PrimaryDeviceRange device={device} current={current} location="quick" /> : <p className="device-hint">View only</p>}
     <div className="quick-device-actions">
       {device.kind === 'camera' && isEmbeddedScene() && <button ref={power} type="button" className="quick-device-full" aria-label="Watch camera demo preview" onClick={() => { requestCameraWatch(deviceId); onClose(false); }}><ArrowUpRight size={17} aria-hidden="true" /><span>Watch</span></button>}

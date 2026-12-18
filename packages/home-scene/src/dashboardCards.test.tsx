@@ -99,7 +99,7 @@ describe("selected device reading", () => {
 describe("device library search", () => {
   it("locates matching controls by lower floor without including other levels", () => {
     const lower = DEVICES.filter((device) => deviceMatchesQuery(device, "lower floor"));
-    expect(lower).toHaveLength(30);
+    expect(lower).toHaveLength(32);
     expect(lower.every((device) => device.roomId.startsWith("lower-"))).toBe(true);
     expect(deviceMatchesQuery(getDevice("lower-lounge-tv")!, "lower lounge television")).toBe(true);
   });

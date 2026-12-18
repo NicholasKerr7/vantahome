@@ -24,6 +24,7 @@ const ICON_MAP: Record<Device["kind"], { set: "ion" | "mci"; name: string }> = {
   energy: { set: "ion", name: "flash" },
   water: { set: "ion", name: "water" },
   "gas-meter": { set: "mci", name: "gas-cylinder" },
+  "privacy-glass": { set: "mci", name: "window-closed-variant" },
   "gas-leak": { set: "mci", name: "smoke-detector-alert" },
   "water-heater": { set: "ion", name: "thermometer" },
   air: { set: "ion", name: "leaf" },

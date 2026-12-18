@@ -1,3 +1,4 @@
+import { Layers } from 'lucide-react';
 import { EstateCameras } from './EstateCameras';
 import { isEstateCamera } from '../estateCameras';
 import { deviceFrame, practicalLightPoint } from './devicePose';
@@ -395,8 +396,9 @@ export const Fixture = memo(function Fixture({
   );
 });
 
-/** Give fixed cameras and the pedestrian entrance recognizable silhouettes at phone scale. */
+/** Keep compact markers recognizable and match the layer symbol used by the film controls. */
 function hotspotSymbol(device: DeviceDefinition) {
+  if (device.kind === 'privacy-glass') return <Layers size="1.12em" strokeWidth={1.7} aria-hidden="true" />;
   if (device.kind === 'camera') {
     return <svg width="1.12em" height="1.12em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="m3 5 4-2 14 6-4 7-14-6zM18 14l2 1 2-4-2-1M10 13l-2 5H3M3 15v6" />

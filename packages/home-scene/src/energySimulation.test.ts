@@ -175,6 +175,44 @@ describe('conserved property power flow', () => {
     expect(JSON.stringify(emergency)).toBe(before);
   });
 
+  it('frosts unpowered PDLC banks and restores only the requested clear panels after an outage', () => {
+    const states = property();
+    states['utility-energy'].settings!.gridAvailable = false;
+    states['utility-generator'].settings!.generatorMode = 'manual';
+    states['lower-bedroom-glass'].on = true;
+    states['lower-lounge-glass'].on = true;
+    states['lower-bedroom-curtains'] = { on: true, level: 50 };
+    states['lower-lounge-door'] = { on: true, level: 100 };
+    const runtime = createEnergyRuntime(states);
+    const backup = readEnergyFlow(runtime, states, true);
+    expect(backup).toMatchObject({ homeKw: 0.1, batteryKw: 0.1, deferredDeviceIds: [] });
+    expectBalanced(backup);
+
+    states['utility-battery'].on = false;
+    const isolated = tick(runtime, states, true, 1);
+    const interrupted = readEnergyFlow(isolated, states, true);
+    expect(interrupted).toMatchObject({ homeKw: 0, unservedKw: 0.1 });
+    const display = projectEnergyDeviceStates(states, interrupted);
+    for (const id of ['lower-bedroom-glass', 'lower-lounge-glass']) {
+      expect(display[id].on).toBe(false);
+      expect(states[id].on).toBe(true);
+    }
+    expect(display['lower-bedroom-curtains']).toEqual({ on: true, level: 50 });
+    expect(display['lower-lounge-door']).toEqual({ on: true, level: 100 });
+
+    // The resident requested bedroom privacy before the supply returned.
+    states['lower-bedroom-glass'].on = false;
+    states['utility-energy'].settings!.gridAvailable = true;
+    const waiting = tick(isolated, states, true, CONFIG.gridComfortSeconds - 1);
+    expect(readEnergyFlow(waiting, states, true).deferredDeviceIds).toEqual(['lower-lounge-glass']);
+    const restored = readEnergyFlow(tick(waiting, states, true, 1), states, true);
+    expect(restored).toMatchObject({ homeKw: 0.05, gridKw: 0.05, deferredDeviceIds: [] });
+    const supplied = projectEnergyDeviceStates(states, restored);
+    expect(supplied['lower-bedroom-glass'].on).toBe(false);
+    expect(supplied['lower-lounge-glass'].on).toBe(true);
+    expectBalanced(restored);
+  });
+
   it('waits for stable JPS then restores essentials, comfort and flexible loads in separate stages', () => {
     const states = property();
     states['utility-energy'].settings!.gridAvailable = false;

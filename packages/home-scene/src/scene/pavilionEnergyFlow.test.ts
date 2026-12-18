@@ -125,6 +125,24 @@ describe('pavilion simulated allocation', () => {
     expectConserved(result);
   });
 
+  it('counts each clear PDLC bank once on its own room and hides incomplete allocations', () => {
+    const state = snapshot();
+    state.deviceStates['lower-bedroom-glass'].on = true;
+    state.deviceStates['lower-lounge-glass'].on = true;
+    const both = derivePavilionEnergyFlow({ snapshot: state, access: access() })!;
+    expect(both.rooms).toHaveLength(2);
+    expect(pavilionCircuitPower(both, 'lower').kw).toBeCloseTo(0.1);
+    expectConserved(both);
+
+    state.deviceStates['lower-lounge-glass'].on = false;
+    const single = derivePavilionEnergyFlow({ snapshot: state, access: access() })!;
+    expect(single.rooms).toEqual([{ roomId: 'lower-bedroom', kw: 0.05, requestedKw: 0.05, waitingCount: 0, deviceCount: 1 }]);
+    expectConserved(single);
+    const scope = access();
+    const restricted = { ...scope, deviceIds: scope.deviceIds.filter(id => id !== 'lower-bedroom-glass') };
+    expect(derivePavilionEnergyFlow({ snapshot: state, access: restricted })).toBeNull();
+  });
+
   it('isolates the six garden rooms on one lower output and darkens it on an unserved outage', () => {
     const state = snapshot(true);
     const lowerRooms = ROOMS.filter(({ floor }) => floor === 'lower');

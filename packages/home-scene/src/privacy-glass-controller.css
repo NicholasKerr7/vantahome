@@ -1,0 +1,134 @@
+.device-control-sheet.is-privacy-glass-controller .device-sheet-content {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  padding-block: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+}
+
+/* Keep the controls centered with room for larger accessibility text to scroll. */
+.privacy-glass-stage {
+  display: grid;
+  container: privacy-glass / size;
+  place-items: safe center;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  padding: 4px 4px 10px;
+}
+
+.privacy-glass-console {
+  display: grid;
+  gap: clamp(10px, 3cqh, 18px);
+  width: min(100%, 370px);
+  padding: clamp(14px, 5cqw, 20px);
+  border: 1px solid #87789e;
+  border-radius: 30px;
+  color: var(--text);
+  background: linear-gradient(145deg, #433954, #211b30 18%, #100b1c 65%, #282034);
+  box-shadow: inset 1px 1px 2px #ffffff40, inset -2px -2px 3px #07030d, 1px 4px #11091c, 1px 5px #695c83;
+}
+
+.privacy-glass-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  color: var(--accent-text);
+  font-size: 9px;
+  letter-spacing: .26em;
+}
+
+.privacy-glass-brand strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.privacy-glass-art {
+  display: block;
+  width: 100%;
+  max-height: 41cqh;
+  border-radius: 5px;
+  background: #100b1c;
+  box-shadow: 0 0 0 3px #100b1c, 0 0 0 4px var(--line), 0 8px 16px #09041088;
+}
+
+/* Only opacity changes on the film. The outside view stays still. */
+.privacy-glass-art[data-clear="true"] .privacy-glass-film { opacity: 0; }
+
+.privacy-glass-reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.privacy-glass-reading strong {
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -.03em;
+}
+
+.privacy-glass-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.privacy-glass-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #352e44, #211c2f);
+  box-shadow: inset 1px 1px 2px var(--line), 0 3px 4px #06020b9c;
+  font-size: 14px;
+  touch-action: manipulation;
+}
+
+.privacy-glass-choices button[aria-pressed="true"] {
+  border-color: var(--accent-text);
+  background: linear-gradient(130deg, #664482, #392446);
+  box-shadow: inset 1px 1px 3px #e5ccff66, 0 0 16px #ac59ee30;
+  font-weight: 600;
+}
+
+.privacy-glass-choices button:enabled:active { background: #503466; }
+.privacy-glass-choices button:disabled { color: var(--text-soft); }
+.privacy-glass-choices button:focus-visible { outline-offset: 2px; }
+.privacy-glass-notes { text-align: center; text-wrap: balance; color: var(--text-soft); font-size: 13px; line-height: 1.45; }
+.privacy-glass-notes strong { color: var(--accent-text); font-weight: 500; }
+
+@container privacy-glass (max-height: 460px) {
+  .privacy-glass-console { gap: 12px; padding: 14px; }
+  .privacy-glass-art { justify-self: center; width: min(100%, 64cqh); }
+  .privacy-glass-reading strong { font-size: 18px; }
+  .privacy-glass-choices button { min-height: 44px; }
+  .privacy-glass-notes { font-size: 12px; }
+}
+
+@container privacy-glass (max-height: 365px) {
+  .privacy-glass-console { gap: 9px; }
+  .privacy-glass-brand { font-size: 0; }
+  .privacy-glass-brand strong { margin: 0; letter-spacing: .2em; }
+  .privacy-glass-art { width: min(100%, 42cqh); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .privacy-glass-stage[data-motion-disabled="false"] .privacy-glass-film { transition: opacity 360ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .privacy-glass-stage { scroll-behavior: auto; }
+}
+.privacy-glass-stage[data-motion-disabled="true"] { scroll-behavior: auto; }

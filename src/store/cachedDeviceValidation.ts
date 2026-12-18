@@ -66,7 +66,7 @@ const scalarFields = {
 };
 
 const enumFields: Partial<Record<keyof Device, readonly unknown[]>> = {
-  kind: ["ac", "light", "tv", "coffee", "fridge", "gate", "garage", "fan", "door", "vacuum", "camera", "window", "stove", "washer", "dryer", "dishwasher", "microwave", "energy", "water", "gas-meter", "gas-leak", "water-heater", "air", "sprinkler", "speaker", "smoke", "blinds", "solar", "battery", "generator"],
+  kind: ["ac", "light", "tv", "coffee", "fridge", "gate", "garage", "fan", "door", "vacuum", "camera", "window", "stove", "washer", "dryer", "dishwasher", "microwave", "energy", "water", "gas-meter", "gas-leak", "privacy-glass", "water-heater", "air", "sprinkler", "speaker", "smoke", "blinds", "solar", "battery", "generator"],
   mode: ["cold", "fan", "dry"],
   lightEffect: ["focus", "relax", "sunset", "party"],
   stackPosition: ["top", "bottom"],

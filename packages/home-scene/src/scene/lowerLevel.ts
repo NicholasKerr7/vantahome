@@ -122,6 +122,7 @@ export function prepareLowerLevel(source: Object3D, plan: boolean, assignedRoom 
 
   /** Damping always starts at the restored level on the first frame, even on a private view. */
   function animate(states: DeviceStates, delta: number, immediate: boolean) {
+    surfaces.updateFilm(states, delta, immediate);
     for (const surface of moving) {
       const state = states[surface.id];
       const target = state ? (readOpeningPosition(state) ?? 0) / 100 : 0;

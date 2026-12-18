@@ -20,6 +20,17 @@ function device(kind: Device["kind"], patch: Partial<Device> = {}): Device {
 
 const state = createDefaultSimulationSnapshot();
 
+test("keeps the privacy finish distinct from an opening or hardware toggle", () => {
+  const glass = device("privacy-glass", { id: "lower-lounge-glass" });
+  expect(nativeRoomQuickAction(glass)).toEqual({ type: "controls", label: "Glass controls" });
+  expect(roomDevicePresentation(glass).value).toBe("Frosted");
+  expect(roomDevicePresentation(glass, state.deviceStates[glass.id])).toMatchObject({
+    status: "Clear",
+    caption: "PDLC film",
+    quickActionLabel: "Frost glass",
+  });
+});
+
 test("uses the shared model reading and light quick action only with explicit model state", () => {
   const definition = getDevice("living-light")!;
   const native = device("light", {

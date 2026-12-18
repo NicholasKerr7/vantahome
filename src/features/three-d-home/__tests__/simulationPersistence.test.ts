@@ -28,7 +28,7 @@ test('adds newly authored devices without resetting previous simulation settings
   expect(restored.lightingMode).toBe('night');
   expect(restored.deviceStates['utility-gas-meter'].on).toBe(true);
   expect(restored.deviceStates['kitchen-gas-leak'].on).toBe(true);
-  expect(Object.keys(restored.deviceStates)).toHaveLength(172);
+  expect(Object.keys(restored.deviceStates)).toHaveLength(174);
   expect(status).toHaveBeenLastCalledWith('saved');
 });
 
@@ -181,7 +181,10 @@ test('persists the matching scene receipt and canonical snapshot in exactly one 
 
 const lowerDevices = AUTHORED_DEVICES.filter((device) => getRoom(device.roomId).floor === 'lower');
 
-test('upgrades Preview 140 locally, then saves independent garden controls without overwriting existing preferences', async () => {
+test.each([
+  { size: 142, missing: lowerDevices },
+  { size: 172, missing: lowerDevices.filter(({ kind }) => kind === 'privacy-glass') },
+])('upgrades a $size-device snapshot and saves independent garden controls without resetting preferences', async ({ size, missing }) => {
   const scope = 'preview:lower-owner-home';
   const storage = savedStorage();
   const original = new SimulationPersistence(storage);
@@ -189,8 +192,9 @@ test('upgrades Preview 140 locally, then saves independent garden controls witho
   original.save(scope, prior);
   await original.awaitSaved(scope);
   const key = [...storage.values.keys()][0];
-  for (const { id } of lowerDevices) delete prior.deviceStates[id];
-  expect(Object.keys(prior.deviceStates)).toHaveLength(142);
+  for (const { id } of missing) delete prior.deviceStates[id];
+  expect(Object.keys(prior.deviceStates)).toHaveLength(size);
+  if (size === 172) prior.deviceStates['lower-bedroom-curtains'] = { on: true, level: 32 };
   prior.deviceStates['garden-camera'] = { on: true, level: 60, settings: { nightVision: true } };
   prior.deviceStates['living-light'] = { on: true, level: 36 };
   storage.values.set(key, JSON.stringify({ channel: 'vantahome-simulation', version: 1, type: 'snapshot', state: prior }));
@@ -200,11 +204,13 @@ test('upgrades Preview 140 locally, then saves independent garden controls witho
   const current = await upgraded.load(scope);
   expect(storage.setItem).not.toHaveBeenCalled();
   expect(current.deviceStates).toMatchObject(prior.deviceStates);
-  for (const { id, defaultOn, defaultLevel } of lowerDevices) {
+  for (const { id, defaultOn, defaultLevel } of missing) {
     expect(current.deviceStates[id]).toEqual({ on: defaultOn, level: defaultLevel });
   }
   const changes = {
     'lower-lounge-light': { on: true, level: 23, settings: { color: '#FF9AA2', lightColorMode: 'color' } },
+    'lower-lounge-glass': { on: true, level: 100 },
+    'lower-bedroom-glass': { on: false, level: 100 },
     'lower-bedroom-curtains': { on: true, level: 47 },
     'lower-bedroom-door': { on: true, level: 100 },
   };

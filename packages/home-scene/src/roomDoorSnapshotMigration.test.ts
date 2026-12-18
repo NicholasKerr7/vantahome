@@ -27,7 +27,7 @@ function preview138() {
 it('retains Preview 140 control preferences and grants when adding lower floor defaults to a stored snapshot', () => {
   const state = preview140();
   expect(Object.keys(state.deviceStates)).toHaveLength(142);
-  expect(lowerFixtures).toHaveLength(30);
+  expect(lowerFixtures).toHaveLength(32);
   state.deviceStates['garden-camera'] = { on: false, level: 60, settings: { nightVision: true } };
   const access = { fullHome: false, roomIds: ['grounds'], deviceIds: ['garden-camera'], controllableDeviceIds: [] };
   const saved = { channel: SIMULATION_CHANNEL, version: 1, type: 'snapshot', state, access };
@@ -41,6 +41,22 @@ it('retains Preview 140 control preferences and grants when adding lower floor d
   expect(parseSimulationSnapshotMessage(restored)).toEqual(restored);
   delete restored.state.deviceStates['lower-lounge-door'];
   expect(parseStoredSimulationSnapshotMessage(restored)).toBeNull();
+});
+
+it('adds both films to pre-film saves without resetting room settings or accepting partial saves', () => {
+  const state = createDefaultSimulationSnapshot();
+  state.deviceStates['lower-lounge-door'] = { on: true, level: 48 };
+  const saved = { channel: SIMULATION_CHANNEL, version: 1, type: 'snapshot', state };
+  delete state.deviceStates['lower-lounge-glass'];
+  expect(parseStoredSimulationSnapshotMessage(saved)).toBeNull();
+  delete state.deviceStates['lower-bedroom-glass'];
+  expect(parseSimulationSnapshotMessage(saved)).toBeNull();
+  const restored = parseStoredSimulationSnapshotMessage(saved)!;
+  expect(restored.state.deviceStates).toMatchObject(state.deviceStates);
+  expect(restored.state.deviceStates['lower-lounge-glass'].on).toBe(true);
+  expect(restored.state.deviceStates['lower-bedroom-glass'].on).toBe(true);
+  restored.state.deviceStates['lower-bedroom-glass'].on = false;
+  expect(parseStoredSimulationSnapshotMessage(restored)).toEqual(restored);
 });
 
 it('adds camera states to stored homes without granting access or rearming existing cameras', () => {

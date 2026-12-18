@@ -16,6 +16,7 @@ import { parseSceneAccess, type SceneAccess } from './sceneAccess';
 export type { DeviceState, DeviceStates, SettingValue } from './simulationTypes';
 export const SIMULATION_CHANNEL = 'vantahome-simulation';
 export const MAX_SIMULATION_MESSAGE_LENGTH = 80 * 1024;
+const filmIds = AUTHORED_DEVICES.filter(({ kind }) => kind === 'privacy-glass').map(({ id }) => id);
 const lowerFixtureIds = AUTHORED_DEVICES
   .filter((device) => getRoom(device.roomId).floor === 'lower')
   .map((device) => device.id);
@@ -182,9 +183,12 @@ export function parseStoredSimulationSnapshotMessage(input: unknown): Simulation
   // The garden suite shipped as a single group. Never silently replace a missing
   // lower device in a newer cache, or backfill a household's placed devices.
   const predatesLowerFloor = lowerFixtureIds.every((id) => !Object.hasOwn(previous, id));
+  // The pair of film controllers was introduced together after the original Lower catalog.
+  const predatesFilm = filmIds.every((id) => !Object.hasOwn(previous, id));
   const addedIds = new Set<string>([
     ...Object.values(GAS_DEVICE_IDS), ...BEDROOM_TREATMENT_IDS, ...ROOM_DOORS.map((door) => door.id), PEDESTRIAN_GATE_ID, ...ADDED_CAMERA_IDS,
     ...(predatesLowerFloor ? lowerFixtureIds : []),
+    ...(predatesFilm ? filmIds : []),
   ]);
   const placements = Object.hasOwn(envelope, 'placements') ? parseRuntimePlacedDevices(envelope.placements) : [];
   if (!placements) return null;

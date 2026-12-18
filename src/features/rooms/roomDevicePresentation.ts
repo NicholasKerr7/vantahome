@@ -40,6 +40,8 @@ const COVER_KINDS = new Set<Device["kind"]>([
 
 /** Keep sensor shortcuts read-only and retain meaningful camera, cover, and appliance commands. */
 export function nativeRoomQuickAction(device: Device): NativeQuickAction {
+  if (device.kind === "privacy-glass")
+    return { type: "controls", label: "Glass controls" };
   if (READ_ONLY_KINDS.has(device.kind))
     return { type: "controls", label: "View readings" };
   if (device.kind === "camera")
@@ -160,6 +162,8 @@ function nativeReading(device: Device): { value: string; caption: string } {
               : "Clear",
         caption: "Smoke sensor",
       };
+    case "privacy-glass":
+      return { value: device.isOn ? "Clear" : "Frosted", caption: "Privacy glass" };
     case "gas-meter":
       return {
         value: reading(device.gasRemainingKg, " kg"),

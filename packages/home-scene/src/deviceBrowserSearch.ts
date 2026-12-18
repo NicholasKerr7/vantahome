@@ -8,6 +8,7 @@ export function deviceMatchesQuery(device: DeviceDefinition, query: string): boo
   if (!terms.length) return true;
   const kind = device.id === PEDESTRIAN_GATE_ID ? 'side gate walk gate' : isSmartCurtain(device) ? 'curtains' : device.kind;
   const room = getRoom(device.roomId);
-  const text = `${device.name} ${kind} ${room.name} ${roomLocation(room)}`.toLocaleLowerCase();
+  const film = device.kind === 'privacy-glass' ? 'PDLC smart film frost frosted clear privacy glass' : '';
+  const text = `${film} ${device.name} ${kind} ${room.name} ${roomLocation(room)}`.toLocaleLowerCase();
   return terms.every((term) => text.includes(term));
 }

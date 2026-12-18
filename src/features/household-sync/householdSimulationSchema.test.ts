@@ -6,11 +6,20 @@ import { simulatedStatusFields } from '../../../packages/home-scene/src/deviceCo
 type Rule = { type: 'boolean' } | { type: 'range'; min: number; max: number; step: number }
   | { type: 'enum'; values: (string | number | boolean)[] };
 
+/** Read a reviewed capability catalog from the SQL migration that installs it. */
+function readSchema(migration: string): Record<string, Record<string, Rule[]>> {
+  const sql = readFileSync(resolve(__dirname, '../../../supabase/migrations', migration), 'utf8');
+  const source = sql.match(/\$schema\$([\s\S]+?)\$schema\$/)?.[1];
+  if (!source) throw new Error(`Missing simulation schema in ${migration}`);
+  return JSON.parse(source);
+}
+
 /** Capability changes must explicitly update server validation, rather than silently rejecting saved console controls. */
 test('shared server validation covers the current console capabilities and simulated status fields', () => {
-  const sql = readFileSync(resolve(__dirname, '../../../supabase/migrations/029_household_simulation_sync.sql'), 'utf8');
-  const source = sql.match(/\$schema\$([\s\S]+?)\$schema\$/)?.[1];
-  expect(source).toBeDefined();
+  const server = {
+    ...readSchema('029_household_simulation_sync.sql'),
+    ...readSchema('036_model_lower_level.sql'),
+  };
   const expected = Object.fromEntries(DEVICE_KINDS.map((kind) => {
     const fields: Record<string, Rule[]> = {};
     /** Accumulate alternative accepted scalar values for one persisted capability. */
@@ -31,5 +40,5 @@ test('shared server validation covers the current console capabilities and simul
     }
     return [kind, fields];
   }));
-  expect(JSON.parse(source!)).toEqual(expected);
+  expect(server).toEqual(expected);
 });

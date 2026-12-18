@@ -10,7 +10,7 @@ import { paginateItems } from './dashboardPagination';
 import { deviceCardIcon } from './DeviceControlCard';
 import { deviceStatus } from './deviceCapabilities';
 import { PrimaryDeviceRange } from './PrimaryDeviceRange';
-import { primaryDeviceAction } from './quickDevicePresentation';
+import { pausedDeviceStatus, primaryDeviceAction } from './quickDevicePresentation';
 import { hotspotPresentation } from './hotspotPresentation';
 import { useHomeStore } from './state';
 import { deviceCardReading } from './dashboardCardPresentation';
@@ -56,9 +56,9 @@ function SelectedDeviceSummary({ device, onFullControls }: { device: DeviceDefin
   const current = storedState ?? { on: device.defaultOn, level: device.defaultLevel };
   const energyStatus = useCoordinatedEnergyStatus(device, current);
   const Icon: LucideIcon = deviceCardIcon(device);
-  const action = primaryDeviceAction(device, current);
+  const action = primaryDeviceAction(device, current, supplyPaused);
   const controllable = useHomeStore((state) => canControlSceneDevice(state.access, device.id));
-  const reading = supplyPaused ? { value: 'Waiting', caption: 'On · power deferred' } : deviceCardReading(device, current);
+  const reading = deviceCardReading(device, current, supplyPaused);
   const presentation = hotspotPresentation(device, current);
 
   return <section className="dashboard-selected-device device-focus-card has-cinematic-artwork" data-device-active={presentation.active && !supplyPaused} data-device-monitoring={presentation.monitoring} data-device-tone={presentation.tone} aria-labelledby="device-control-title">
@@ -96,7 +96,7 @@ function DashboardDeviceCard({ device, selected }: { device: DeviceDefinition; s
   return <button type="button" className={`dashboard-device-row dashboard-device-card has-cinematic-artwork ${selected ? 'is-selected' : ''}`} data-inspector-device={device.id} data-device-active={presentation.active && !supplyPaused} data-device-monitoring={presentation.monitoring} data-device-tone={presentation.tone} aria-pressed={selected} onClick={() => selectDevice(device.id)}>
     <CinematicArtwork artwork={deviceArtwork(device)} />
     <span className="device-card-top"><Icon size={18} strokeWidth={1.5} aria-hidden="true" /><span className={`dashboard-device-indicator ${presentation.active && !supplyPaused ? 'is-on' : ''}`} aria-hidden="true" /></span>
-    <span className="dashboard-device-copy"><span title={device.name}>{device.name}</span><small>{supplyPaused ? 'On · waiting for power' : energyStatus ?? deviceStatus(device, current)}</small></span>
+    <span className="dashboard-device-copy"><span title={device.name}>{device.name}</span><small>{supplyPaused ? pausedDeviceStatus(device) : energyStatus ?? deviceStatus(device, current)}</small></span>
   </button>;
 }
 

@@ -24,6 +24,24 @@ describe("device command security", () => {
     }
   });
 
+  test("privacy film remains simulation-only even if a cached device lacks the flag", async () => {
+    const devices = useHomeStore.getState().devices;
+    const transport = jest.fn();
+    const clear = deviceClient.setCommandTransport(transport);
+    const deviceId = "lower-bedroom-glass";
+    useHomeStore.setState({ devices: [...devices, { id: deviceId, kind: "privacy-glass",
+      name: "Privacy glass", roomId: "lower-bedroom", isOn: false }] });
+    try {
+      await expect(deviceClient.sendCommand({ op: "toggle", deviceId, on: true }))
+        .rejects.toMatchObject({ reason: "simulation_only_device" });
+      expect(transport).not.toHaveBeenCalled();
+      expect(deviceClient.getRetryStatus().pending).toBe(0);
+    } finally {
+      clear();
+      useHomeStore.setState({ devices });
+    }
+  });
+
   test("virtual cloud devices cannot reach a transport or retry queue", async () => {
     const devices = useHomeStore.getState().devices;
     const transport = jest.fn();

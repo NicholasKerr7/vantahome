@@ -76,6 +76,7 @@ const DEVICE_ARTWORK: Record<DeviceKind, ArtworkKey> = {
   'microwave': 'device-microwave',
   'dishwasher': 'device-dishwasher',
   'window': 'device-window',
+  'privacy-glass': 'device-window',
   'dryer': 'device-dryer',
   'generator': 'device-generator',
   'battery': 'device-battery',

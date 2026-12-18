@@ -7,7 +7,7 @@ import { deviceCardIcon } from './DeviceControlCard';
 import { PagedDeviceControls } from './PagedDeviceControls';
 import { deviceActionFeedback, deviceStatus } from './deviceCapabilities';
 import { hotspotPresentation } from './hotspotPresentation';
-import { primaryDeviceAction } from './quickDevicePresentation';
+import { pausedDeviceStatus, primaryDeviceAction } from './quickDevicePresentation';
 import { getDevice, getRoom, type DeviceDefinition, type DeviceId } from './data';
 import { useHomeStore, type DeviceState } from './state';
 import './device-control-sheet.css';
@@ -15,6 +15,7 @@ import { isEmbeddedScene, requestDeviceRoutines } from './embeddedHost';
 import { requestDeviceEditing } from './requestDeviceEditing';
 import { TvRemoteControl } from './TvRemoteControl';
 import { ClimateController } from './ClimateControlPanel';
+import { PrivacyGlassController } from './PrivacyGlassControlPanel';
 import { BlindsController } from './BlindsControlPanel';
 import { LightingController } from './LightingControlPanel';
 import { EnergyController } from './EnergyControlPanel';
@@ -47,6 +48,7 @@ import { formatClimateTemperature, readClimateControllerState } from './climateC
 
 type DeviceControlSheetProps = { deviceId: DeviceId; onClose: () => void };
 const CONTROLLER_CLASSES: Partial<Record<DeviceDefinition['kind'], string>> = {
+  'privacy-glass': 'is-privacy-glass-controller',
   tv: 'is-tv-remote', ac: 'is-climate-controller', blinds: 'is-blinds-controller', light: 'is-lighting-controller',
   energy: 'is-energy-controller', solar: 'is-energy-controller', battery: 'is-energy-controller', generator: 'is-energy-controller',
   gate: 'is-gate-controller',
@@ -87,7 +89,8 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
   const toggleDevice = useHomeStore((state) => state.toggleDevice);
   const Icon = deviceCardIcon(device);
   const presentation = hotspotPresentation(device, current);
-  const action = primaryDeviceAction(device, current);
+  const active = presentation.active && !supplyPaused;
+  const action = primaryDeviceAction(device, current, supplyPaused);
   const ActionIcon = action.isSwitch ? Power : Icon;
   const controllable = useHomeStore((state) => canControlSceneDevice(state.access, deviceId));
   // Whole-home history remains inspectable without granting equipment commands.
@@ -97,7 +100,7 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
   const editable = useHomeStore((state) => canViewSceneDevice(state.access, deviceId) && state.access.editableDeviceIds?.includes(deviceId) === true);
   const water = device.kind === 'water-heater' ? readWaterControllerState(device, current) : null;
   const refrigerator = device.kind === 'fridge' ? readRefrigeratorControllerState(device, current) : null;
-  const status = supplyPaused ? 'On · waiting for power. Your settings are retained.' : energyStatus ?? (refrigerator ? `${refrigerator.on ? 'On' : 'Off'} · Fridge target ${refrigerator.tempC === null ? 'unavailable' : `${formatClimateTemperature(refrigerator.tempC, tempUnit)}°${tempUnit}`}`
+  const status = supplyPaused ? `${pausedDeviceStatus(device)}. Your settings are retained.` : energyStatus ?? (refrigerator ? `${refrigerator.on ? 'On' : 'Off'} · Fridge target ${refrigerator.tempC === null ? 'unavailable' : `${formatClimateTemperature(refrigerator.tempC, tempUnit)}°${tempUnit}`}`
     : water?.kind === 'water-heater'
     ? `${water.on ? 'On' : 'Off'} · Target ${formatClimateTemperature(water.targetC, tempUnit)}°${tempUnit}`
     : device.kind === 'ac'
@@ -142,15 +145,15 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
     }
   }
 
-  const controllerClass = controllable || energyOverviewVisible ? ` ${CONTROLLER_CLASSES[device.kind] ?? ''}` : '';
+  const controllerClass = controllable || energyOverviewVisible || device.kind === 'privacy-glass' ? ` ${CONTROLLER_CLASSES[device.kind] ?? ''}` : '';
   return <dialog ref={dialog} id="full-device-controls" className={`device-control-sheet${controllerClass}`} aria-labelledby="sheet-device-control-title" onKeyDown={trapFocus} onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
     <div className="device-sheet-content">
-      <header className="device-sheet-heading" data-device-active={presentation.active} data-device-monitoring={presentation.monitoring} data-device-tone={presentation.tone}>
-        <span className={`device-sheet-icon ${presentation.active ? 'is-on' : ''}`}><Icon size={24} strokeWidth={1.5} aria-hidden="true" /></span>
+      <header className="device-sheet-heading" data-device-active={active} data-device-monitoring={presentation.monitoring} data-device-tone={presentation.tone}>
+        <span className={`device-sheet-icon ${active ? 'is-on' : ''}`}><Icon size={24} strokeWidth={1.5} aria-hidden="true" /></span>
         <div className="device-sheet-identity">
           <p className="device-sheet-location">{getRoom(device.roomId).name}<span aria-hidden="true"> · </span>Full controls</p>
           <h2 id="sheet-device-control-title" ref={title} tabIndex={-1}>{device.name}</h2>
-          <p className="device-sheet-state" aria-live="polite"><span className={presentation.active ? 'is-on' : ''} aria-hidden="true" />{status}</p>
+          <p className="device-sheet-state" aria-live="polite"><span className={active ? 'is-on' : ''} aria-hidden="true" />{status}</p>
         </div>
         {device.kind === 'camera' && !controllable && isEmbeddedScene() && <button type="button" className="quick-device-full" aria-label="Watch camera demo preview" onClick={() => requestCameraWatch(deviceId)}>Watch</button>}
         {routines && isEmbeddedScene() && <button type="button" className="quick-device-close device-routines-shortcut"
@@ -162,6 +165,7 @@ function DeviceControlSheetContents({ device, current, onClose }: { device: Devi
       </header>
       {device.kind === 'tv' && controllable ? <TvRemoteControl key={deviceId} device={device} current={current} />
         : device.kind === 'ac' && controllable ? <ClimateController key={deviceId} device={device} current={current} />
+        : device.kind === 'privacy-glass' ? <PrivacyGlassController key={deviceId} device={device} current={current} controllable={controllable} supplyPaused={supplyPaused} />
         : device.kind === 'blinds' && controllable ? <BlindsController key={deviceId} device={device} current={current} />
         : device.kind === 'light' && controllable ? <LightingController key={deviceId} device={device} current={current} />
         : isEnergyDeviceKind(device.kind) && (controllable || energyOverviewVisible) ? <EnergyController key={deviceId} device={device} current={current} />

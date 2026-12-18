@@ -30,9 +30,10 @@ const monitors = new Set(['energy', 'water', 'air', 'smoke', 'solar', 'gas-meter
 const openings = new Set(['blinds', 'gate', 'garage', 'window', 'door']);
 
 /** Render all four user-facing surfaces from the same permission-scoped simulation snapshot. */
-function deviceSurfaces(device: DeviceDefinition, current: DeviceState): HTMLDivElement {
+function deviceSurfaces(device: DeviceDefinition, current: DeviceState, paused = false): HTMLDivElement {
   useHomeStore.setState({
     ...createDefaultState(), roomId: device.roomId, selectedDevice: device.id,
+    powerPausedDeviceIds: paused ? [device.id] : [],
     deviceStates: { ...useHomeStore.getState().deviceStates, [device.id]: current },
     access: { fullHome: false, roomIds: [device.roomId], deviceIds: [device.id], controllableDeviceIds: [device.id] },
   });
@@ -56,6 +57,15 @@ afterEach(() => {
 });
 
 describe('dashboard device presentation across the whole catalog', () => {
+  it('shows a deferred clear setting as frosted throughout the dashboard and device library', () => {
+    const glass = getDevice('lower-bedroom-glass')!;
+    const root = deviceSurfaces(glass, { on: true, level: 100 }, true);
+    expect(root.querySelectorAll('[data-device-active="false"]')).toHaveLength(5);
+    const library = root.querySelector('[data-library-device]');
+    expect(library?.getAttribute('aria-label')).toContain('Frosted · waiting for power');
+    expect(library?.textContent).toContain('Frosted');
+  });
+
   it.each(DEVICES)('$id keeps power, opening position and monitoring consistent in every control surface', (device) => {
     for (const on of [false, true]) {
       const root = deviceSurfaces(device, { on, level: openings.has(device.kind) ? on ? 40 : 0 : 65 });

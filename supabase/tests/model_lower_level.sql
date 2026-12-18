@@ -50,19 +50,21 @@ select ok(not exists (
   where has_function_privilege(consumer,'public.append_model_lower_level(uuid)','execute')
     or has_function_privilege(consumer,'public.model_lower_level_rooms()','execute')
     or has_function_privilege(consumer,'public.model_lower_level_devices()','execute')
+    or has_function_privilege(consumer,'public.household_simulation_schema_v5()','execute')
+    or has_function_privilege(consumer,'public.household_simulation_schema()','execute')
     or has_function_privilege(consumer,'public.simulation_device_room_catalog()','execute')
 ), 'the upgrade and placement helpers remain private');
-select ok((select catalog_version = 6 and room_count = 26 and device_count = 172 from model_simulation_setups
+select ok((select catalog_version = 6 and room_count = 26 and device_count = 174 from model_simulation_setups
   where home_id = pg_temp.x(201)), 'v5 advances once');
 select is((select count(*) from rooms where home_id = pg_temp.x(201)),26::bigint,'six new rooms');
-select is((select count(*) from devices where home_id = pg_temp.x(201)),172::bigint,'no duplicates on retry');
+select is((select count(*) from devices where home_id = pg_temp.x(201)),174::bigint,'no duplicates on retry');
 select is((select count(*) from devices d join rooms r on r.id = d.room_id and r.home_id = d.home_id
   join jsonb_array_elements(public.model_lower_level_devices()) c on d.model_device_id = c->>'id'
   join household_simulation_devices s on s.home_id = d.home_id and s.device_id = d.id
   where d.home_id = pg_temp.x(201) and d.simulation_only and d.metadata->>'catalogVersion' = '6'
     and r.model_room_id = c->>'roomId' and d.name = c->>'name' and d.kind = c->>'kind'
     and s.revision = 1 and s.state = jsonb_build_object('on', c->'defaultOn', 'level', c->'defaultLevel')
-    and valid_household_simulation_state(d.kind,s.state)),30::bigint,'only new simulation rows get revision one and exact defaults');
+    and valid_household_simulation_state(d.kind,s.state)),32::bigint,'only new simulation rows get revision one and exact defaults');
 select ok((select d.name = 'Side garden' and s.revision = 7 and s.state->'settings' = '{"nightVision":false}'::jsonb
   from devices d join household_simulation_devices s on s.device_id = d.id where d.id = pg_temp.d('garden-camera')),
   'custom name, setting and revision survive');
@@ -72,6 +74,11 @@ select is((select count(*) from room_members m join rooms r on r.id = m.room_id 
   1::bigint,'no additional grants');
 select ok((select bool_and(can_control_household_simulation_device(id)) from devices
   where home_id = pg_temp.x(201) and metadata->>'catalogVersion' = '6'),'owner controls every lower-level device');
+select ok(not valid_household_simulation_state('privacy-glass','{"on":false,"level":100,"settings":{"openPercent":100}}'),
+  'a film cannot receive settings from a door or blind');
+select ok(valid_household_simulation_state('privacy-glass','{"on":false,"level":100,"settings":{"lastAction":"privacy-glass-frost"}}')
+  and not valid_household_simulation_state('privacy-glass','{"on":true,"level":100,"settings":{"lastAction":"gate-open"}}'),
+  'a film accepts only its own last actions');
 select pg_temp.login(3);
 set local role authenticated;
 select is((select count(*) from rooms where home_id = pg_temp.x(201) and model_room_id like 'lower-%'),0::bigint,
@@ -92,9 +99,24 @@ select lives_ok($$select patch_household_simulation(pg_temp.x(201),pg_temp.x(501
   jsonb_build_array(jsonb_build_object('deviceId',pg_temp.d('lower-guest-light'),'modelDeviceId','lower-guest-light',
   'expectedRevision',1,'state',jsonb_build_object('on',true,'level',31))))$$,'tenant dims the garden guest room');
 reset role;
+-- A tenant can switch the film independently of the curtains in the assigned room.
+insert into room_members(room_id,user_id,role)
+  select id,pg_temp.x(4),'tenant' from rooms where home_id = pg_temp.x(201) and model_room_id = 'lower-bedroom';
+select ok(can_control_household_simulation_device(pg_temp.d('lower-bedroom-glass'))
+  and not can_control_household_simulation_device(pg_temp.d('lower-lounge-glass')), 'privacy is scoped to the room grant');
+set local role authenticated;
+select lives_ok($$select patch_household_simulation(pg_temp.x(201),pg_temp.x(502),pg_temp.x(901),'command',
+  jsonb_build_array(jsonb_build_object('deviceId',pg_temp.d('lower-bedroom-glass'),'modelDeviceId','lower-bedroom-glass',
+  'expectedRevision',1,'state',jsonb_build_object('on',false,'level',100))))$$,'tenant frosts the bedroom film');
+reset role;
 select pg_temp.login(1);
 delete from devices where id = pg_temp.d('lower-bedroom-light');
 select create_model_simulation(pg_temp.x(201));
+select ok((select revision = 2 and state = '{"on":false,"level":100}' from household_simulation_devices
+  where device_id = pg_temp.d('lower-bedroom-glass')), 'retry retains the frosted bedroom');
+select is((select count(*) from household_simulation_devices where home_id = pg_temp.x(201)
+  and model_device_id in ('lower-lounge-glass','lower-bedroom-curtains') and revision = 1 and state = '{"on":true,"level":100}'),
+  2::bigint,'lounge film and bedroom curtains remain unchanged');
 select ok(pg_temp.d('lower-bedroom-light') is null,'owner retry leaves a removed light absent');
 select ok((select revision = 2 and state = '{"on":true,"level":31}' from household_simulation_devices
   where device_id = pg_temp.d('lower-guest-light')), 'owner retry preserves tenant changes');
@@ -118,6 +140,21 @@ select is((select count(*) from devices d join rooms r on r.id = d.room_id
 select ok((select not simulation_only and name = 'Physical lamp' from devices
   where home_id = pg_temp.x(202) and model_device_id = 'lower-bedroom-light'),'existing physical binding survives');
 select is((select count(*) from household_simulation_devices where home_id = pg_temp.x(202)),0::bigint,'sharing stays off');
+
+-- Rehearse the original 172-device v6 preview with a custom lounge and a removed bedroom lamp.
+delete from devices where home_id = pg_temp.x(202) and (
+  model_device_id in ('lower-bedroom-glass','lower-bedroom-bedside') or model_device_id like 'lower-lounge-%');
+update model_simulation_setups set device_count = 172 where home_id = pg_temp.x(202);
+select append_model_lower_level(pg_temp.x(202));
+select append_model_lower_level(pg_temp.x(202));
+select is((select device_count from model_simulation_setups where home_id = pg_temp.x(202)),174,'early v6 upgrades only once');
+select is((select array_agg(model_device_id) from devices where home_id = pg_temp.x(202)
+  and (kind = 'privacy-glass' or model_device_id = 'lower-bedroom-bedside')),array['lower-bedroom-glass'],
+  'early v6 only receives film in confirmed simulation rooms and preserves removed devices');
+delete from devices where home_id = pg_temp.x(202) and model_device_id = 'lower-bedroom-glass';
+select append_model_lower_level(pg_temp.x(202));
+select ok(not exists(select 1 from devices where home_id = pg_temp.x(202) and kind = 'privacy-glass'),
+  'retry respects a removed privacy film');
 select append_model_lower_level(pg_temp.x(203));
 select is((select count(*) from rooms where home_id = pg_temp.x(203)),0::bigint,'unprepared home stays empty');
 select * from finish();

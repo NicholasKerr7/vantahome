@@ -5769,6 +5769,40 @@
       ]
     },
     {
+      "id": "lower-lounge-glass",
+      "kind": "privacy-glass",
+      "name": "Privacy glass",
+      "roomId": "lower-lounge",
+      "description": "PDLC film on all four Garden lounge glass panels. The terrace doors move separately.",
+      "levelLabel": "Glass",
+      "lowLabel": "Frosted",
+      "highLabel": "Clear",
+      "position": [
+        0.026,
+        0.06,
+        -6.985
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        4.02,
+        2.58,
+        0.001
+      ],
+      "mount": "wall",
+      "model": "pdlc-film",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        0.026,
+        1.69,
+        -5.53
+      ]
+    },
+    {
       "id": "lower-kitchen-light",
       "kind": "light",
       "name": "Ceiling light",
@@ -6175,6 +6209,40 @@
         0.22,
         1.2532,
         -2.43
+      ]
+    },
+    {
+      "id": "lower-bedroom-glass",
+      "kind": "privacy-glass",
+      "name": "Privacy glass",
+      "roomId": "lower-bedroom",
+      "description": "PDLC film across the Garden bedroom picture window. Curtains move separately.",
+      "levelLabel": "Glass",
+      "lowLabel": "Frosted",
+      "highLabel": "Clear",
+      "position": [
+        0.026,
+        0.06,
+        -2.585
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        4.054,
+        2.58,
+        0.001
+      ],
+      "mount": "wall",
+      "model": "pdlc-film",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        0.026,
+        1.69,
+        -3.525
       ]
     },
     {

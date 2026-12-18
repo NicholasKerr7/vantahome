@@ -60,7 +60,7 @@ export function landscapePlacementKey() {
       [id, roomId, templateDeviceId, ...position, ...rotation].join(':')).join('|');
 }
 
-const settlingEffects = new Set(['light', 'door', 'window', 'gate', 'garage', 'blinds', 'tv']);
+const settlingEffects = new Set(['light', 'door', 'window', 'gate', 'garage', 'blinds', 'privacy-glass', 'tv']);
 const operatingEffects = new Set(['fan', 'vacuum', 'sprinkler', 'coffee']);
 
 /** Keep every moving effect live, including added fixtures and activity seen through windows. */

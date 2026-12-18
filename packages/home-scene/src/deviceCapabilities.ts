@@ -16,7 +16,7 @@ import { dishwasherActivityLabel, readDishwasherActivity } from './dishwasherAct
 import { isOpeningDeviceKind, openingPositionStatus, readOpeningPosition } from './openingPosition';
 export type { SettingValue } from './simulationTypes';
 
-export const DEVICE_KINDS = ['ac', 'light', 'tv', 'coffee', 'fridge', 'gate', 'garage', 'fan', 'door', 'vacuum', 'camera', 'window', 'stove', 'washer', 'dryer', 'dishwasher', 'microwave', 'energy', 'water', 'water-heater', 'air', 'sprinkler', 'speaker', 'smoke', 'blinds', 'generator', 'battery', 'solar', 'gas-meter', 'gas-leak'] as const;
+export const DEVICE_KINDS = ['ac', 'light', 'tv', 'coffee', 'fridge', 'gate', 'garage', 'fan', 'door', 'vacuum', 'camera', 'window', 'stove', 'washer', 'dryer', 'dishwasher', 'microwave', 'energy', 'water', 'water-heater', 'air', 'sprinkler', 'speaker', 'smoke', 'blinds', 'generator', 'battery', 'solar', 'gas-meter', 'gas-leak', 'privacy-glass'] as const;
 export type DeviceKind = typeof DEVICE_KINDS[number];
 export type ControlGroup = 'controls' | 'modes' | 'schedule' | 'status';
 export type DeviceActionOperation =
@@ -164,6 +164,8 @@ export function validateStoredSetting(kind: DeviceKind, field: string, input: un
 
 /** Summarize the last local action immediately, without claiming hardware, media, or automation ran. */
 export function deviceActionFeedback(device: DeviceDefinition, state: DeviceState): string | null {
+  // A saved command may differ from the current film state after a power transition.
+  if (device.kind === 'privacy-glass') return null;
   if (device.kind === 'gate') return gateSafetySummary(state);
   if (device.kind === 'smoke' && state.settings?.fireIncidentActive) return state.settings.fireIncidentAcknowledged ? 'Emergency simulation · acknowledged' : 'Emergency simulation · review incident';
   if (isGasDevice(device.kind)) return state.settings?.gasLastEvent && state.settings.gasLastEvent !== 'ready' ? gasActionFeedback(device.kind, state) : null;
@@ -238,6 +240,7 @@ export function formatCapabilityValue(capability: DeviceCapability, value: Setti
 
 /** Give every quick card one meaningful action without treating sensors as switches. */
 export function quickActionLabel(device: DeviceDefinition, state: DeviceState): string {
+  if (device.kind === 'privacy-glass') return state.on ? 'Frost glass' : 'Clear glass';
   if (isMonitor(device.kind)) return device.kind === 'smoke' || device.kind === 'gas-leak' ? 'Run self-test' : 'Refresh sample';
   if (device.kind === 'camera') return readDeviceSetting(device, state, 'armed') ? 'Disarm' : 'Arm';
   if (device.id === PEDESTRIAN_GATE_ID) return state.level > 0 ? 'Close gate' : 'Open gate';
@@ -254,6 +257,7 @@ export function quickActionLabel(device: DeviceDefinition, state: DeviceState): 
 
 /** Describe state consistently in quick cards, room lists and the full inspector. */
 export function deviceStatus(device: DeviceDefinition, state: DeviceState): string {
+  if (device.kind === 'privacy-glass') return state.on ? 'Clear' : 'Frosted';
   if (device.kind === 'gate') return gateSafetySummary(state);
   if (device.kind === 'smoke' && (state.settings?.fireIncidentActive || state.settings?.smokeDetected || state.settings?.coDetected)) return state.settings?.smokeDetected || state.settings?.coDetected ? 'Alarm simulation active' : 'Simulation clear · reset pending';
   if (isGasDevice(device.kind)) return gasDeviceStatus(device.kind, state);

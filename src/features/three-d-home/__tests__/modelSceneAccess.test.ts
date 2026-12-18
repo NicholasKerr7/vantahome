@@ -101,8 +101,31 @@ test('an owner receives lower controls only after the registry supplies their ex
   const upgraded = resolveModelSceneAccess(state, 'production');
   expect(upgraded.fullHome).toBe(true);
   expect(upgraded.roomIds).toHaveLength(26);
-  expect(upgraded.deviceIds).toHaveLength(172);
-  expect(upgraded.controllableDeviceIds).toContain('lower-lounge-light');
+  expect(upgraded.deviceIds).toHaveLength(174);
+  expect(upgraded.controllableDeviceIds).toEqual(expect.arrayContaining([
+    'lower-lounge-light', 'lower-bedroom-glass', 'lower-lounge-glass',
+  ]));
+});
+
+test('privacy films follow their own room assignment and never grant terrace access', () => {
+  const state = account('Tenant');
+  state.household[0].shareInteriorLayout = true;
+  state.rooms = [
+    { id: 'room-a', name: 'Lounge', modelRoomId: 'lower-lounge' },
+    { id: 'room-b', name: 'Bedroom', modelRoomId: 'lower-bedroom' },
+  ];
+  state.devices = [
+    { id: 'lounge', roomId: 'room-a', modelDeviceId: 'lower-lounge-glass', kind: 'privacy-glass', name: 'Privacy glass', simulationOnly: true, isOn: true },
+    { id: 'bedroom', roomId: 'room-b', modelDeviceId: 'lower-bedroom-glass', kind: 'privacy-glass', name: 'Privacy glass', simulationOnly: true, isOn: true },
+    { id: 'terrace', roomId: 'room-a', modelDeviceId: 'lower-lounge-door', kind: 'door', name: 'Terrace', simulationOnly: true, isOn: false },
+  ];
+  const lounge = resolveModelSceneAccess(state, 'production');
+  expect(lounge.controllableDeviceIds).toEqual(['lower-lounge-glass']);
+  expect(lounge.deviceIds).not.toContain('lower-bedroom-glass');
+  state.roomMembers = [{ memberId: 'person', roomIds: ['room-b'] }];
+  const bedroom = resolveModelSceneAccess(state, 'production');
+  expect(bedroom.controllableDeviceIds).toEqual(['lower-bedroom-glass']);
+  expect(bedroom.deviceIds).toEqual(['lower-bedroom-glass']);
 });
 
 test('garden layout consent never promotes a grounds grant or grants entry control', () => {

@@ -59,6 +59,7 @@ export type DeviceKind =
   | "water"
   | "gas-meter"
   | "gas-leak"
+  | "privacy-glass"
   | "water-heater"
   | "air"
   | "sprinkler"

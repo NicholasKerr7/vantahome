@@ -11,13 +11,17 @@ simulation-only staging scope. Recheck volatile external state before changing i
   migration 035 and leave Preview 140 on the phone until a rollout is requested.
 - When requested, verify and install a compatible preview before applying
   `036_model_lower_level.sql` on staging. Recheck existing registry state first.
-  Confirm a v6 receipt for 26 spaces and 172 authored devices, with previous
+  Confirm a v6 receipt for 26 spaces and 174 authored devices, with previous
   user fixtures, room grants and simulation revisions intact. Older clients
   cannot accept the expanded shared catalog.
 - On a signed-in phone, test Lower → Garden lounge, terrace door travel, the
   bedroom curtains at Half and the kitchen awning. Reopen from Devices and
   verify the same readings. Confirm the bathroom controls, room-restricted
   accounts, floor-specific voice commands, and fourth pavilion circuit.
+- Check both Lower privacy films on the phone. Frost the lounge and open
+  the terrace doors. Check the opening from Lower terrace, the separate
+  bedroom film and curtains, and both saved finishes after relaunch.
+  The 50 W per clear bank is a simulation estimate pending film selection.
 - On the next physical build check oblique reflections on the terrace glass,
   the dimmable ceiling coves, and the reverse Seating and Appliances angles.
   The browser pass does not establish the cost on mobile GPUs.

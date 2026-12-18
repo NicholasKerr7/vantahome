@@ -13,9 +13,14 @@ export function authorizeLocalDeviceCommand(command: DeviceCommand) {
     (candidate) => candidate.id === command.deviceId,
   );
   if (!device) return { allowed: false, reason: "device_not_found" } as const;
-  // Virtual catalog entries and gas controls stay in the isolated simulation.
+  // Virtual catalog entries, gas controls and privacy film stay in the isolated simulation.
   // Reject before command confirmation, optimistic events, retries or transports.
-  if (device.simulationOnly || device.kind === "gas-meter" || device.kind === "gas-leak") {
+  if (
+    device.simulationOnly ||
+    device.kind === "gas-meter" ||
+    device.kind === "gas-leak" ||
+    device.kind === "privacy-glass"
+  ) {
     return { allowed: false, reason: "simulation_only_device" } as const;
   }
 

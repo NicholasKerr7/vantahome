@@ -20,7 +20,7 @@ describe('architectural room doors', () => {
       expect(door.width).toBeGreaterThan(0.6);
       expect(door.width).toBeLessThan(1.8);
     }
-    expect(AUTHORED_DEVICES).toHaveLength(172);
+    expect(AUTHORED_DEVICES).toHaveLength(174);
   });
 
   it('never treats exterior entries, placed copies or unknown identities as ordinary interior doors', () => {

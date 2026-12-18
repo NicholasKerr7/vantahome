@@ -6,8 +6,29 @@ alter table public.model_simulation_setups add constraint model_simulation_setup
 
 -- Placement uses the same floor-local metres as the cutaway. Retain the reviewed
 -- 025 envelopes verbatim, including historic positions used by saved fixtures.
-alter function public.simulation_device_room_catalog() rename to simulation_device_room_catalog_v1;
-create function public.model_lower_level_rooms()
+-- The earlier local v6 preview already saved the v1 placement function.
+do $$
+begin
+  if to_regprocedure('public.simulation_device_room_catalog_v1()') is null then
+    alter function public.simulation_device_room_catalog() rename to simulation_device_room_catalog_v1;
+  end if;
+  if to_regprocedure('public.household_simulation_schema_v5()') is null then
+    alter function public.household_simulation_schema() rename to household_simulation_schema_v5;
+  end if;
+end$$;
+
+-- Only the on/off flag changes the film. Accept its optional last action,
+-- without inheriting the settings or schedules of adjacent curtains and doors.
+create or replace function public.household_simulation_schema()
+returns jsonb language sql immutable set search_path = '' as $$
+  select public.household_simulation_schema_v5() || $schema$ {
+    "privacy-glass":{"lastAction":[{"type":"enum","values":["privacy-glass-frost","privacy-glass-clear"]}]}
+  } $schema$::jsonb;
+$$;
+revoke all on function public.household_simulation_schema_v5(), public.household_simulation_schema()
+  from public, anon, authenticated, service_role;
+
+create or replace function public.model_lower_level_rooms()
 returns jsonb language sql immutable set search_path = '' as $$
   select $lower_rooms$[
     {"id":"lower-lounge","name":"Garden lounge","bounds":[0.07,4.16,-9.61,-4.83],"outdoor":false,"ceiling":2.7},
@@ -18,14 +39,14 @@ returns jsonb language sql immutable set search_path = '' as $$
     {"id":"lower-bath","name":"Garden guest bath","bounds":[1.91,4.16,-16.07,-14.08],"outdoor":false,"ceiling":2.7}
   ]$lower_rooms$::jsonb;
 $$;
-create function public.simulation_device_room_catalog()
+create or replace function public.simulation_device_room_catalog()
 returns jsonb language sql immutable set search_path = '' as $$
   select public.simulation_device_room_catalog_v1() || public.model_lower_level_rooms();
 $$;
 
 -- Separate the six new openings from the v2 installer. Only the four internal
 -- pocket doors have ordinary device permissions, even in a shared simulation.
-create function public.model_lower_level_devices()
+create or replace function public.model_lower_level_devices()
 returns jsonb language sql immutable set search_path = '' as $$
   select $lower_devices$[
     {"id":"lower-lounge-light","roomId":"lower-lounge","name":"Ceiling light","kind":"light","defaultOn":true,"defaultLevel":65},
@@ -34,6 +55,7 @@ returns jsonb language sql immutable set search_path = '' as $$
     {"id":"lower-lounge-ac","roomId":"lower-lounge","name":"Air conditioning","kind":"ac","defaultOn":false,"defaultLevel":40},
     {"id":"lower-lounge-smoke","roomId":"lower-lounge","name":"Smoke & CO sensor","kind":"smoke","defaultOn":true,"defaultLevel":100},
     {"id":"lower-lounge-door","roomId":"lower-lounge","name":"Garden terrace door","kind":"door","defaultOn":false,"defaultLevel":0,"security":"exterior"},
+    {"id":"lower-lounge-glass","roomId":"lower-lounge","name":"Privacy glass","kind":"privacy-glass","defaultOn":true,"defaultLevel":100},
     {"id":"lower-kitchen-light","roomId":"lower-kitchen","name":"Ceiling light","kind":"light","defaultOn":false,"defaultLevel":80},
     {"id":"lower-kitchen-stove","roomId":"lower-kitchen","name":"Induction hob","kind":"stove","defaultOn":false,"defaultLevel":35},
     {"id":"lower-kitchen-fridge","roomId":"lower-kitchen","name":"Refrigerator","kind":"fridge","defaultOn":true,"defaultLevel":45},
@@ -46,6 +68,7 @@ returns jsonb language sql immutable set search_path = '' as $$
     {"id":"lower-bedroom-ac","roomId":"lower-bedroom","name":"Air conditioning","kind":"ac","defaultOn":false,"defaultLevel":40},
     {"id":"lower-bedroom-smoke","roomId":"lower-bedroom","name":"Smoke & CO sensor","kind":"smoke","defaultOn":true,"defaultLevel":100},
     {"id":"lower-bedroom-curtains","roomId":"lower-bedroom","name":"Smart curtains","kind":"blinds","defaultOn":true,"defaultLevel":100},
+    {"id":"lower-bedroom-glass","roomId":"lower-bedroom","name":"Privacy glass","kind":"privacy-glass","defaultOn":true,"defaultLevel":100},
     {"id":"lower-bedroom-door","roomId":"lower-bedroom","name":"Garden bedroom door","kind":"door","defaultOn":false,"defaultLevel":0,"security":"interior"},
     {"id":"lower-guest-light","roomId":"lower-guest","name":"Ceiling light","kind":"light","defaultOn":false,"defaultLevel":80},
     {"id":"lower-guest-bedside","roomId":"lower-guest","name":"Bedside lamp","kind":"light","defaultOn":false,"defaultLevel":38},
@@ -65,15 +88,25 @@ revoke all on function public.simulation_device_room_catalog(), public.model_low
 
 -- Serialize with owner setup. A pre-bound room keeps its own devices and
 -- permissions. Never attach fixtures to it or overwrite an existing binding.
-create function public.append_model_lower_level(target_home_id uuid)
+create or replace function public.append_model_lower_level(target_home_id uuid)
 returns void language plpgsql security definer set search_path = '' set row_security = off as $$
 declare
-  rooms_catalog constant jsonb := public.model_lower_level_rooms();
-  devices_catalog constant jsonb := public.model_lower_level_devices();
+  rooms_catalog jsonb := public.model_lower_level_rooms();
+  devices_catalog jsonb := public.model_lower_level_devices();
+  receipt public.model_simulation_setups%rowtype;
 begin
   perform 1 from public.homes where id = target_home_id for update;
-  if not exists (select 1 from public.model_simulation_setups where home_id = target_home_id and catalog_version = 5)
-    then return;
+  select * into receipt from public.model_simulation_setups where home_id = target_home_id;
+  if not found then return; end if;
+
+  -- An early local v6 installation is missing only the films. Do not recreate a
+  -- deleted fixture or take over a room that was already bound before setup.
+  if receipt.catalog_version = 6 and receipt.device_count = 172 then
+    rooms_catalog := '[]';
+    select jsonb_agg(c) into devices_catalog from jsonb_array_elements(devices_catalog) c
+      where c->>'kind' = 'privacy-glass';
+  elsif receipt.catalog_version <> 5 then
+    return;
   end if;
 
   with new_rooms as (
@@ -81,11 +114,22 @@ begin
       select target_home_id, r->>'name', r->>'id' from jsonb_array_elements(rooms_catalog) r
       on conflict do nothing
       returning id, home_id, model_room_id
+  ), eligible_rooms as (
+    select * from new_rooms
+    union all
+    select r.id, r.home_id, r.model_room_id from public.rooms r
+    where receipt.catalog_version = 6 and r.home_id = target_home_id and exists (
+      select 1 from public.devices d
+      join jsonb_array_elements(public.model_lower_level_devices()) c on c->>'id' = d.model_device_id
+      where d.home_id = r.home_id and d.room_id = r.id and d.simulation_only
+        and d.metadata @> '{"source":"authored-model-simulation","catalogVersion":6}'::jsonb
+        and c->>'roomId' = r.model_room_id and c->>'kind' = d.kind and d.kind <> 'privacy-glass'
+    )
   ), added as (
     insert into public.devices(home_id, room_id, name, kind, model_device_id, simulation_only, metadata)
       select r.home_id, r.id, c->>'name', c->>'kind', c->>'id', true,
         jsonb_build_object('source', 'authored-model-simulation', 'catalogVersion', 6)
-      from new_rooms r join jsonb_array_elements(devices_catalog) c on c->>'roomId' = r.model_room_id
+      from eligible_rooms r join jsonb_array_elements(devices_catalog) c on c->>'roomId' = r.model_room_id
       on conflict do nothing
       returning id, home_id, model_device_id
   )
@@ -139,26 +183,29 @@ returns boolean language sql volatile security definer set search_path = '' set 
     and (d.kind not in ('door','gate','garage') or public.can_perform_device_action(d.id, 'device.control')));
 $$;
 
--- Retain 32 user placements on top of 172 authored devices, without changing
+-- Retain 32 user placements on top of 174 authored devices, without changing
 -- the existing byte, revision, privacy or intent checks in the sync protocol.
-do $$declare signature text; definition text;
+do $$declare signature text; definition text; prior_limit text;
 begin
   foreach signature in array array[
     'public.enable_household_simulation(uuid,uuid,jsonb)',
     'public.patch_household_simulation(uuid,uuid,uuid,text,jsonb)'
   ] loop
     definition := pg_get_functiondef(signature::regprocedure);
-    if (length(definition)-length(replace(definition,'between 1 and 174','')))/length('between 1 and 174') <> 1 then
+    -- Accept the v5 limit, the early v6 preview or a repeat of this migration.
+    prior_limit := substring(definition from 'between 1 and (?:174|204|206)\M');
+    if prior_limit is null or length(definition)-length(replace(definition,prior_limit,'')) <> length(prior_limit) then
       raise exception 'Unexpected household simulation limit definition';
     end if;
-    execute replace(definition,'between 1 and 174','between 1 and 204');
+    execute replace(definition,prior_limit,'between 1 and 206');
   end loop;
 end$$;
 
 -- Do not prepare empty homes or change unrelated, real-device registries.
 do $$declare target record;
 begin
-  for target in select home_id from public.model_simulation_setups where catalog_version = 5 order by home_id loop
+  for target in select home_id from public.model_simulation_setups
+    where catalog_version = 5 or (catalog_version = 6 and device_count = 172) order by home_id loop
     perform public.append_model_lower_level(target.home_id);
   end loop;
 end$$;

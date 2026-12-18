@@ -21,7 +21,7 @@ import { canPrepareModelSimulation, prepareModelSimulation } from './modelSimula
 
 const initial = useHomeStore.getInitialState();
 const owner = { id: 'owner', role: 'Owner' as const, name: 'Owner', status: 'home' as const };
-const receipt = { homeId: 'home', status: 'created', catalogVersion: 6, roomCount: 26, deviceCount: 172 };
+const receipt = { homeId: 'home', status: 'created', catalogVersion: 6, roomCount: 26, deviceCount: 174 };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -93,7 +93,7 @@ test.each([
   null, {}, { ...receipt, homeId: 'different' }, { ...receipt, status: 'pending' }, { ...receipt, deviceCount: 0 },
   { ...receipt, catalogVersion: 3, roomCount: 20, deviceCount: 135 }, { ...receipt, catalogVersion: 4 },
   { ...receipt, catalogVersion: 5, deviceCount: 142 }, { ...receipt, catalogVersion: 5, roomCount: 20 },
-  { ...receipt, roomCount: 20 }, { ...receipt, deviceCount: 142 },
+  { ...receipt, roomCount: 20 }, { ...receipt, deviceCount: 142 }, { ...receipt, deviceCount: 172 },
 ])('rejects an unconfirmed server receipt: %j', async (data) => {
   mockRpc.mockResolvedValue({ data, error: null });
   await expect(prepareModelSimulation()).rejects.toThrow('not confirmed');

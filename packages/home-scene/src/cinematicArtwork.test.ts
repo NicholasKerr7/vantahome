@@ -8,7 +8,11 @@ describe('cinematic reference selection', () => {
     const keys = new Set(ARTWORK_KEYS);
     for (const room of ROOMS) expect(keys.has(roomArtwork(room))).toBe(true);
     for (const device of DEVICES) expect(keys.has(deviceArtwork(device))).toBe(true);
-    for (const kind of DEVICE_KINDS) expect(deviceArtwork({ kind })).toBe(`device-${kind}`);
+    // The film lives on the existing glazing and shares its bundled window photography.
+    for (const kind of DEVICE_KINDS) {
+      const subject = kind === 'privacy-glass' ? 'window' : kind;
+      expect(deviceArtwork({ kind })).toBe(`device-${subject}`);
+    }
   });
 
   it('uses canonical bindings before edited display names and picks known fixture variants', () => {

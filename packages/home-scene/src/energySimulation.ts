@@ -166,6 +166,8 @@ function deviceDemand(device: DeviceDefinition, state: DeviceState | undefined):
     case 'light': kw = 0.035 * level; priority = 0; break;
     case 'fan': kw = 0.015 + 0.06 * level; break;
     case 'ac': kw = 0.6 + 1.2 * level; break;
+    // Each PDLC bank uses one illustrative 50 W comfort load while clear. Frosted glass is passive.
+    case 'privacy-glass': kw = 0.05; break;
     case 'tv': kw = 0.12; break;
     case 'speaker': kw = 0.012 + 0.045 * level; break;
     case 'coffee': kw = 1.2; priority = 2; break;
