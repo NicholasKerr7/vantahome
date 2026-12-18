@@ -290,7 +290,7 @@ function MovingAssembly({
         .filter((part) => part.role === 'static' || part.role === 'glow' || part.role === 'display')
         .map((part) => partMesh(part))}
       {groups.rotor.length > 0 && (
-        <group ref={rotor} position={pivot}>
+        <group ref={rotor} position={pivot} name={device.kind === 'fan' ? `fan-rotor:${device.id}` : undefined}>
           {groups.rotor.map((part) => partMesh(part, pivot))}
         </group>
       )}
@@ -463,7 +463,7 @@ export function Devices({
           markers && !interactionDisabled && device.roomId === roomId && device.id !== 'entry-gate'
           && showsPavilionMarker(inspection, device.id) && showsSuiteMarker(suite, device.id);
         return (
-          <group key={device.id} position={[x, y + elevation, z]} rotation={rotation}>
+          <group key={device.id} name="scene-fixture" position={[x, y + elevation, z]} rotation={rotation}>
             {device.id !== PEDESTRIAN_GATE_ID && !isPavilionDevice(device.id) && !isBedroomTreatment(device.id) && (full || (!onSuiteCeiling(device.id) && !abovePlanWall(device))) && <Fixture
               cutaway={!full}
               device={device}

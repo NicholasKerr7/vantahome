@@ -1,6 +1,8 @@
-import { Box3, Vector3, type PerspectiveCamera } from 'three';
+import { Box3, Vector3, type Camera, type PerspectiveCamera } from 'three';
 import { DEVICES } from '../data';
+import { readAcAirflowPreview } from '../devicePreviewBehavior';
 import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
+import { readLightAppearance } from '../lightAppearance';
 import type { DeviceStates } from '../simulationTypes';
 import { speakerPlaybackVisible } from './deviceEffectState';
 import { gateTravel } from './gateMotion';
@@ -8,6 +10,11 @@ import { getLandscapeFramingPoints } from './siteGeometry';
 import { weatherPrecipitation, type SceneWeather } from './weatherGeometry';
 
 const house = new Box3(new Vector3(...HOUSE_SCENE_BOUNDS.min), new Vector3(...HOUSE_SCENE_BOUNDS.max));
+
+/** A tablet overview can use full-resolution glass. Decide visibility from the pose, independent of DPR. */
+export function isLandscapeOverview(camera: Camera) {
+  return house.distanceToPoint(camera.position) >= 24;
+}
 
 /**
  * Glass on the distant house samples a blurred background. Scale only that
@@ -41,17 +48,28 @@ export function landscapeShadowBounds() {
 
 export type AmbientCadence = 'normal' | 'breeze' | 'still';
 
+/** A saved fan can keep its ID while moving from under the roof into the open. */
+export function landscapePlacementKey() {
+  return DEVICES.filter(device => device.templateDeviceId)
+    .map(({ id, roomId, templateDeviceId, position, rotation }) =>
+      [id, roomId, templateDeviceId, ...position, ...rotation].join(':')).join('|');
+}
+
 const settlingEffects = new Set(['light', 'door', 'window', 'gate', 'garage', 'blinds', 'tv']);
-const operatingEffects = new Set(['fan', 'vacuum', 'sprinkler', 'coffee', 'ac', 'dryer']);
+const operatingEffects = new Set(['fan', 'vacuum', 'sprinkler', 'coffee']);
 
 /** Keep every moving effect live, including added fixtures and activity seen through windows. */
-export function landscapeCadence(states: DeviceStates, weather: SceneWeather | null): AmbientCadence {
+export function landscapeCadence(states: DeviceStates, weather: SceneWeather | null, hiddenFans?: ReadonlySet<string>): AmbientCadence {
   if (weather && weatherPrecipitation(weather).ratePerHour > 0) return 'normal';
   const running = DEVICES.some((device) => {
     const { id, kind } = device;
     const state = states[id];
     if (!state?.on) return false;
+    if (kind === 'fan' && hiddenFans?.has(id)) return false;
     if (kind === 'speaker') return speakerPlaybackVisible(device, state);
+    if (kind === 'ac') return readAcAirflowPreview(device, state).strength > 0;
+    // The fitted drum only mounts in furnished interiors. Added dryers use their own operating effect.
+    if (kind === 'dryer') return id !== 'laundry-dryer';
     return operatingEffects.has(kind) || (kind === 'tv' && state.settings?.playbackState === 'playing');
   });
   if (running) return 'normal';
@@ -61,11 +79,15 @@ export function landscapeCadence(states: DeviceStates, weather: SceneWeather | n
 /** Only changes that drive a gradual pose or light fade need a new settling interval. */
 export function landscapeTargets(states: DeviceStates): string {
   const targets: string[] = [];
-  for (const { id, kind } of DEVICES) {
+  for (const device of DEVICES) {
+    const { id, kind } = device;
     if (!settlingEffects.has(kind)) continue;
     const state = states[id];
     if (!state) continue;
-    targets.push(`${id}:${Number(state.on)}:${state.level}`);
+    // SolarLightPools eases effective brightness, which a light effect can change without moving the dimmer.
+    const target = device.model === 'solar-streetlight'
+      ? (state.on ? readLightAppearance(device, state).brightness : 0) : state.level;
+    targets.push(`${id}:${Number(state.on)}:${target}`);
     if (kind === 'gate') {
       const { canOpen, canClose } = gateTravel(state);
       targets.push(`${Number(canOpen)}${Number(canClose)}`);

@@ -429,6 +429,57 @@ Local evidence is under `work/preview136/landscape136-*`, compared with
 `work/preview135/retry135-*`. Independent reads of the raw intervals
 confirmed the rates, temperature category and power integrals.
 
+## Landscape layers after Preview 136
+
+On December 17, 2026, the local Chrome comparison used Preview 136's offline
+scene `c05862b33ecd` and `75810577a69a` with the same simulated home. It used
+the original glass resolution, 4× antialiasing, 2048 shadow map and 1.65 DPR.
+At the default 440 × 956 phone viewport, the drawing buffer was 683 × 1369.
+Counts below include the shadow pass that Three's resettable frame counter
+can miss. These are sampled frames after visibility preparation.
+
+| Activity | Draws before → after | Triangles before → after | Shadow draws before → after |
+| --- | ---: | ---: | ---: |
+| Wind and living room fan | 933 → 751 | 1,113,756 → 526,730 | 238 → 210 |
+| Moving driveway gate | 933 → 564 | 1,113,756 → 412,608 | 238 → 23 |
+| Day to night fade | 933 → 541 | 1,113,756 → 365,224 | 238 → 0 |
+
+All 31 synchronized animation frames and eight reduced-motion day and night
+images matched the prior build at every RGB pixel. The four viewports were
+390 × 844, 440 × 956, 820 × 1180 and 1180 × 820. On both tablet views the
+glass pass stayed at full scale. A forced WebGL loss and restore matched
+the first restored frame to the original. Zooming in restarted rotor draws.
+Returning to the overview allowed sleep, and a weather update restarted
+wind at 19.95 fps. Rain stayed on the original path at 29.97 fps.
+
+In the final paired Chrome timing run, the updated scene ran first. GPU
+milliseconds per second sum timer queries across whole scene frames and
+divide by the sample duration. Steady motion ran for 4.5 seconds per
+condition, the gate for 2.4 seconds and the lighting change for 2.3 seconds.
+
+| Motion | Preview 136 GPU ms/s | Updated GPU ms/s | Scene frames/s before → after |
+| --- | ---: | ---: | ---: |
+| Wind alone | 187.4 | 175.8 | 20.0 → 20.0 |
+| Wind and hidden fan | 237.7 | 181.0 | 30.0 → 20.0 |
+| Hidden fan alone | 301.3 | 2.8 | 30.0 → 0.2 |
+| Gate travel | 291.7 | 247.4 | 29.8 → 29.5 |
+| Lighting fade | 332.3 | 278.9 | 29.5 → 29.5 |
+
+The hidden fan alone produced one frame in the 4.5-second sample, down
+from 135. The calm control submitted zero frames on both builds.
+Wind retained its existing standalone cadence. Earlier trials varied,
+so treat these as short browser samples. They cannot predict phone
+battery consumption.
+
+The renderer retains visible triangle indices and the existing shadow texture.
+It still shades visible surfaces when lighting changes. A discarded experiment
+copied resolved color and depth buffers. It cost extra GPU time and altered
+multisampled edges. Keep that approach out of the app.
+
+Local evidence is in `work/perf137/bench` with the simulated bridge,
+timing queries, fixed-frame comparisons and graphics recovery test.
+The new scene has no physical iPhone battery or thermal measurement yet.
+
 ## Next useful measurements
 
 1. Compare signed Previews 134 and 135 on the same phone. Record cold

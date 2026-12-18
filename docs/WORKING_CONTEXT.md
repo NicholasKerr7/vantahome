@@ -51,6 +51,20 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 17 — Landscape rendering layers after Preview 136
+
+- The local web and native scene builds match at `75810577a69a`. The last
+  installed iPhone build remains Preview 136. No staging or production change.
+- Settled Landscape now retains separate camera and light visibility results
+  and updates changed regions of the existing shadow map. The entire sweep
+  of a fan must be hidden in both views before it can stop driving redraws.
+  Camera movement, a new model, changed access or placement and graphics
+  recovery discard the relevant results. Close views and the tour retain
+  the original rendering path.
+- [Browser comparison](PHYSICAL_PERFORMANCE_BASELINE.md#landscape-layers-after-preview-136)
+  covers the four viewports, controls, reduced motion and graphics recovery.
+  A matched phone power and temperature test remains open.
+
 ## December 17 — Preview 136 Landscape and cinematic rendering
 
 - Updated the paired iPhone 16 Pro Max from 135 to 136 (`fa1fd9e`) over Wi-Fi.

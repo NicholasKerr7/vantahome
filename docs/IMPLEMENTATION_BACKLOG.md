@@ -5,7 +5,14 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Performance — Preview 136 Landscape and tour
+## Performance — Landscape layers and Preview 136
+
+- The [visibility and shadow changes](PHYSICAL_PERFORMANCE_BASELINE.md#landscape-layers-after-preview-136)
+  passed local phone and tablet browser checks. Next, test a signed staging
+  build on the iPhone. Compare calm, hidden fan, wind with fan and visible
+  motion independently. Check renderer cadence, GPU use, thermals, memory
+  after repeated orbit and return, and unplugged energy at matched brightness.
+  Keep the previous phone numbers as the baseline until then.
 
 - Local optimizations and [browser measurements](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--local-performance-comparison)
   are complete. The [two eight-minute runs](PHYSICAL_PERFORMANCE_BASELINE.md#two-completed-eight-minute-runs)
@@ -21,9 +28,8 @@ simulation-only staging scope. Recheck volatile external state before changing i
   estimated power slightly higher than the Preview 135 tour.
 - [Stationary Landscape](PHYSICAL_PERFORMANCE_BASELINE.md#preview-136-stationary-landscape)
   completed unplugged with the tour off. Device GPU use and display rate
-  fell together. Estimated power did not improve. Before further tuning,
-  measure actual scene frame times, wake reasons and the active frame
-  target with calm, wind-only and active-device conditions held separately.
+  fell together. Estimated power did not improve. Browser measurements now
+  distinguish idle, wind, fan, gate and lighting work.
   Repeat the tour with matched weather, device states, brightness and phase.
 - A matched Preview 134 comparison for startup, first-use route latency,
   memory, heat and power still requires equivalent device conditions.

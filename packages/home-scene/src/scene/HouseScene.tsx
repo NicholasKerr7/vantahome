@@ -40,8 +40,10 @@ import { readDevice, UPPER_ELEVATION, type HouseSceneProps } from './types';
 import { usePageMotion } from './usePageMotion';
 import { useSceneFrameReady } from './useSceneFrameReady';
 import { SceneScheduling } from './SceneScheduling';
+import { LandscapeRenderer } from './LandscapeRenderer';
+import { weatherPrecipitation } from './weatherGeometry';
 import { RENDER_QUALITY, type RenderQualityTier } from './renderQuality';
-import { landscapeCadence, landscapeTargets, landscapeShadowBounds, SHADOW_FLOOR } from './landscapeRendering';
+import { landscapeCadence, landscapePlacementKey, landscapeTargets, landscapeShadowBounds, SHADOW_FLOOR } from './landscapeRendering';
 import { canPresentCinematic } from './cinematicPresentation';
 import { createCinematicTourFrame } from './cinematicTour';
 import { CinematicAtmosphere } from './CinematicAtmosphere';
@@ -153,7 +155,8 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
   const visibleStates = useMemo(() => scopeSceneDeviceStates(props.deviceStates, access), [props.deviceStates, access]);
   const landscape = view === 'exterior' && !cinematic;
   const shadowFloor = landscape ? landscapeFloor : studioFloor;
-  const cadence = landscape ? landscapeCadence(visibleStates, weather) : 'normal';
+  const [hiddenFans, setHiddenFans] = useState<ReadonlySet<string>>();
+  const cadence = landscape ? landscapeCadence(visibleStates, weather, hiddenFans) : 'normal';
   const targets = useMemo(() => cadence === 'normal' ? '' : landscapeTargets(visibleStates), [cadence, visibleStates]);
   const visibleProps = { ...props, access, view, cinematic, deviceStates: visibleStates };
   // Reset animation history immediately on revocation instead of easing from a formerly visible reading.
@@ -170,6 +173,9 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
         motionKey={`${presentationScope}:${props.daylight}:${weather?.cloudCover}:${targets}`}
         suspended={suspended} reducedMotion={props.reducedMotion} />
       <MaterialEnvironment />
+      {landscape && !suspended && !props.reducedMotion && !(weather && weatherPrecipitation(weather).ratePerHour > 0)
+        && <LandscapeRenderer key={`${presentationScope}:${landscapePlacementKey()}`}
+          wind={Boolean(weather && weather.windSpeedKmh > 0)} onHiddenFans={setHiddenFans} />}
       <SceneLighting key={`lighting:${presentationScope}`} cinematic={cinematic} daylight={props.daylight} environment={props.environment} night={props.night} view={view} floor={props.floor} roomId={props.roomId} deviceStates={visibleStates} reducedMotion={props.reducedMotion} shadowMapSize={quality.shadowMapSize} />
       <CameraRig roomOnly={requiresRoomIsolation(access, props.view)} exteriorOnly={exteriorOnly} view={props.view} floor={props.floor} roomId={props.roomId} reducedMotion={props.reducedMotion} suspended={suspended} tourFrame={tourFrame} tourAllowed={cinematic} />
       {(cinematic || terrace) && <CinematicAtmosphere terrace={terrace} daylight={props.daylight} weather={weather} reducedMotion={props.reducedMotion} />}
