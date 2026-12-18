@@ -18,10 +18,13 @@ simulation-only staging scope. Recheck volatile external state before changing i
   sample at 7:56.
 - The [tour retest](PHYSICAL_PERFORMANCE_BASELINE.md#preview-136-tour-retest)
   recorded no full samples below 27 fps. Device GPU use was higher and
-  estimated power slightly higher than the Preview 135 tour. Measure
-  stationary Landscape with Automatic cinematic tour off. Follow up with
-  matched weather, device states, brightness and tour phase to investigate
-  the GPU result before claiming phone savings.
+  estimated power slightly higher than the Preview 135 tour.
+- [Stationary Landscape](PHYSICAL_PERFORMANCE_BASELINE.md#preview-136-stationary-landscape)
+  completed unplugged with the tour off. Device GPU use and display rate
+  fell together. Estimated power did not improve. Before further tuning,
+  measure actual scene frame times, wake reasons and the active frame
+  target with calm, wind-only and active-device conditions held separately.
+  Repeat the tour with matched weather, device states, brightness and phase.
 - A matched Preview 134 comparison for startup, first-use route latency,
   memory, heat and power still requires equivalent device conditions.
 - Local 20-cycle test held geometry and texture counts steady. Collected

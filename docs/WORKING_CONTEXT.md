@@ -74,6 +74,12 @@ defects from ideas or untested risks.
   use rose to 73.6% from 55.7% on the earlier tour. The whole-phone estimate
   was 1.165 percentage points over the recording. Keep this separate from
   the stationary Landscape comparison and the user's battery gauge.
+- [Stationary Landscape](PHYSICAL_PERFORMANCE_BASELINE.md#preview-136-stationary-landscape)
+  completed with the tour off, unplugged, cool and stable per user. Across
+  the first 480 seconds, device GPU use fell from 79.68% to 78.23% and
+  display rate from 30.33 to 26.80 fps. Whole-phone use was estimated at
+  1.709 percentage points versus 1.666 on Preview 135. No battery saving
+  demonstrated. The 95% readings were during the test and at its end.
 
 ## December 17 — Preview 135 installed and profiled over Wi-Fi
 

@@ -1,6 +1,7 @@
 # Physical iPhone performance baseline
 
-See the [Preview 136 follow-up](#preview-136-tour-retest) and the
+See the [Preview 136 Landscape test](#preview-136-stationary-landscape),
+[tour retest](#preview-136-tour-retest) and the
 [Preview 135 measurements](#december-17-2026--preview-135-on-iphone)
 for the December 17 iPhone tests. The older runs below used different builds,
 workloads and system versions. They do not establish a performance improvement.
@@ -385,15 +386,58 @@ Local evidence is in `work/preview136/tour136-*`. The raw per-table reads
 agreed with the grouped power, display, GPU and thermal results. The eight
 offline analyzer tests passed.
 
+### Preview 136 stationary Landscape
+
+The user confirmed that Home stayed in Landscape with the automatic tour
+off and the phone unplugged. The phone felt cool and stable. The same
+Preview process was present at the start, midpoint and end. The wireless
+recording ran from 19:30:44.653 to 19:38:46.791 MST. Both builds ran on the
+same iPhone 16 Pro Max with iOS 27.2.1, 100% reported brightness and nominal
+thermals throughout.
+
+**Matched first eight minutes.** The table clips both recordings to 480
+seconds. It excludes the extra seconds while the profiler stopped. Display
+and GPU coverage were complete, with 479.29 and 479.26 seconds of usable
+power samples respectively. No power was imputed for the missing intervals.
+
+| Stationary Landscape | Preview 135 | Preview 136 |
+| --- | ---: | ---: |
+| Mean device GPU use | 79.68% | 78.23% |
+| Mean display rate | 30.33 fps | 26.80 fps |
+| Minimum display rate in samples lasting at least 0.9 s | 16 fps | 19 fps |
+| Time below 24 fps in those samples | 11.1 s | 171.6 s |
+| Estimated whole-phone use in percentage points | 1.666 | 1.709 |
+| Mean estimated power rate per hour | 12.51% | 12.84% |
+
+The first battery reading of 95% arrived about two minutes into the run.
+The user also reported 95% at the end. These gauge readings alone cannot
+establish the eight-minute drain. The estimate above integrates the
+whole-phone power rates over observed intervals.
+
+**Interpretation.** GPU use fell by about 1.45 percentage points while the
+display updated less often. Over minutes 2:00–8:00, GPU use fell from
+83.14% to 79.25% and estimated power rose from 12.39% to 13.18% per hour.
+This run shows no battery saving. The difference in total estimated use
+was about 0.04 percentage points. One pair of recordings with uncontrolled
+weather, device activity and background work cannot establish a regression.
+
+Preview 136 spent 122.1 seconds in roughly one-second samples at 19–21 fps.
+That is consistent with the 20 fps setting for distant wind. The display
+trace cannot identify the renderer's active setting, distinguish deliberate
+pacing from a missed frame, or measure how responsive a drag would feel.
+Local evidence is under `work/preview136/landscape136-*`, compared with
+`work/preview135/retry135-*`. Independent reads of the raw intervals
+confirmed the rates, temperature category and power integrals.
+
 ## Next useful measurements
 
 1. Compare signed Previews 134 and 135 on the same phone. Record cold
    start, first interactive frame, peak app and WebContent memory and the first
    visit to each deferred screen.
-2. Check Landscape with the automatic tour disabled. Repeat the tour on both
-   builds with the same weather and powered devices, preferably from a known
-   camera position. Capture scene frame times alongside display samples to
-   investigate the higher device GPU reading.
+2. Compare a calm Landscape with wind alone and an active appliance in
+   separate runs. Record the renderer's chosen rate, frame times and reasons
+   for waking alongside the phone measurements. Repeat the tour with matched
+   conditions and a known starting camera position.
 3. Repeat floor and room changes at least 20 times. Confirm memory levels off,
    reduced motion still reflects control changes, and leaving and returning to
    Home preserves current grants and restores smooth touch controls.
