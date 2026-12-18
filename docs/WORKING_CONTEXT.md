@@ -51,6 +51,23 @@ defects from ideas or untested risks.
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
 
+## December 17 — revised exterior sightlines after Preview 139
+
+- The [revised layout](CAMERA_EXPERIENCE_DESIGN.md#december-17--exterior-camera-layout)
+  retains nine cameras. Four risers sit on existing wall piers. Camera 01
+  now sees both gates. The unreleased walk-in view became a separate south
+  wall device at 02. The rear lawn and pavilion have distinct views at 08
+  and 09. Fixed map numbers appear on the Camera Center location line.
+- The matching web and offline scene is `83babd3ff7a0`. See `work/camera140`
+  for the comparison, two heights, five gate configurations, six Landscape
+  sizes and Camera Center checks. Host and scene tests, TypeScript, script
+  checks, local PostgreSQL tests and a v4 upgrade rehearsal passed.
+- The old Preview 139 package and original local migration 035 predate the
+  revised catalog. Use a fresh build and the revised migration for rollout.
+  Preview 138 is the last verified phone installation. No remote database,
+  physical device or production changes. Follow the
+  [rollout order](IMPLEMENTATION_BACKLOG.md#exterior-cameras--revised-angles-after-preview-139).
+
 ## December 17 — Preview 139 exterior cameras
 
 - Source `2b4b0a0` adjusts the three original mounts and adds six
@@ -64,7 +81,7 @@ defects from ideas or untested risks.
   favorite across reload. See `work/camera139` for the map, views and checks.
 - The host, scene, scripts and local PostgreSQL suites passed. Rehearsed
   migration 035 on existing homes. Staging and production remain unchanged.
-  Follow the [rollout order](IMPLEMENTATION_BACKLOG.md#exterior-cameras--preview-139)
+  Follow the [rollout order](IMPLEMENTATION_BACKLOG.md#exterior-cameras--revised-angles-after-preview-139)
   before upgrading shared homes.
 - Signed Preview 139 is local in `work/preview139`. Verified the target profile,
   all nine images, the matching browser and embedded scene `dcce537f55f9`,

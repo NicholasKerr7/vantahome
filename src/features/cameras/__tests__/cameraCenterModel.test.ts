@@ -140,16 +140,29 @@ test('all nine exterior views follow the authorized mount across renames, orderi
   expect(cameras[0].shortName).toBeUndefined();
   expect(cameras.every((camera) => camera.status === 'demo' && camera.roomName === 'Grounds & entry')).toBe(true);
   expect(Object.fromEntries(cameras.map((camera) => [camera.modelDeviceId, [camera.view, camera.area]]))).toEqual({
-    'entry-camera': ['entry', 'Vehicle gate'],
-    'drive-camera': ['driveway', 'Motor court'],
-    'terrace-camera': ['terrace', 'Dining terrace'],
-    'pedestrian-camera': ['pedestrian', 'Walk-in gate'],
-    'veranda-camera': ['veranda', 'Front veranda'],
-    'garden-camera': ['garden', 'Side lawn'],
-    'rear-camera': ['rear', 'Rear perimeter'],
-    'pavilion-camera': ['pavilion', 'Service yard'],
-    'arrival-camera': ['arrival', 'Front walkway'],
+    'entry-camera': ['entry', '01 · Both gates'],
+    'drive-camera': ['driveway', '03 · Motor court'],
+    'terrace-camera': ['terrace', '06 · Dining terrace'],
+    'south-wall-camera': ['south-wall', '02 · South boundary'],
+    'veranda-camera': ['veranda', '05 · Front veranda'],
+    'garden-camera': ['garden', '07 · Side lawn'],
+    'rear-camera': ['rear', '08 · Due south'],
+    'pavilion-camera': ['pavilion', '09 · Service yard'],
+    'arrival-camera': ['arrival', '04 · Front walkway'],
   });
+});
+
+test('the retired walk-in view cannot supply a binding or favorite to the south wall', () => {
+  const state = fixture();
+  state.devices = [
+    { ...state.devices[0], id: 'old', modelDeviceId: 'pedestrian-camera', name: 'South wall camera' },
+    { ...state.devices[0], id: 'new', modelDeviceId: 'south-wall-camera', name: 'South wall camera' },
+  ];
+  const access = getCameraCenterAccess(state, 'production');
+  expect(access.bindings).toEqual({ new: 'south-wall-camera' });
+  const { cameras } = buildCameraCenterModel(access, state.rooms, createDefaultSimulationSnapshot(), ['old']);
+  expect(cameras.find(({ id }) => id === 'new')).toMatchObject({ view: 'south-wall', status: 'demo', favorite: false });
+  expect(cameras.find(({ id }) => id === 'old')).toMatchObject({ view: 'generic', status: 'unconfigured' });
 });
 
 test('projects the canonical VISION settings and only its saved sample event without inventing capture time', () => {

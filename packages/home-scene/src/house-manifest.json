@@ -3327,18 +3327,18 @@
       "kind": "camera",
       "name": "Entry camera",
       "roomId": "grounds",
-      "description": "Across the vehicle gate and driveway threshold.",
+      "description": "Both gate openings, the pedestrian swing and the driveway threshold.",
       "levelLabel": "Level",
       "lowLabel": "Low",
       "highLabel": "High",
       "position": [
-        -6.33,
-        1.62,
-        -22.508
+        -10.1875,
+        2.55,
+        -13.915
       ],
       "rotation": [
-        0.3697102,
-        -1.1946077,
+        0.271759,
+        3.0248909,
         0
       ],
       "dimensions": [
@@ -3351,9 +3351,9 @@
       "defaultOn": true,
       "defaultLevel": 60,
       "hotspot": [
-        -6.33,
-        1.62,
-        -22.348
+        -10.0275,
+        2.55,
+        -13.915
       ]
     },
     {
@@ -3361,18 +3361,18 @@
       "kind": "camera",
       "name": "Driveway camera",
       "roomId": "grounds",
-      "description": "From the house across the motor court to the vehicle gate.",
+      "description": "From the entrance down the full driveway to the motor court.",
       "levelLabel": "Level",
       "lowLabel": "Low",
       "highLabel": "High",
       "position": [
-        3.398,
-        2.48,
-        -5.56
+        -12.00375,
+        2.67,
+        -18.3425
       ],
       "rotation": [
-        0.1656674,
-        -2.4363239,
+        0.1452385,
+        0.9173475,
         0
       ],
       "dimensions": [
@@ -3385,9 +3385,9 @@
       "defaultOn": true,
       "defaultLevel": 60,
       "hotspot": [
-        3.238,
-        2.48,
-        -5.56
+        -11.8437,
+        2.67,
+        -18.3425
       ]
     },
     {
@@ -5193,22 +5193,22 @@
       ]
     },
     {
-      "id": "pedestrian-camera",
+      "id": "south-wall-camera",
       "kind": "camera",
-      "name": "Pedestrian gate camera",
+      "name": "South wall camera",
       "roomId": "grounds",
-      "description": "From the corner light pole across the walk-in gate.",
+      "description": "Along the south boundary and the rear wall of the house.",
       "levelLabel": "Level",
       "lowLabel": "Low",
       "highLabel": "High",
       "position": [
-        -12.9246,
-        2.32,
-        -21.8354
+        21.9375,
+        2.15,
+        1.365
       ],
       "rotation": [
-        0.9442525,
-        1.8843553,
+        0.2016905,
+        -1.9019226,
         0
       ],
       "dimensions": [
@@ -5221,9 +5221,9 @@
       "defaultOn": true,
       "defaultLevel": 60,
       "hotspot": [
-        -12.8115,
-        2.32,
-        -21.9485
+        21.9375,
+        2.15,
+        1.205
       ]
     },
     {
@@ -5231,18 +5231,18 @@
       "kind": "camera",
       "name": "Front door camera",
       "roomId": "grounds",
-      "description": "From the front door across the veranda landing.",
+      "description": "From the veranda column across the front door and landing.",
       "levelLabel": "Level",
       "lowLabel": "Low",
       "highLabel": "High",
       "position": [
-        15.441,
+        17.45,
         2.43,
-        -6.8
+        -6.262
       ],
       "rotation": [
-        0.5054984,
-        2.2303486,
+        0.4767279,
+        -2.5016422,
         0
       ],
       "dimensions": [
@@ -5255,9 +5255,9 @@
       "defaultOn": true,
       "defaultLevel": 60,
       "hotspot": [
-        15.601,
+        17.45,
         2.43,
-        -6.8
+        -6.422
       ]
     },
     {
@@ -5265,18 +5265,18 @@
       "kind": "camera",
       "name": "Garden camera",
       "roomId": "grounds",
-      "description": "Across the side lawn toward the garden boundary.",
+      "description": "Over the side garden and approach to the veranda from the corner light pole.",
       "levelLabel": "Level",
       "lowLabel": "Low",
       "highLabel": "High",
       "position": [
-        20.238,
-        2.43,
-        -5.58
+        33.0646,
+        3.12,
+        -21.7646
       ],
       "rotation": [
-        0.1592274,
-        2.3389753,
+        0.2512552,
+        -0.6605799,
         0
       ],
       "dimensions": [
@@ -5289,9 +5289,9 @@
       "defaultOn": true,
       "defaultLevel": 60,
       "hotspot": [
-        20.398,
-        2.43,
-        -5.58
+        32.9515,
+        3.12,
+        -21.6515
       ]
     },
     {
@@ -5299,18 +5299,18 @@
       "kind": "camera",
       "name": "Rear lawn camera",
       "roomId": "grounds",
-      "description": "Along the rear lawn and laundry approach.",
+      "description": "Due south across the rear lawn to the boundary wall.",
       "levelLabel": "Level",
       "lowLabel": "Low",
       "highLabel": "High",
       "position": [
-        11,
+        9.15,
         2.43,
         -1.304
       ],
       "rotation": [
-        0.3162874,
-        -0.4271418,
+        0.3874295,
+        0.4692235,
         0
       ],
       "dimensions": [
@@ -5323,7 +5323,7 @@
       "defaultOn": true,
       "defaultLevel": 60,
       "hotspot": [
-        11.0,
+        9.15,
         2.43,
         -1.144
       ]
@@ -5333,18 +5333,18 @@
       "kind": "camera",
       "name": "Pavilion approach camera",
       "roomId": "grounds",
-      "description": "Across the service yard toward the pavilion entrance and generator bay.",
+      "description": "Focused on the pavilion entrance, generator bay and service path.",
       "levelLabel": "Level",
       "lowLabel": "Low",
       "highLabel": "High",
       "position": [
-        4.12,
-        2.48,
+        11.5,
+        2.46,
         -1.304
       ],
       "rotation": [
-        0.2326258,
-        -0.0875446,
+        0.1296174,
+        -0.9164138,
         0
       ],
       "dimensions": [
@@ -5357,8 +5357,8 @@
       "defaultOn": true,
       "defaultLevel": 60,
       "hotspot": [
-        4.12,
-        2.48,
+        11.5,
+        2.46,
         -1.144
       ]
     },
@@ -5367,18 +5367,18 @@
       "kind": "camera",
       "name": "Front walk camera",
       "roomId": "grounds",
-      "description": "Along the front walk between the driveway turn and the veranda.",
+      "description": "From the frontage across the bend in the veranda walk.",
       "levelLabel": "Level",
       "lowLabel": "Low",
       "highLabel": "High",
       "position": [
-        16.55,
+        13.34,
         2.46,
-        -17.681
+        -22.68571
       ],
       "rotation": [
-        0.2241611,
-        -1.7807678,
+        0.3160122,
+        1.0383895,
         0
       ],
       "dimensions": [
@@ -5391,9 +5391,9 @@
       "defaultOn": true,
       "defaultLevel": 60,
       "hotspot": [
-        16.55,
+        13.34,
         2.46,
-        -17.841
+        -22.5257
       ]
     }
   ],

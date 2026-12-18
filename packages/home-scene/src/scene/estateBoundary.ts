@@ -24,8 +24,25 @@ function course(a: Vector2, b: Vector2) {
 
 type Run = ReturnType<typeof course>;
 
+/** Pier stations follow the parcel vertices, with west and south counted from their far ends. */
+function hasPierRiser(edge: number, station: number, bays: number) {
+  const frontWalk = edge === 0 && station === 3;
+  const southReturn = edge === 2 && bays - station === 5;
+  const driveway = edge === 3 && (bays - station === 1 || bays - station === 2);
+  return frontWalk || southReturn || driveway;
+}
+
+/** Slim graphite risers sit on existing coping stones, clear of the gate tracks and pedestrian routes. */
+function addPierRiser(trim: HouseTrim, [x, base, z]: [number, number, number]) {
+  const top = 2.82;
+  trim.block('metal', GRAPHITE, [x, base + 0.04, z], [0.22, 0.08, 0.22]);
+  trim.block('metal', GRAPHITE, [x, (base + top) / 2, z], [0.12, top - base, 0.12]);
+  trim.block('metal', BRASS, [x, top, z], [0.125, 0.016, 0.125]);
+  trim.block('metal', SHADOW, [x, top + 0.02, z], [0.14, 0.025, 0.14]);
+}
+
 /** A recessed lantern washes the garden face without an additional real-time light or shadow map. */
-function addPier(trim: HouseTrim, run: Run, station: number, corner: boolean) {
+function addPier(trim: HouseTrim, run: Run, station: number, corner: boolean, riser = false) {
   const { yaw, point } = run;
   const w = corner ? 0.468 : 0.364;
   const top = corner ? 0.758 : 0.702;
@@ -36,7 +53,10 @@ function addPier(trim: HouseTrim, run: Run, station: number, corner: boolean) {
     trim.block('stone', stones[i], point(station, grade + (i + 0.5) * h), [w, h - 0.009, d], yaw);
   }
   trim.block('metal', GRAPHITE, point(station, top + 0.019), [w + 0.012, 0.041, d + 0.012], yaw);
-  trim.block('stone', '#9f9483', point(station, top + 0.066), [w + 0.042, 0.059, d + 0.042], yaw);
+  const capHeight = 0.059;
+  const capCenter = top + 0.066;
+  trim.block('stone', '#9f9483', point(station, capCenter), [w + 0.042, capHeight, d + 0.042], yaw);
+  if (riser) addPierRiser(trim, point(station, capCenter + capHeight / 2));
   trim.block('metal', SHADOW, point(station, 0.356, d / 2 + 0.018), [0.193, 0.28, 0.063], yaw);
   trim.block('metal', BRASS, point(station, 0.274, d / 2 + 0.059), [0.184, 0.069, 0.026], yaw);
   trim.block('lamp', '#f2d09a', point(station, 0.265, d / 2 + 0.075), [0.159, 0.033, 0.009], yaw);
@@ -84,7 +104,7 @@ export function addEstateBoundary(trim: HouseTrim) {
     const bays = Math.round(run.length / 4.85);
     for (let i = 0; i < bays; i++) {
       const position = run.length * i / bays;
-      addPier(trim, run, position, i === 0);
+      addPier(trim, run, position, i === 0, hasPierRiser(index, i, bays));
       addBay(trim, run, position, run.length * (i + 1) / bays, i);
     }
   }

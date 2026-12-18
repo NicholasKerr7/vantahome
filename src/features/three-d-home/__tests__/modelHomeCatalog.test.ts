@@ -47,7 +47,7 @@ function flow(id: string, deviceId: string, sceneId: string): AutomationFlow {
 }
 
 describe('canonical model home catalog', () => {
-  test('builds exactly the manifest rooms, devices and three camera locations', () => {
+  test('builds exactly the manifest rooms, devices and nine camera locations', () => {
     const result = upgrade(demoState());
     expect(result.modelCatalogVersion).toBe(MODEL_CATALOG_VERSION);
     expect(result.rooms).toEqual(ROOMS.map(({ id, name }) => ({ id, name })));
@@ -64,7 +64,7 @@ describe('canonical model home catalog', () => {
       { id: 'entry-camera', name: 'Entry camera', roomId: 'grounds' },
       { id: 'drive-camera', name: 'Driveway camera', roomId: 'grounds' },
       { id: 'terrace-camera', name: 'Terrace camera', roomId: 'grounds' },
-      { id: 'pedestrian-camera', name: 'Pedestrian gate camera', roomId: 'grounds' },
+      { id: 'south-wall-camera', name: 'South wall camera', roomId: 'grounds' },
       { id: 'veranda-camera', name: 'Front door camera', roomId: 'grounds' },
       { id: 'garden-camera', name: 'Garden camera', roomId: 'grounds' },
       { id: 'rear-camera', name: 'Rear lawn camera', roomId: 'grounds' },

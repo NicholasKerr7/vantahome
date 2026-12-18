@@ -49,8 +49,12 @@ select is((select count(*) from devices d join rooms r on r.id=d.room_id and r.h
   where d.home_id=pg_temp.x(201) and d.kind='camera' and d.simulation_only and r.model_room_id='grounds'),
   9::bigint,'all nine simulated cameras are on the exterior grounds');
 select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(201)
-  and model_device_id in ('pedestrian-camera','veranda-camera','garden-camera','rear-camera','pavilion-camera','arrival-camera')
+  and model_device_id in ('south-wall-camera','veranda-camera','garden-camera','rear-camera','pavilion-camera','arrival-camera')
   and state='{"on":true,"level":60}' and revision=1),6::bigint,'new shared cameras start independently');
+select is((select name from devices where home_id=pg_temp.x(201) and model_device_id='south-wall-camera'),
+  'South wall camera','the south boundary has its own named camera');
+select is((select count(*) from devices where home_id=pg_temp.x(201) and model_device_id='pedestrian-camera'),
+  0::bigint,'the combined entry view needs no second camera at the gates');
 select ok((select d.name='My driveway' and s.revision=7 and s.state='{"on":false,"level":60,"settings":{"nightVision":false}}'
   from devices d join household_simulation_devices s on s.device_id=d.id
   where d.home_id=pg_temp.x(201) and d.model_device_id='drive-camera'),'existing camera retains its name, state and revision');

@@ -1,6 +1,6 @@
 /** Only these exterior cameras may be absent from a stored Preview 138 home. */
 export const ADDED_CAMERA_IDS = [
-  'pedestrian-camera', 'veranda-camera', 'garden-camera', 'rear-camera', 'pavilion-camera', 'arrival-camera',
+  'south-wall-camera', 'veranda-camera', 'garden-camera', 'rear-camera', 'pavilion-camera', 'arrival-camera',
 ] as const;
 
 /** Only fixed estate cameras share the site's articulated mounts. Owner-placed devices keep their own poses. */

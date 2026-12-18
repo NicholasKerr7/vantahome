@@ -9,7 +9,7 @@ create function public.append_model_estate_cameras(target_home_id uuid)
 returns void language plpgsql security definer set search_path = '' set row_security = off as $$
 declare
   cameras constant jsonb := $estate_cameras$[
-    {"id":"pedestrian-camera","roomId":"grounds","name":"Pedestrian gate camera","kind":"camera","defaultOn":true,"defaultLevel":60},
+    {"id":"south-wall-camera","roomId":"grounds","name":"South wall camera","kind":"camera","defaultOn":true,"defaultLevel":60},
     {"id":"veranda-camera","roomId":"grounds","name":"Front door camera","kind":"camera","defaultOn":true,"defaultLevel":60},
     {"id":"garden-camera","roomId":"grounds","name":"Garden camera","kind":"camera","defaultOn":true,"defaultLevel":60},
     {"id":"rear-camera","roomId":"grounds","name":"Rear lawn camera","kind":"camera","defaultOn":true,"defaultLevel":60},

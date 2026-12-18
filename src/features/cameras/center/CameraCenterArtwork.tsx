@@ -11,7 +11,7 @@ export const cameraCenterArtworkSources = {
   entry: require('../../../../assets/camera-views/entry.jpg'),
   driveway: require('../../../../assets/camera-views/driveway.jpg'),
   terrace: require('../../../../assets/camera-views/terrace.jpg'),
-  pedestrian: require('../../../../assets/camera-views/pedestrian.jpg'),
+  'south-wall': require('../../../../assets/camera-views/south-wall.jpg'),
   veranda: require('../../../../assets/camera-views/veranda.jpg'),
   garden: require('../../../../assets/camera-views/garden.jpg'),
   rear: require('../../../../assets/camera-views/rear.jpg'),

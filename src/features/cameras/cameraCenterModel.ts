@@ -88,17 +88,17 @@ export function getCameraCenterAccess(
   };
 }
 
-/** Match only the actual exterior mounts. A renamed or copied device cannot inherit another location by name. */
+/** Fixed map numbers follow the mount through favorites, filtering and renames. Never infer a view from a device name. */
 const exteriorViews = {
-  'entry-camera': { view: 'entry', area: 'Vehicle gate' },
-  'drive-camera': { view: 'driveway', area: 'Motor court' },
-  'terrace-camera': { view: 'terrace', area: 'Dining terrace' },
-  'pedestrian-camera': { view: 'pedestrian', area: 'Walk-in gate' },
-  'veranda-camera': { view: 'veranda', area: 'Front veranda' },
-  'garden-camera': { view: 'garden', area: 'Side lawn' },
-  'rear-camera': { view: 'rear', area: 'Rear perimeter' },
-  'pavilion-camera': { view: 'pavilion', area: 'Service yard' },
-  'arrival-camera': { view: 'arrival', area: 'Front walkway' },
+  'entry-camera': { view: 'entry', area: '01 · Both gates' },
+  'south-wall-camera': { view: 'south-wall', area: '02 · South boundary' },
+  'drive-camera': { view: 'driveway', area: '03 · Motor court' },
+  'arrival-camera': { view: 'arrival', area: '04 · Front walkway' },
+  'veranda-camera': { view: 'veranda', area: '05 · Front veranda' },
+  'terrace-camera': { view: 'terrace', area: '06 · Dining terrace' },
+  'garden-camera': { view: 'garden', area: '07 · Side lawn' },
+  'rear-camera': { view: 'rear', area: '08 · Due south' },
+  'pavilion-camera': { view: 'pavilion', area: '09 · Service yard' },
 } as const satisfies Record<typeof ESTATE_CAMERA_IDS[number], { view: string; area: string }>;
 type ExteriorView = typeof exteriorViews[keyof typeof exteriorViews];
 

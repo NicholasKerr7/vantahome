@@ -5,10 +5,12 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Exterior cameras — Preview 139
+## Exterior cameras — revised angles after Preview 139
 
-- Preview 139 supports both the existing v4 catalog (136 authored devices)
-  and v5 (142). Update clients using shared simulation before applying
+- Build a fresh preview for the revised layout. Retire the local Preview 139
+  package, which still expects the separate walk-in gate camera. The current
+  client supports v4 (136 authored devices) and v5 (142). Update clients
+  using shared simulation before applying
   `035_model_estate_cameras.sql` to staging. Preview 138 cannot read shared
   snapshots containing the six new IDs. Migration 035 has only run locally.
 - After rollout, reload the signed-in registry and check that permitted
@@ -16,7 +18,8 @@ simulation-only staging scope. Recheck volatile external state before changing i
   On the phone, check Locate, Watch, saved favorites and the original
   arming preferences across a restart. Inspect the 3D gate positions with
   both gates open and closed, in daylight and at night. Camera Center
-  thumbnails show a fixed daytime scene.
+  thumbnails show a fixed daytime scene. Verify 01 frames both gates, 02
+  looks along the south wall, 08 faces due south and 09 frames the pavilion.
 
 ## Performance — Landscape layers and Preview 137
 

@@ -30,28 +30,50 @@ Those portions of the original plan below remain future work. See the
 
 ## December 17 — Exterior camera layout
 
-Preview 139 keeps the IDs of the vehicle gate, driveway and dining terrace
-cameras. Six new exterior views follow the rotated house and its access routes.
+The revised model retains the three shipped camera IDs. One view now frames
+both gates, freeing the second position for a cross-view along the south wall.
+Map numbers stay with their mounts as cameras are filtered, renamed or starred.
+Bearings use the same parcel calibration as the compass and weather.
 
-| Camera ID | View | Vertical field of view |
-| --- | --- | --- |
-| `entry-camera` | Vehicle threshold from inside the gate | 65° |
-| `drive-camera` | Motor court toward the vehicle gate | 65° |
-| `pedestrian-camera` | Walk-in gate from the corner light pole | 74° |
-| `arrival-camera` | Wraparound front walk | 54° |
-| `veranda-camera` | Front door across the landing | 76° |
-| `terrace-camera` | Dining terrace and steps | 76° |
-| `garden-camera` | Side lawn | 67° |
-| `rear-camera` | Rear lawn and perimeter | 76° |
-| `pavilion-camera` | Pavilion approach and generator bay | 52° |
+| Map | Camera ID | View | True bearing | Vertical field of view |
+| --- | --- | --- | --- | --- |
+| 01 | `entry-camera` | Both openings and the driveway threshold | 34° | 37° |
+| 02 | `south-wall-camera` | Along the southern edge toward the back of the house | 316° | 84° |
+| 03 | `drive-camera` | Inward from the entrance to the motor court | 154° | 78° |
+| 04 | `arrival-camera` | Turn in the wraparound front walk | 147° | 55° |
+| 05 | `veranda-camera` | Front door across the landing | 350° | 77° |
+| 06 | `terrace-camera` | Dining terrace and steps | 258° | 76° |
+| 07 | `garden-camera` | Garden and veranda approach from the corner light | 245° | 80° |
+| 08 | `rear-camera` | Due south from the house across the lawn | 180° | 73° |
+| 09 | `pavilion-camera` | Pavilion entrance, generator bay and service path | 259° | 37° |
 
 Camera Center displays static 896 × 504 daytime renders from the model with
 the gates closed. Regenerate `assets/camera-views` when the mounts or main
 sightlines change. Use the head transform from `cameraMount` in
 `estateCameraHardware.ts`, looking along local +Z from 11 cm ahead of the
-pivot. Each view uses the angle above and a 5 cm near plane. A clear center
-ray checks aim only. Actual coverage, nighttime detail and moving obstacles
-require field testing with real equipment.
+pivot. Each view uses the angle above and a 5 cm near plane. The geometry
+test checks the mount, aiming point, key approach points and south alignment.
+
+### Sightline comparison
+
+The local study used the same 13,232 exterior grid points for each layout.
+The 25 cm grid starts at least 45 cm inside the parcel. It excludes the
+house and pavilion footprints under roofs. The southern strip includes
+points nearest the south edge and less than 2 m from it. Rays were checked
+against fixed solid geometry from each lens inside its 16:9 frame.
+
+| At 1.4 m above grade | All samples visible to at least one camera | South strip |
+| --- | --- | --- |
+| Original nine, gates closed | 11,022 of 13,232 | 367 of 838 |
+| Revised nine, gates closed | 13,223 of 13,232 | 836 of 838 |
+| Revised nine, both open | 13,219 of 13,232 | 836 of 838 |
+
+Repeat checks at 1 m and 1.4 m with the vehicle gate alone open, the
+pedestrian gate alone open, both halfway, both closed and both open.
+Residual obstructions cluster near trunks, posts, the pavilion corner and
+the open pedestrian leaf. A visible point does not establish recognition
+quality or continuous coverage. Real lenses, vehicles, moving foliage,
+night lighting and the as-built parcel require separate site checks.
 
 ## Playback foundations from the research baseline
 
