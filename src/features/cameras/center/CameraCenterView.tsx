@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions,
+  type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle,
+} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { cancelAnimation, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Pressable from '../../../components/Pressable';
@@ -89,7 +92,7 @@ function CameraStrip({ cameras, selectedId, tablet, compact, onSelect }: {
   cameras: readonly CameraCenterCamera[]; selectedId: string; tablet: boolean; compact: boolean; onSelect: (id: string) => void;
 }) {
   const [width, setWidth] = useState(0);
-  const itemStyle = useMemo(() => StyleSheet.create({ item: { width: tablet ? Math.max(160, (width - 10) / 2) : compact ? 140 : 158 } }).item, [width, tablet, compact]);
+  const itemStyle = useMemo(() => StyleSheet.create({ item: { width: tablet ? Math.max(160, (width - 10) / 2) : 158 } }).item, [width, tablet]);
   /** Size tablet choices against their actual bounded host, rather than screen pixels. */
   function measure(event: LayoutChangeEvent): void { setWidth(event.nativeEvent.layout.width); }
   return <View style={[styles.thumbStrip, compact && styles.thumbStripCompact, tablet && styles.thumbStripTablet]} onLayout={measure}>
@@ -97,7 +100,7 @@ function CameraStrip({ cameras, selectedId, tablet, compact, onSelect }: {
       showsHorizontalScrollIndicator={false} bounces={false} overScrollMode="never" directionalLockEnabled decelerationRate="normal">
       {cameras.map((camera) => <Pressable key={camera.id} style={[styles.thumb, itemStyle, compact && styles.compactCameraChoice, compact && camera.id === selectedId && styles.compactCameraChoiceSelected]}
         accessibilityLabel={`Select ${camera.name}`} accessibilityState={{ selected: camera.id === selectedId }} onPress={() => onSelect(camera.id)}>
-        {compact ? <><Ionicons name="videocam-outline" size={17} color={theme.colors.accentText} /><Text style={styles.compactCameraName} numberOfLines={1}>{camera.name}</Text></>
+        {compact ? <><Ionicons name="videocam-outline" size={17} color={theme.colors.accentText} /><Text style={styles.compactCameraName} numberOfLines={1}>{camera.shortName ?? camera.name}</Text></>
           : <CameraCenterTile camera={camera} compact selected={camera.id === selectedId} />}
       </Pressable>)}
     </ScrollView>
@@ -141,13 +144,23 @@ function CameraPages({ cameras, perPage, renderPage }: {
   const geometry = `${width}:${count}`;
   const page = position.geometry === geometry ? Math.min(position.page, count - 1) : 0;
   const pageStyle = useMemo(() => StyleSheet.create({ page: { width, height: '100%' } }).page, [width]);
-  /** Re-measure on rotation so pages fit the new usable width without changing camera selection. */
-  function measure(event: LayoutChangeEvent): void { setWidth(event.nativeEvent.layout.width); }
+  /** A remounted pager starts at page one, even after rotating back to a previous width. */
+  function measure(event: LayoutChangeEvent): void {
+    const nextWidth = event.nativeEvent.layout.width;
+    if (width === nextWidth) return;
+    setWidth(nextWidth);
+    setPosition({ geometry: '', page: 0 });
+  }
+  /** Web scroll snap ends with a scroll event instead of a native momentum callback. */
+  function syncPage(event: NativeSyntheticEvent<NativeScrollEvent>): void {
+    const next = Math.max(0, Math.min(count - 1, Math.round(event.nativeEvent.contentOffset.x / width)));
+    if (next !== page) setPosition({ geometry, page: next });
+  }
   return <View style={styles.viewport} onLayout={measure} testID="camera-page-viewport">
     {count <= 1 || width <= 0 ? renderPage(cameras.slice(0, perPage)) : <>
       <ScrollView testID="camera-collection-pages" key={geometry} horizontal pagingEnabled style={[styles.viewport, styles.horizontalScroll]}
         showsHorizontalScrollIndicator={false} bounces={false} overScrollMode="never" directionalLockEnabled decelerationRate="fast"
-        onMomentumScrollEnd={(event) => setPosition({ geometry, page: Math.round(event.nativeEvent.contentOffset.x / width) })}>
+        onMomentumScrollEnd={syncPage} onScroll={Platform.OS === 'web' ? syncPage : undefined} scrollEventThrottle={80}>
         {Array.from({ length: count }, (_, index) => <CameraPage key={index} active={index === page} style={pageStyle}>
           {renderPage(cameras.slice(index * perPage, (index + 1) * perPage))}
         </CameraPage>)}

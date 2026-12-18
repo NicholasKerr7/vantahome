@@ -11,6 +11,7 @@ import {
   type MembershipSyncResult,
 } from "../services/membership";
 import { authorizeLocalDeviceCommand } from "../security/localCommandAuthorization";
+import { ESTATE_CAMERA_IDS } from '../../packages/home-scene/src/estateCameras';
 import { DEVICES, ROOMS } from '../../packages/home-scene/src/data';
 
 const snapshot = (
@@ -270,7 +271,7 @@ test("the explicitly selected demo remains available without an account", async 
   expect(selectVisibleDevices(state).map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })))
     .toEqual(DEVICES.map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })));
   expect(state.devices.filter((device) => device.kind === 'camera').map((device) => device.id))
-    .toEqual(['entry-camera', 'drive-camera', 'terrace-camera']);
+    .toEqual(ESTATE_CAMERA_IDS);
   const cache = JSON.parse((await AsyncStorage.getItem('vantahome-store'))!);
   expect(cache.state.modelCatalogVersion).toBe(1);
   expect(cache.state.devices.map(({ id }: { id: string }) => id)).toEqual(

@@ -4,12 +4,36 @@ import { createDefaultDevicePlacement, replaceRuntimeDevices, type RuntimePlaced
 import { advanceEnergySimulation, createEnergyRuntime } from './energySimulation';
 import { GAS_DEVICE_IDS } from './gasSimulation';
 import { BEDROOM_TREATMENT_IDS } from './bedroomTreatments';
+import { ADDED_CAMERA_IDS } from './estateCameras';
 import { ROOM_DOORS } from './roomDoors';
 import { createDefaultSimulationSnapshot, parseSimulationSnapshotMessage, parseStoredSimulationSnapshotMessage, SIMULATION_CHANNEL, type SimulationSnapshotMessage } from './simulationBridgeProtocol';
 
+/** Reconstruct the last release before the expanded outdoor camera array. */
+function preview138() {
+  const state = createDefaultSimulationSnapshot();
+  for (const id of ADDED_CAMERA_IDS) delete state.deviceStates[id];
+  return state;
+}
+
+it('adds only the new camera states to stored homes without granting access or rearming existing cameras', () => {
+  const state = preview138();
+  state.deviceStates['drive-camera'] = { on: false, level: 40, settings: { nightVision: false } };
+  const access = { fullHome: false, roomIds: ['grounds'], deviceIds: ['drive-camera'], controllableDeviceIds: [] };
+  const saved = { channel: SIMULATION_CHANNEL, version: 1, type: 'snapshot', state, access };
+  expect(Object.keys(state.deviceStates)).toHaveLength(136);
+  expect(parseSimulationSnapshotMessage(saved)).toBeNull();
+  const restored = parseStoredSimulationSnapshotMessage(saved)!;
+  expect(restored.access).toEqual(access);
+  expect(restored.state.deviceStates).toMatchObject(state.deviceStates);
+  for (const id of ADDED_CAMERA_IDS) expect(restored.state.deviceStates[id]).toEqual({ on: true, level: 60 });
+  expect(parseSimulationSnapshotMessage(restored)).toEqual(restored);
+  delete state.deviceStates['entry-camera'];
+  expect(parseStoredSimulationSnapshotMessage(saved)).toBeNull();
+});
+
 /** Reproduce a real pre-117 persisted catalog instead of starting with today's added doors. */
 function previousSnapshot(): SimulationSnapshotMessage {
-  const state = createDefaultSimulationSnapshot();
+  const state = preview138();
   delete state.deviceStates['side-gate'];
   for (const id of BEDROOM_TREATMENT_IDS) delete state.deviceStates[id];
   for (const door of ROOM_DOORS) delete state.deviceStates[door.id];
@@ -24,7 +48,7 @@ function previousSnapshot(): SimulationSnapshotMessage {
 afterEach(() => replaceRuntimeDevices([]));
 
 it('upgrades a 135-device stored home with a closed side gate, preserving all positions and grants', () => {
-  const state = createDefaultSimulationSnapshot();
+  const state = preview138();
   delete state.deviceStates['side-gate'];
   state.deviceStates['entry-gate'] = { on: true, level: 100 };
   state.deviceStates['master-curtains'] = { on: true, level: 45 };
@@ -35,7 +59,7 @@ it('upgrades a 135-device stored home with a closed side gate, preserving all po
   expect(Object.keys(state.deviceStates)).toHaveLength(135);
   expect(parseSimulationSnapshotMessage(saved)).toBeNull();
   const restored = parseStoredSimulationSnapshotMessage(saved)!;
-  expect(restored.state.deviceStates).toEqual({ ...state.deviceStates, 'side-gate': { on: false, level: 0 } });
+  expect(restored.state.deviceStates).toMatchObject({ ...state.deviceStates, 'side-gate': { on: false, level: 0 } });
   expect(restored.access).toEqual(saved.access);
   restored.state.deviceStates['side-gate'] = { on: true, level: 40 };
   expect(parseStoredSimulationSnapshotMessage(JSON.stringify(restored))).toEqual(restored);
@@ -108,7 +132,7 @@ describe('pre-117 stored room-door catalog migration', () => {
 
 describe('bedroom windows and curtain upgrade', () => {
   it('restores a 119-device home, retaining the original blind, door and energy state', () => {
-    const state = createDefaultSimulationSnapshot();
+    const state = preview138();
     delete state.deviceStates['side-gate'];
     for (const id of BEDROOM_TREATMENT_IDS) delete state.deviceStates[id];
     state.deviceStates['master-blinds'] = { on: true, level: 37, settings: { scheduleEnabled: true } };

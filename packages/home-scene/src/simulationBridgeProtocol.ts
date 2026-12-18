@@ -1,3 +1,4 @@
+import { ADDED_CAMERA_IDS } from './estateCameras';
 import { PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import { synchronizeEnergyInputs, parseEnergyRuntime, type EnergyRuntime } from './energySimulation';
 import { ENERGY_REVIEW_KEY_LIMIT } from './energySupplyReview';
@@ -175,11 +176,11 @@ export function parseStoredSimulationSnapshotMessage(input: unknown): Simulation
   const envelope = readEnvelope(input);
   if (!envelope || envelope.type !== 'snapshot' || !isRecord(envelope.state) || !isRecord(envelope.state.deviceStates)) return null;
   const previous = envelope.state.deviceStates;
-  // Backfill only the known gas, door, bedroom treatment and pedestrian gate additions.
+  // Backfill only the known gas, door, bedroom treatment, gate and exterior camera additions.
   // Missing older fixtures or placed devices still indicate an invalid save;
   // migration never repairs their values or creates additional access grants.
   const addedIds = new Set<string>([
-    ...Object.values(GAS_DEVICE_IDS), ...BEDROOM_TREATMENT_IDS, ...ROOM_DOORS.map((door) => door.id), PEDESTRIAN_GATE_ID,
+    ...Object.values(GAS_DEVICE_IDS), ...BEDROOM_TREATMENT_IDS, ...ROOM_DOORS.map((door) => door.id), PEDESTRIAN_GATE_ID, ...ADDED_CAMERA_IDS,
   ]);
   const placements = Object.hasOwn(envelope, 'placements') ? parseRuntimePlacedDevices(envelope.placements) : [];
   if (!placements) return null;

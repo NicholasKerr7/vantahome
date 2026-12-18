@@ -17,8 +17,8 @@ function deviceOfKind(kind: DeviceKind): DeviceDefinition {
 }
 
 describe('hotspot state across the complete house catalog', () => {
-  it('audits all 136 devices and every supported kind', () => {
-    expect(DEVICES).toHaveLength(136);
+  it('audits all 142 devices and every supported kind', () => {
+    expect(DEVICES).toHaveLength(142);
     expect(new Set(DEVICES.map((device) => device.kind))).toEqual(new Set(DEVICE_KINDS));
   });
 

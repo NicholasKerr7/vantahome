@@ -1,4 +1,5 @@
 import { getDevice } from '../../../packages/home-scene/src/data';
+import { isEstateCamera, type ESTATE_CAMERA_IDS } from '../../../packages/home-scene/src/estateCameras';
 import { getCameraConsolePresentation } from '../../../packages/home-scene/src/cameraController';
 import type { SimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
 import { runtimePolicy, type RuntimeMode } from '../../config/runtimeMode';
@@ -13,7 +14,9 @@ export interface CameraCenterCamera {
   id: string;
   name: string;
   roomName: string;
-  view: 'entry' | 'driveway' | 'terrace' | 'generic';
+  view: ExteriorView['view'] | 'generic';
+  area?: string;
+  shortName?: string;
   status: 'demo' | 'privacy' | 'stale' | 'configured' | 'unconfigured' | 'unavailable';
   statusDetail: string;
   favorite: boolean;
@@ -85,15 +88,19 @@ export function getCameraCenterAccess(
   };
 }
 
-/** Known authored mounting labels select illustration variants, never inferred camera coverage. */
-function cameraView(modelDeviceId: string | undefined): CameraCenterCamera['view'] {
-  const definition = modelDeviceId ? getDevice(modelDeviceId) : undefined;
-  const id = definition?.templateDeviceId ?? modelDeviceId;
-  if (id === 'entry-camera') return 'entry';
-  if (id === 'drive-camera') return 'driveway';
-  if (id === 'terrace-camera') return 'terrace';
-  return 'generic';
-}
+/** Match only the actual exterior mounts. A renamed or copied device cannot inherit another location by name. */
+const exteriorViews = {
+  'entry-camera': { view: 'entry', area: 'Vehicle gate' },
+  'drive-camera': { view: 'driveway', area: 'Motor court' },
+  'terrace-camera': { view: 'terrace', area: 'Dining terrace' },
+  'pedestrian-camera': { view: 'pedestrian', area: 'Walk-in gate' },
+  'veranda-camera': { view: 'veranda', area: 'Front veranda' },
+  'garden-camera': { view: 'garden', area: 'Side lawn' },
+  'rear-camera': { view: 'rear', area: 'Rear perimeter' },
+  'pavilion-camera': { view: 'pavilion', area: 'Service yard' },
+  'arrival-camera': { view: 'arrival', area: 'Front walkway' },
+} as const satisfies Record<typeof ESTATE_CAMERA_IDS[number], { view: string; area: string }>;
+type ExteriorView = typeof exteriorViews[keyof typeof exteriorViews];
 
 /** Project only current authorized canonical simulation values, withholding them until hydration. */
 export function buildCameraCenterModel(
@@ -111,6 +118,7 @@ export function buildCameraCenterModel(
     const definition = modelDeviceId ? getDevice(modelDeviceId) : undefined;
     const saved = modelDeviceId ? simulation?.deviceStates[modelDeviceId] : undefined;
     const camera = definition && saved ? getCameraConsolePresentation(definition, saved) : null;
+    const exterior = definition && isEstateCamera(definition.id) ? exteriorViews[definition.id] : undefined;
     // An existing connection can be opened deliberately in its original viewer;
     // its URL never enters this simulation-only projection or claims live playback.
     const configured = !modelDeviceId && typeof device.streamUrl === 'string' && Boolean(device.streamUrl.trim());
@@ -128,7 +136,10 @@ export function buildCameraCenterModel(
       id: device.id,
       name: device.name,
       roomName: roomNames.get(device.roomId) ?? 'Assigned room',
-      view: cameraView(modelDeviceId),
+      view: exterior?.view ?? 'generic',
+      area: exterior?.area,
+      // Keep custom names intact. On small choices the camera context is already explicit.
+      shortName: exterior && device.name === definition?.name ? device.name.replace(/ camera$/i, '') : undefined,
       status: camera ? 'demo' : modelDeviceId ? 'unavailable' : configured ? 'configured' : 'unconfigured',
       statusDetail: camera ? `${camera.armed ? 'Armed' : 'Disarmed'} preference · No live feed`
         : modelDeviceId ? 'Saved preview unavailable' : configured ? 'Open the configured viewer' : 'Camera not connected to this preview',

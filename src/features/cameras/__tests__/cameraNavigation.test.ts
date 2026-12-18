@@ -1,3 +1,4 @@
+import { AUTHORED_DEVICES } from '../../../../packages/home-scene/src/data';
 import { useHomeStore } from '../../../store/useHomeStore';
 import { CommonActions, type NavigationAction } from '@react-navigation/native';
 import { StackRouter } from '@react-navigation/routers';
@@ -41,6 +42,18 @@ test('Locate reuses Home, redeems once and preserves all canonical state', () =>
   expect(consumeCameraLocation(token)).toBe('entry-camera');
   expect(consumeCameraLocation(token)).toBeNull();
   expect(useHomeStore.getState().devices).toBe(devices);
+});
+
+test('Watch and Locate round-trip each exterior mount independently of device ordering and labels', () => {
+  const devices = AUTHORED_DEVICES.filter((device) => device.kind === 'camera').map((device) => ({
+    ...useHomeStore.getState().devices[0], id: `registry-${device.id}`, modelDeviceId: device.id, name: 'Renamed camera',
+  })).reverse();
+  useHomeStore.setState({ devices });
+  for (const { id, modelDeviceId } of devices) {
+    expect(resolveCameraDeviceId(useHomeStore.getState(), modelDeviceId)).toBe(id);
+    expect(locateCameraInHome(dispatch, id)).toBe(true);
+    expect(consumeCameraLocation(locationToken())).toBe(modelDeviceId);
+  }
 });
 
 test.each(['expiry', 'identity', 'membership', 'removed', 'permission'] as const)('Locate fails closed after %s changes', (change) => {

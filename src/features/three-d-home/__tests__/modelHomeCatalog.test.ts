@@ -52,19 +52,28 @@ describe('canonical model home catalog', () => {
     expect(result.modelCatalogVersion).toBe(MODEL_CATALOG_VERSION);
     expect(result.rooms).toEqual(ROOMS.map(({ id, name }) => ({ id, name })));
     expect(result.rooms).toHaveLength(20);
-    expect(result.devices).toHaveLength(136);
+    expect(result.devices).toHaveLength(142);
     expect(result.devices.find(({ id }) => id === 'bedroom-1-door')).toMatchObject({ modelDeviceId: 'bedroom-1-door', simulationOnly: true });
     expect(result.devices.find(({ id }) => id === 'side-gate')).toMatchObject({
       kind: 'door', roomId: 'grounds', modelDeviceId: 'side-gate', simulationOnly: true, openPercent: 0, isOn: false,
     });
-    expect(new Set(result.devices.map(({ id }) => id)).size).toBe(136);
+    expect(new Set(result.devices.map(({ id }) => id)).size).toBe(142);
     expect(result.devices.map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })))
       .toEqual(DEVICES.map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })));
     expect(result.devices.filter(({ kind }) => kind === 'camera').map(({ id, name, roomId }) => ({ id, name, roomId }))).toEqual([
       { id: 'entry-camera', name: 'Entry camera', roomId: 'grounds' },
       { id: 'drive-camera', name: 'Driveway camera', roomId: 'grounds' },
       { id: 'terrace-camera', name: 'Terrace camera', roomId: 'grounds' },
+      { id: 'pedestrian-camera', name: 'Pedestrian gate camera', roomId: 'grounds' },
+      { id: 'veranda-camera', name: 'Front door camera', roomId: 'grounds' },
+      { id: 'garden-camera', name: 'Garden camera', roomId: 'grounds' },
+      { id: 'rear-camera', name: 'Rear lawn camera', roomId: 'grounds' },
+      { id: 'pavilion-camera', name: 'Pavilion approach camera', roomId: 'grounds' },
+      { id: 'arrival-camera', name: 'Front walk camera', roomId: 'grounds' },
     ]);
+    for (const camera of result.devices.filter(({ kind }) => kind === 'camera')) {
+      expect(camera).toMatchObject({ modelDeviceId: camera.id, simulationOnly: true });
+    }
     expect(isModeledDevice({ id: 'drive-camera', kind: 'camera' })).toBe(true);
     expect(isModeledDevice({ id: 'drive-camera', kind: 'light' })).toBe(false);
     expect(isModeledRoom({ id: 'grounds' })).toBe(true);
@@ -97,7 +106,7 @@ describe('canonical model home catalog', () => {
     }
     expect(result.modelCatalogArchive?.devices.map(({ id }) => id)).toEqual(['d1', 'd37', 'd38']);
     expect(result.devices.find(({ id }) => id === 'drive-camera')?.observedAt).toBeUndefined();
-    expect(result.devices).toHaveLength(136);
+    expect(result.devices).toHaveLength(142);
   });
 
   test('rejects alias kind collisions and never binds custom devices by display name', () => {
@@ -207,7 +216,7 @@ describe('canonical model home catalog', () => {
     const rooms = new Set(result.rooms.map(({ id }) => id));
     const devices = new Set(result.devices.map(({ id }) => id));
     const scenes = new Set(result.scenes.map(({ id }) => id));
-    expect(result.devices).toHaveLength(136);
+    expect(result.devices).toHaveLength(142);
     expect(result.rooms).toHaveLength(20);
     for (const item of result.devices) expect(rooms.has(item.roomId)).toBe(true);
     for (const item of result.scenes) for (const action of item.actions) expect(devices.has(action.deviceId)).toBe(true);

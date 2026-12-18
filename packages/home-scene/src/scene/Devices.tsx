@@ -1,3 +1,5 @@
+import { EstateCameras } from './EstateCameras';
+import { isEstateCamera } from '../estateCameras';
 import { deviceFrame, practicalLightPoint } from './devicePose';
 import { onSuiteCeiling, showsSuiteMarker } from './suiteViews';
 import { useInteriorView } from '../InteriorInspection';
@@ -63,7 +65,6 @@ const SYMBOLS: Record<string, string> = {
   garage: '▥',
   door: '▯',
   window: '⊞',
-  camera: '◉',
   speaker: '♫',
   solar: '☀',
   battery: '▰',
@@ -394,8 +395,13 @@ export const Fixture = memo(function Fixture({
   );
 });
 
-/** A person walking distinguishes the pedestrian entrance from the nearby sliding grille. */
+/** Give fixed cameras and the pedestrian entrance recognizable silhouettes at phone scale. */
 function hotspotSymbol(device: DeviceDefinition) {
+  if (device.kind === 'camera') {
+    return <svg width="1.12em" height="1.12em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m3 5 4-2 14 6-4 7-14-6zM18 14l2 1 2-4-2-1M10 13l-2 5H3M3 15v6" />
+    </svg>;
+  }
   if (device.id === PEDESTRIAN_GATE_ID) {
     return <svg width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="14" cy="4" r="1.85" />
@@ -452,11 +458,15 @@ export function Devices({
     .slice(0, pavilionFillActive ? 2 : 3);
   return (
     <>
+      {full && !inspection && <EstateCameras access={access} deviceStates={deviceStates}
+        onSelectDevice={onSelectDevice} interactionDisabled={interactionDisabled} />}
       {visible.map((definition) => {
         const device = presentPavilionDevice(definition, pose);
         const room = getRoom(device.roomId);
         const elevation = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
         const { position: [x, y, z], rotation } = deviceFrame(device);
+        const usesOwnAssembly = isEstateCamera(device.id) || device.id === PEDESTRIAN_GATE_ID
+          || isPavilionDevice(device.id) || isBedroomTreatment(device.id);
         const state = readDevice(deviceStates, device.id);
         const hotspot = hotspotPresentation(device, state);
         const showHotspot =
@@ -464,7 +474,7 @@ export function Devices({
           && showsPavilionMarker(inspection, device.id) && showsSuiteMarker(suite, device.id);
         return (
           <group key={device.id} name="scene-fixture" position={[x, y + elevation, z]} rotation={rotation}>
-            {device.id !== PEDESTRIAN_GATE_ID && !isPavilionDevice(device.id) && !isBedroomTreatment(device.id) && (full || (!onSuiteCeiling(device.id) && !abovePlanWall(device))) && <Fixture
+            {!usesOwnAssembly && (full || (!onSuiteCeiling(device.id) && !abovePlanWall(device))) && <Fixture
               cutaway={!full}
               device={device}
               state={state}

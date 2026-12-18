@@ -2,7 +2,15 @@ import { Box3, Matrix3, Matrix4, Mesh, Sphere, Vector3, type BufferGeometry, typ
 import { getDevice } from '../data';
 import { deviceFrame } from './devicePose';
 
-/** Use the exact fixture transform for the baked shell, including the camera lens and its mount. */
+// These three shells are baked into shared GLB batches at their pre-rotation positions.
+// The new camera array is rendered separately and respects the viewer's device grants.
+const oldCameraShells = [
+  new Vector3(-6.33, 1.28, -23.075),
+  new Vector3(-0.191, 2.48, -15.8),
+  new Vector3(14.744, 2.47, -7.4),
+].map(anchor => new Sphere(anchor, 0.25));
+
+/** Use the same fixture transform for baked shell, indicator and hotspot. */
 function shellTransform(id: string) {
   const device = getDevice(id)!;
   const frame = deviceFrame(device);
@@ -15,7 +23,21 @@ function shellTransform(id: string) {
   return { bounds, matrix };
 }
 
-const shells = ['drive-camera', 'terrace-camera', 'grounds-sprinkler', 'grounds-light'].map(shellTransform);
+const shells = ['grounds-sprinkler', 'grounds-light'].map(shellTransform);
+
+/** Preserve earlier pavilion cuts and exclude only complete camera triangles from each material batch. */
+function retainedTriangles(source: BufferGeometry, retired: Set<number>) {
+  const positions = source.getAttribute('position');
+  const indices = source.getIndex();
+  const retained: number[] = [];
+  for (let i = 0; i < (indices?.count ?? positions.count); i += 3) {
+    const a = indices?.getX(i) ?? i;
+    const b = indices?.getX(i + 1) ?? i + 1;
+    const c = indices?.getX(i + 2) ?? i + 2;
+    if (!retired.has(a) || !retired.has(b) || !retired.has(c)) retained.push(a, b, c);
+  }
+  return retained;
+}
 
 /** Move only the isolated fixture islands inside the export's shared batches. Never edit a cached GLB. */
 export function fitEstateDevices(landscape: Object3D) {
@@ -34,10 +56,15 @@ export function fitEstateDevices(landscape: Object3D) {
       const local = inverse.clone().multiply(matrix).multiply(node.matrixWorld);
       return { bounds, local, normalMatrix: new Matrix3().getNormalMatrix(local) };
     });
+    const retired = new Set<number>();
     let owned: BufferGeometry | undefined;
     // Visit each vertex once, even when the pavilion pass already gave us a private buffer.
     for (let index = 0; index < positions.count; index++) {
       point.fromBufferAttribute(positions, index).applyMatrix4(node.matrixWorld);
+      if (oldCameraShells.some(bounds => bounds.containsPoint(point))) {
+        retired.add(index);
+        continue;
+      }
       const transform = transforms.find(shell => shell.bounds.containsPoint(point));
       if (!transform) continue;
       owned ??= node.userData.pavilionReplacementGeometry ? source : source.clone();
@@ -45,6 +72,13 @@ export function fitEstateDevices(landscape: Object3D) {
       owned.getAttribute('position').setXYZ(index, point.x, point.y, point.z);
       normal.fromBufferAttribute(source.getAttribute('normal'), index).applyNormalMatrix(transform.normalMatrix);
       owned.getAttribute('normal').setXYZ(index, normal.x, normal.y, normal.z);
+    }
+    if (retired.size) {
+      owned ??= node.userData.pavilionReplacementGeometry ? source : source.clone();
+      owned.clearGroups();
+      const retained = retainedTriangles(source, retired);
+      owned.setIndex(retained);
+      if (!retained.length) node.visible = false;
     }
     if (!owned) return;
     owned.computeBoundingBox();

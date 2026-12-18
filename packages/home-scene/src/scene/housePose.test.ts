@@ -25,7 +25,11 @@ function deviceVertices(root: Group, center: Vector3, radius = 0.25) {
   root.traverseVisible(mesh => {
     if (!(mesh instanceof Mesh) || !mesh.name.startsWith('landscape-Luxury_device_')) return;
     const positions = mesh.geometry.getAttribute('position');
+    const index = mesh.geometry.getIndex();
+    // Only referenced vertices are drawn after the shared landscape batches are trimmed.
+    const used = index && new Set<number>(index.array);
     for (let i = 0; i < positions.count; i++) {
+      if (used && !used.has(i)) continue;
       if (v.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld).distanceTo(center) < radius) count++;
     }
   });
@@ -43,11 +47,10 @@ describe('revised house placement on the fixed parcel', () => {
     for (const device of AUTHORED_DEVICES) {
       const anchor = deviceWorldPoint(device, device.hotspot);
       const expected = new Vector3(...device.hotspot);
-      if (!getRoom(device.roomId).outdoor || ['terrace-camera', 'utility-gas-meter'].includes(device.id)) {
+      if (!getRoom(device.roomId).outdoor || device.id === 'utility-gas-meter') {
         expected.applyMatrix4(house.matrixWorld);
         expect(new Vector3(...houseWorldPoint(anchor)).distanceTo(new Vector3(...device.hotspot))).toBeLessThan(1e-8);
-      } else if (device.id === 'drive-camera') expected.set(3.283, 2.552, -6.45);
-      else if (device.id === 'grounds-sprinkler') expected.set(24, -0.01, -5.2);
+      } else if (device.id === 'grounds-sprinkler') expected.set(24, -0.01, -5.2);
       else if (device.id === 'grounds-light') expected.set(-0.41, 0.63, -17.02);
       expect(new Vector3(...anchor).distanceTo(expected), device.id).toBeLessThan(1e-8);
     }
@@ -126,24 +129,26 @@ describe('revised house placement on the fixed parcel', () => {
     disposeHouseDetail(detail);
   });
 
-  it('moves the baked shells with their markers and leaves the source and entrance camera intact', async () => {
+  it('moves baked site fixtures with their markers and leaves the original landscape intact', async () => {
     const source = await model('landscape');
     source.updateMatrixWorld(true);
     const landscape = source.clone(true);
     replaceBakedPavilion(landscape);
     const detail = fitEstateGrounds(landscape);
     landscape.updateMatrixWorld(true);
-    for (const [id, count] of [['drive-camera', 419], ['terrace-camera', 419], ['grounds-sprinkler', 288]] as const) {
-      const device = getDevice(id)!;
-      const original = new Vector3(...device.position);
-      const relocated = new Vector3(...deviceWorldPoint(device, device.position));
-      expect(deviceVertices(source, original)).toBe(count);
+    for (const original of [
+      new Vector3(-6.33, 1.28, -23.075), new Vector3(-0.191, 2.48, -15.8), new Vector3(14.744, 2.47, -7.4),
+    ]) {
+      expect(deviceVertices(source, original)).toBe(419);
       expect(deviceVertices(landscape, original)).toBe(0);
-      expect(deviceVertices(landscape, relocated)).toBe(count);
-      expect(relocated.distanceTo(new Vector3(...deviceWorldPoint(device, device.hotspot)))).toBeLessThan(0.4);
     }
-    const entry = new Vector3(...getDevice('entry-camera')!.position);
-    expect(deviceVertices(landscape, entry)).toBe(419);
+    const sprinkler = getDevice('grounds-sprinkler')!;
+    const original = new Vector3(...sprinkler.position);
+    const relocated = new Vector3(...deviceWorldPoint(sprinkler, sprinkler.position));
+    expect(deviceVertices(source, original)).toBe(288);
+    expect(deviceVertices(landscape, original)).toBe(0);
+    expect(deviceVertices(landscape, relocated)).toBe(288);
+    expect(relocated.distanceTo(new Vector3(...deviceWorldPoint(sprinkler, sprinkler.hotspot)))).toBeLessThan(0.4);
     const gas = getDevice('utility-gas-meter')!;
     const meter = landscape.getObjectByName('gas-fixture-utility-gas-meter')!;
     expect(meter.getWorldPosition(new Vector3()).distanceTo(new Vector3(...houseWorldPoint(gas.position)))).toBeLessThan(1e-6);

@@ -4,6 +4,7 @@ import { advanceSafetySimulation } from '../../../../packages/home-scene/src/saf
 import { createStore } from 'zustand/vanilla';
 import { useHomeStore, type HomeState } from '../../../store/useHomeStore';
 import { createDefaultSimulationSnapshot, parseSimulationSnapshotMessage } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
+import { ADDED_CAMERA_IDS } from '../../../../packages/home-scene/src/estateCameras';
 import { BEDROOM_TREATMENT_IDS } from '../../../../packages/home-scene/src/bedroomTreatments';
 import { ROOM_DOORS } from '../../../../packages/home-scene/src/roomDoors';
 import { AUTHORED_DEVICES, ROOMS } from '../../../../packages/home-scene/src/data';
@@ -167,6 +168,7 @@ test.each(['demo', 'production'] as const)('a Preview 116 saved home becomes nav
   } : {};
   const { session, deliver, status, storage } = setup(account, mode);
   const legacy = createDefaultSimulationSnapshot();
+  for (const id of ADDED_CAMERA_IDS) delete legacy.deviceStates[id];
   delete legacy.deviceStates['side-gate'];
   for (const id of BEDROOM_TREATMENT_IDS) delete legacy.deviceStates[id];
   for (const door of ROOM_DOORS) delete legacy.deviceStates[door.id];

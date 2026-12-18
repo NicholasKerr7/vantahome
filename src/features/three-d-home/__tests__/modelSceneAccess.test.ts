@@ -5,6 +5,7 @@ import { resolveModelSceneAccess, modelPresentationIdentity, modelSimulationIden
 import { SimulationSession } from '../simulationSession';
 import { SimulationPersistence } from '../simulationPersistence';
 import { EMPTY_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
+import { ESTATE_CAMERA_IDS } from '../../../../packages/home-scene/src/estateCameras';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 
 /** Model a verified account using database IDs distinct from authored mesh/device IDs. */
@@ -63,6 +64,25 @@ test.each(['Guest', 'Tenant', 'Member'] as const)('%s needs exterior entry permi
     expect(current().deviceIds).toEqual([]);
     expect(current().controllableDeviceIds).toEqual([]);
   }
+});
+
+test('camera hotspots require explicit bindings, room access and live permission independently of management', () => {
+  const state = account('Guest');
+  state.rooms = [{ id: 'room-a', name: 'Grounds', modelRoomId: 'grounds' }];
+  state.devices = ESTATE_CAMERA_IDS.map((id) => ({
+    id: 'registered-' + id, kind: 'camera', roomId: 'room-a', name: id, modelDeviceId: id, simulationOnly: true, isOn: true,
+  }));
+  const current = () => resolveModelSceneAccess(state, 'production');
+  expect(current()).toMatchObject({ propertyOverview: true, deviceIds: [], controllableDeviceIds: [] });
+  state.memberPermissionOverrides = [{ memberId: 'person', permission: 'camera.live', allowed: true }];
+  expect(current()).toMatchObject({ deviceIds: ESTATE_CAMERA_IDS, controllableDeviceIds: [] });
+  state.memberPermissionOverrides.push({ memberId: 'person', permission: 'camera.manage', allowed: true });
+  expect(current().controllableDeviceIds).toEqual(ESTATE_CAMERA_IDS);
+  // Before the server upgrade, a new client must expose only the three registered cameras.
+  state.devices = state.devices.slice(0, 3);
+  expect(current().deviceIds).toEqual(['entry-camera', 'drive-camera', 'terrace-camera']);
+  state.roomMembers = [];
+  expect(current().deviceIds).toEqual([]);
 });
 
 test('Member can operate authored interior doors without gaining exterior entry control', () => {

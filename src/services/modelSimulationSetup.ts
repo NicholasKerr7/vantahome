@@ -7,7 +7,7 @@ import { supabase } from './supabaseClient';
 type SetupResult = {
   homeId: string;
   status: 'created' | 'existing';
-  catalogVersion: 4;
+  catalogVersion: 4 | 5;
   roomCount: number;
   deviceCount: number;
 };
@@ -36,8 +36,12 @@ function isCurrentOwner(scope: HomeState): boolean {
 function isSetupResult(value: unknown, homeId: string): value is SetupResult {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const result = value as Record<string, unknown>;
-  return result.homeId === homeId && ['created', 'existing'].includes(String(result.status))
-    && result.catalogVersion === 4 && result.roomCount === ROOMS.length && result.deviceCount === AUTHORED_DEVICES.length;
+  // During a staged rollout a verified v4 home still has its original 136 devices.
+  // Only the subsequent registry refresh decides which cameras the account may see.
+  const knownCatalog = (result.catalogVersion === 5 && result.deviceCount === AUTHORED_DEVICES.length)
+    || (result.catalogVersion === 4 && result.deviceCount === 136);
+  return result.homeId === homeId && (result.status === 'created' || result.status === 'existing')
+    && result.roomCount === ROOMS.length && knownCatalog;
 }
 
 /** Create only this owner's empty model registry; the RPC serializes retries and creates no observations or commands. */

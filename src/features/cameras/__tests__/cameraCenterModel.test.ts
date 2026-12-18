@@ -1,3 +1,4 @@
+import { AUTHORED_DEVICES } from '../../../../packages/home-scene/src/data';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { useHomeStore, type HomeState, type HouseholdMember } from '../../../store/useHomeStore';
 import { buildCameraCenterModel, getCameraCenterAccess } from '../cameraCenterModel';
@@ -121,8 +122,34 @@ test('only validated camera mappings receive demonstration artwork or saved sett
   expect(access.bindings).toEqual({});
   const model = buildCameraCenterModel(access, state.rooms, createDefaultSimulationSnapshot());
   expect(model.cameras.slice(0, 2).every((camera) => camera.status === 'unconfigured' && !camera.modelDeviceId)).toBe(true);
+  expect(model.cameras.every((camera) => camera.view === 'generic' && !camera.area && !camera.shortName)).toBe(true);
   expect(model.cameras[2]).toMatchObject({ status: 'configured', statusDetail: 'Open the configured viewer' });
   expect(JSON.stringify(model)).not.toContain('private.invalid');
+});
+
+test('all nine exterior views follow the authorized mount across renames, ordering and favorites', () => {
+  const state = fixture();
+  state.devices = AUTHORED_DEVICES.filter((device) => device.kind === 'camera').map((device) => ({
+    ...state.devices[0], id: `registry-${device.id}`, modelDeviceId: device.id, name: device.name,
+  })).reverse();
+  const garden = state.devices.find((device) => device.modelDeviceId === 'garden-camera')!;
+  garden.name = 'My gate camera';
+  const { cameras } = buildCameraCenterModel(getCameraCenterAccess(state, 'production'), state.rooms,
+    createDefaultSimulationSnapshot(), [garden.id]);
+  expect(cameras[0]).toMatchObject({ id: garden.id, name: garden.name, favorite: true, view: 'garden' });
+  expect(cameras[0].shortName).toBeUndefined();
+  expect(cameras.every((camera) => camera.status === 'demo' && camera.roomName === 'Grounds & entry')).toBe(true);
+  expect(Object.fromEntries(cameras.map((camera) => [camera.modelDeviceId, [camera.view, camera.area]]))).toEqual({
+    'entry-camera': ['entry', 'Vehicle gate'],
+    'drive-camera': ['driveway', 'Motor court'],
+    'terrace-camera': ['terrace', 'Dining terrace'],
+    'pedestrian-camera': ['pedestrian', 'Walk-in gate'],
+    'veranda-camera': ['veranda', 'Front veranda'],
+    'garden-camera': ['garden', 'Side lawn'],
+    'rear-camera': ['rear', 'Rear perimeter'],
+    'pavilion-camera': ['pavilion', 'Service yard'],
+    'arrival-camera': ['arrival', 'Front walkway'],
+  });
 });
 
 test('projects the canonical VISION settings and only its saved sample event without inventing capture time', () => {

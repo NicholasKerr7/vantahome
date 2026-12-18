@@ -6,13 +6,19 @@ import { theme } from '../../../theme/theme';
 import type { CameraCenterCamera } from './CameraCenterTypes';
 import { cameraCenterStyles as styles } from './CameraCenterStyles';
 
-/** Bundled generated references are visual samples, never captured footage or verified property coverage. */
+/** Fixed mounts use local stills from the 3D property. These illustrations cannot verify physical coverage. */
 export const cameraCenterArtworkSources = {
-  entry: require('../../../../assets/cinematic/device-gate.jpg'),
-  driveway: require('../../../../assets/cinematic/room-grounds.jpg'),
-  terrace: require('../../../../assets/cinematic/device-window.jpg'),
+  entry: require('../../../../assets/camera-views/entry.jpg'),
+  driveway: require('../../../../assets/camera-views/driveway.jpg'),
+  terrace: require('../../../../assets/camera-views/terrace.jpg'),
+  pedestrian: require('../../../../assets/camera-views/pedestrian.jpg'),
+  veranda: require('../../../../assets/camera-views/veranda.jpg'),
+  garden: require('../../../../assets/camera-views/garden.jpg'),
+  rear: require('../../../../assets/camera-views/rear.jpg'),
+  pavilion: require('../../../../assets/camera-views/pavilion.jpg'),
+  arrival: require('../../../../assets/camera-views/arrival.jpg'),
   generic: require('../../../../assets/cinematic/room-grounds.jpg'),
-} as const;
+} as const satisfies Record<CameraCenterCamera['view'], number>;
 
 /** Show an aspect-preserving packaged illustration with no URL, audio, persistent media cache or animation loop. */
 export function CameraCenterArtwork({ view }: { view: CameraCenterCamera['view'] }) {

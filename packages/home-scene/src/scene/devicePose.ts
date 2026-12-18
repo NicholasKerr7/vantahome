@@ -13,17 +13,14 @@ function relocate(id: string, target: Point): DeviceFrame {
 }
 
 const site: DeviceFrame = { position: [0, 0, 0], rotation: [0, 0, 0] };
-// The driveway camera retains its westward view from the former kitchen wall.
 // Keep the sprinkler on open lawn, clear of the new porch and the approach.
-const driveCamera = relocate('drive-camera', [3.283, 2.48, -6.45]);
 const sprinkler = relocate('grounds-sprinkler', [24, -0.35, -5.2]);
 // Seat the original path lantern on the lawn outside the diagonal turn off the motor court.
 const arrivalBollard = relocate('grounds-light', [-0.41, siteLayout.parcel.lawnElevation, -17.02]);
 
 /** A grounds control can be attached to the masonry even though it has no indoor room grant. */
 export function deviceFrame(device: DeviceDefinition): DeviceFrame {
-  if (!getRoom(device.roomId).outdoor || device.id === 'terrace-camera' || device.id === 'utility-gas-meter') return HOUSE_POSE;
-  if (device.id === 'drive-camera') return driveCamera;
+  if (!getRoom(device.roomId).outdoor || device.id === 'utility-gas-meter') return HOUSE_POSE;
   if (device.id === 'grounds-sprinkler') return sprinkler;
   if (device.id === 'grounds-light') return arrivalBollard;
   return site;

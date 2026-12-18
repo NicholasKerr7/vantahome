@@ -24,11 +24,13 @@ export function CameraCenterTile({ camera, compact = false, condensed = false, s
   onToggleFavorite?: (id: string) => void;
 }) {
   const unavailable = camera.status === 'demo' ? null : CAMERA_STATES[camera.status];
+  const title = (compact || condensed) && camera.shortName ? camera.shortName : camera.name;
+  const location = camera.area ? `${camera.roomName} · ${camera.area}` : camera.roomName;
   return <View style={[styles.tile, compact && styles.tileCompact, selected && styles.tileSelected]} testID={`camera-center-tile-${camera.id}`}>
     <View style={[styles.tileHeader, compact && styles.tileHeaderCompact]}>
       <View style={styles.tileIdentity}>
-        <Text style={[styles.cameraName, compact && styles.cameraNameCompact]} numberOfLines={1}>{camera.name}</Text>
-        {!compact && <Text style={styles.roomName} numberOfLines={1}>{camera.roomName}</Text>}
+        <Text style={[styles.cameraName, compact && styles.cameraNameCompact]} numberOfLines={1}>{title}</Text>
+        {!compact && <Text style={styles.roomName} numberOfLines={1}>{location}</Text>}
       </View>
       {!compact && onToggleFavorite && <Pressable style={styles.tool}
         accessibilityLabel={`${camera.favorite ? 'Remove' : 'Add'} ${camera.name} ${camera.favorite ? 'from' : 'to'} favorites`}
@@ -43,8 +45,8 @@ export function CameraCenterTile({ camera, compact = false, condensed = false, s
       {!compact && <Text style={styles.unavailableMessage}>{camera.statusDetail ?? unavailable.message}</Text>}
     </View> : <View style={styles.stage}><CameraCenterArtwork view={camera.view} /></View>}
     {!compact && camera.status === 'demo' && <View style={styles.provenance}>
-      <Text style={styles.provenanceTitle}>Generated illustration</Text>
-      {!condensed && <Text style={styles.provenanceDetail}>A visual reference, not your camera's view.</Text>}
+      <Text style={styles.provenanceTitle}>{camera.view === 'generic' ? 'Generated illustration' : '3D property preview'}</Text>
+      {!condensed && <Text style={styles.provenanceDetail}>{camera.view === 'generic' ? 'Sample image only' : 'Still view from the simulated camera mount'}</Text>}
     </View>}
     <View style={[styles.statusRow, compact && styles.statusRowCompact]}>
       <View style={styles.stateBadge}>

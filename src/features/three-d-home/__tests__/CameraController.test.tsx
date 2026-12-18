@@ -2,7 +2,7 @@ import React from 'react';
 import { AppState, Platform, ScrollView, StyleSheet } from 'react-native';
 import Svg from 'react-native-svg';
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { getDevice } from '../../../../packages/home-scene/src/data';
+import { AUTHORED_DEVICES, getDevice } from '../../../../packages/home-scene/src/data';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { FULL_SCENE_ACCESS } from '../../../../packages/home-scene/src/sceneAccess';
 import { FULL_ROUTINE_ACCESS } from './routineAccessFixture';
@@ -56,7 +56,8 @@ test('regular, compact and large-text controls retain 44-point targets and a con
   }
 });
 
-test.each(['entry-camera', 'drive-camera', 'terrace-camera'])('%s arming and snapshot use only accepted local camera commands', (deviceId) => {
+const cameraIds = AUTHORED_DEVICES.filter((device) => device.kind === 'camera').map((device) => device.id);
+test.each(cameraIds)('%s arming and snapshot use only accepted local camera commands', (deviceId) => {
   const { screen, props, client } = setup(deviceId);
   fireEvent.press(screen.getByLabelText('Arm camera preview'));
   fireEvent.press(screen.getByLabelText('Arm camera preview'));

@@ -116,7 +116,7 @@ function modeledDevice(definition: DeviceDefinition, state: DeviceState, previou
   let device: Device = {
     ...(previous ? withoutCameraUrls(previous) : {}),
     id: definition.id, name: definition.name, roomId: definition.roomId, kind: definition.kind,
-    ...(getRoomDoor(definition.id) || isBedroomTreatment(definition.id) || definition.id === PEDESTRIAN_GATE_ID
+    ...(definition.kind === 'camera' || getRoomDoor(definition.id) || isBedroomTreatment(definition.id) || definition.id === PEDESTRIAN_GATE_ID
       ? { modelDeviceId: definition.id, simulationOnly: true } : {}),
     isOn: isMonitor(definition.kind) ? true : definition.kind === 'camera' ? previous?.isOn ?? true : state.on,
   };

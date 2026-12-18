@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 import { CameraCenterView } from '../CameraCenterView';
@@ -29,7 +29,8 @@ afterEach(() => jest.restoreAllMocks());
 
 test('demo has explicit illustration/no-feed labels and no unsupported audio, snapshot or recording actions', () => {
   const { screen, props } = setup();
-  expect(screen.getByText('Generated illustration')).toBeTruthy();
+  expect(screen.getByText('3D property preview')).toBeTruthy();
+  expect(screen.getByText('Still view from the simulated camera mount')).toBeTruthy();
   expect(screen.getByText('Illustrations only · No footage captured in this preview')).toBeTruthy();
   expect(screen.getAllByText('DEMO PREVIEW').length).toBeGreaterThan(0);
   expect(screen.queryByText(/^(LIVE|REC|Recording|All secure)$/i)).toBeNull();
@@ -80,7 +81,7 @@ test.each(['privacy', 'stale', 'unconfigured', 'unavailable'] as const)('%s stat
   const { screen } = setup({ cameras: [{ ...cameras[0], status }], focused: true });
   expect(screen.queryByTestId('camera-center-art-entry', { includeHiddenElements: true })).toBeNull();
   expect(screen.getByText('NO LIVE FEED')).toBeTruthy();
-  expect(screen.queryByText('Generated illustration')).toBeNull();
+  expect(screen.queryByText('3D property preview')).toBeNull();
 });
 
 test('loading and no-access collections allocate no image or actions', () => {
@@ -150,22 +151,53 @@ test('large text enables a contained vertical fallback instead of hiding essenti
   expect(screen.getByLabelText('Open Entry camera controls')).toBeTruthy();
 });
 
-test('additional wall pages exclude offscreen actions and reset their indicator after rotation', () => {
-  const collection = Array.from({ length: 7 }, (_, index) => ({ ...cameras[0], id: `camera-${index}`, name: `Camera ${index}` }));
-  const { screen } = setup({ cameras: collection, selectedCameraId: 'camera-0', layout: 'wall' });
+const collection = Array.from({ length: 9 }, (_, index) => ({ ...cameras[0], id: `camera-${index}`, name: `Camera ${index}` }));
+
+test('all three wall pages exclude offscreen actions and reset their indicator after rotation', () => {
+  const { screen, props } = setup({ cameras: collection, selectedCameraId: 'camera-0', layout: 'wall' });
   fireEvent(screen.getByTestId('camera-page-viewport'), 'layout', { nativeEvent: { layout: { width: 350, height: 500 } } });
-  expect(screen.getByText('Swipe cameras · 1 / 2')).toBeTruthy();
+  expect(screen.getByText('Swipe cameras · 1 / 3')).toBeTruthy();
   expect(screen.getByLabelText('View Camera 0')).toBeTruthy();
   expect(screen.queryByLabelText('View Camera 4')).toBeNull();
   fireEvent(screen.getByTestId('camera-collection-pages'), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: 350, y: 0 } } });
-  expect(screen.getByText('Swipe cameras · 2 / 2')).toBeTruthy();
+  expect(screen.getByText('Swipe cameras · 2 / 3')).toBeTruthy();
   expect(screen.queryByLabelText('View Camera 0')).toBeNull();
   expect(screen.getByLabelText('View Camera 4')).toBeTruthy();
+  fireEvent(screen.getByTestId('camera-collection-pages'), 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: 700, y: 0 } } });
+  expect(screen.getByText('Swipe cameras · 3 / 3')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('View Camera 8'));
+  expect(props.onOpenCamera).toHaveBeenCalledWith('camera-8');
   fireEvent(screen.getByTestId('camera-page-viewport'), 'layout', { nativeEvent: { layout: { width: 700, height: 400 } } });
-  expect(screen.getByText('Swipe cameras · 1 / 2')).toBeTruthy();
+  expect(screen.getByText('Swipe cameras · 1 / 3')).toBeTruthy();
+  fireEvent(screen.getByTestId('camera-page-viewport'), 'layout', { nativeEvent: { layout: { width: 350, height: 500 } } });
+  expect(screen.getByLabelText('View Camera 0')).toBeTruthy();
+  expect(screen.queryByLabelText('View Camera 8')).toBeNull();
 });
 
-test.each(['entry', 'driveway', 'terrace'] as const)('%s artwork preserves aspect ratio and uses only bundled generated imagery', (view) => {
+test('web tablet rail reaches the last pair without native momentum events', () => {
+  jest.replaceProperty(Platform, 'OS', 'web');
+  jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 1180, height: 820, scale: 1, fontScale: 1 });
+  const { screen, props } = setup({ cameras: collection, selectedCameraId: 'camera-0' });
+  fireEvent(screen.getByTestId('camera-page-viewport'), 'layout', { nativeEvent: { layout: { width: 280, height: 500 } } });
+  expect(screen.getByText('Swipe cameras · 1 / 4')).toBeTruthy();
+  fireEvent.scroll(screen.getByTestId('camera-collection-pages'), { nativeEvent: { contentOffset: { x: 840, y: 0 } } });
+  expect(screen.getByText('Swipe cameras · 4 / 4')).toBeTruthy();
+  expect(screen.queryByLabelText('Select Camera 1')).toBeNull();
+  fireEvent.press(screen.getByLabelText('Select Camera 8'));
+  expect(props.onSelectCamera).toHaveBeenCalledWith('camera-8');
+});
+
+test('compact phone choices use the short location name and keep full spoken labels', () => {
+  jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 320, height: 568, scale: 1, fontScale: 1 });
+  const pavilion = { ...cameras[0], name: 'Pavilion approach camera', shortName: 'Pavilion approach', area: 'Service yard' };
+  const { screen, props } = setup({ cameras: [pavilion, ...collection.slice(1)] });
+  expect(screen.getByText('Grounds & entry · Service yard')).toBeTruthy();
+  expect(screen.getAllByText('Pavilion approach')).toHaveLength(2);
+  fireEvent.press(screen.getByLabelText('Select Pavilion approach camera'));
+  expect(props.onSelectCamera).toHaveBeenCalledWith(pavilion.id);
+});
+
+test.each(Object.keys(cameraCenterArtworkSources) as CameraCenterCamera['view'][])('%s artwork preserves aspect ratio and uses only bundled generated imagery', (view) => {
   const screen = render(<CameraCenterArtwork view={view} />);
   const image = screen.UNSAFE_getByType(Image);
   expect(image.props.contentFit).toBe('contain');

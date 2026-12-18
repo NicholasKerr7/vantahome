@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DeviceControlSheet } from './DeviceControlSheet';
+import { ESTATE_CAMERA_IDS } from './estateCameras';
 import { FULL_SCENE_ACCESS } from './sceneAccess';
 import { createDefaultState, useHomeStore } from './state';
 import { scenePresentationMessage, SCENE_PRESENTATION_CHANNEL } from './scenePresentation';
@@ -37,7 +38,7 @@ afterEach(() => {
   vi.restoreAllMocks(); vi.unstubAllGlobals();
 });
 
-it.each(['entry-camera', 'drive-camera', 'terrace-camera'])('routes %s to an explicitly illustrative console with complete More and focus', (id) => {
+it.each(ESTATE_CAMERA_IDS)('routes %s to an explicitly illustrative console with complete More and focus', (id) => {
   render(id);
   expect(container.querySelector('.camera-console')).not.toBeNull();
   expect(container.textContent).toContain('SAMPLE PREVIEW');
