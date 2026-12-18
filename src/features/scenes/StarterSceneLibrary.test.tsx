@@ -3,6 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import ScenesScreen from '../../screens/ScenesScreen';
 import { useHomeStore } from '../../store/useHomeStore';
 import ModalActionRow from '../../components/ModalActionRow';
+import { toNativeSliderValue } from '../../components/nativeSliderRange';
 import { virtualSceneHome } from './sceneTestFixtures';
 import { availableStarterScenes } from './starterScenes';
 import { createDefaultSimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
@@ -85,9 +86,37 @@ test('movie editor sliders expose their device labels and actual saved values', 
   expect(screen.getByLabelText('Dismiss scene presets')).toBeTruthy();
   fireEvent.press(screen.getByLabelText('Next preset'));
   fireEvent.press(screen.getByLabelText('Review Movie time preset'));
-  expect(screen.getByLabelText('Television volume').props.accessibilityValue).toMatchObject({ min: 0, max: 100, now: 25, text: '25 percent' });
+  expect(screen.getByLabelText('Family room · Television volume').props.accessibilityValue).toMatchObject({ min: 0, max: 100, now: 25, text: '25 percent' });
   expect(screen.getByLabelText('Family ceiling light brightness').props.accessibilityValue).toMatchObject({ now: 15 });
   expect(screen.getByLabelText('Pendant light brightness').props.accessibilityValue).toMatchObject({ now: 20 });
+});
+
+test('whole-home movie scenes distinguish both televisions and keep each volume across room filters', () => {
+  const screen = render(<ScenesScreen />);
+  fireEvent.press(screen.getByLabelText('Browse scene presets'));
+  fireEvent.press(screen.getByLabelText('Next preset'));
+  fireEvent.press(screen.getByLabelText('Review Movie time preset'));
+  expect(screen.getByLabelText('Include Family room · Television').props.accessibilityState.checked).toBe(true);
+  expect(screen.getByLabelText('Include Garden lounge · Television').props.accessibilityState.checked).toBe(false);
+  expect(screen.queryByLabelText('Garden lounge · Television volume')).toBeNull();
+
+  fireEvent.press(screen.getByLabelText('Scene room: Garden lounge'));
+  fireEvent.press(screen.getByLabelText('Include Television'));
+  fireEvent.press(screen.getByLabelText('Turn on Garden lounge · Television'));
+  fireEvent(screen.getByLabelText('Garden lounge · Television volume'), 'valueChange', toNativeSliderValue(40, 0, 100));
+  fireEvent.press(screen.getByLabelText('Scene room: Family room'));
+  expect(screen.getByLabelText('Include Television').props.accessibilityState.checked).toBe(true);
+  expect(screen.getByLabelText('Family room · Television volume').props.accessibilityValue.now).toBe(25);
+  expect(screen.getByLabelText('Garden lounge · Television volume').props.accessibilityValue.now).toBe(40);
+
+  fireEvent.press(screen.getByText('Create'));
+  const { scenes, devices } = useHomeStore.getState();
+  expect(scenes[0].actions).toHaveLength(4);
+  expect(scenes[0].actions).toEqual(expect.arrayContaining([
+    expect.objectContaining({ deviceId: 'registry-device:family-tv', patch: expect.objectContaining({ isOn: true, volume: 25 }) }),
+    expect.objectContaining({ deviceId: 'registry-device:lower-lounge-tv', patch: expect.objectContaining({ isOn: true, volume: 40 }) }),
+  ]));
+  expect(devices.filter(device => device.kind === 'tv').every(device => !device.isOn && device.name === 'Television')).toBe(true);
 });
 
 test('an edited demo movie scene preserves TV Off in both the saved commands and rendered simulation', async () => {

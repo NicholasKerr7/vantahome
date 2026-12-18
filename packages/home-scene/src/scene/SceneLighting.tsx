@@ -6,7 +6,7 @@ import { PAVILION_CENTER, pavilionWorldPoint } from './pavilionLayout';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Color, MathUtils, Object3D } from 'three';
-import { ROOM_POSITIONS, UPPER_ELEVATION, type HouseSceneProps } from './types';
+import { ROOM_POSITIONS, floorElevation, type HouseSceneProps } from './types';
 import { resizeShadowMap } from './shadowQuality';
 import { roomFillLights } from './roomLighting';
 import { currentWeather } from '../environment/weatherPresentation';
@@ -23,8 +23,8 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     : view === 'immersive' && roomId === 'utility' ? pavilionWorldPoint(PAVILION_CENTER, pavilionPose)
     : view === 'immersive' && suite?.room === 'grounds' && suite.setting ? suite.aim
     : view === 'immersive' && roomId === 'grounds' ? [room.look[0], 0, room.look[2]]
-    : view === 'immersive' ? houseWorldPoint([room.center[0], room.floor === 'upper' ? UPPER_ELEVATION : 0, room.center[1]])
-    : houseWorldPoint([8.2, 0, -8]);
+    : view === 'immersive' ? houseWorldPoint([room.center[0], floorElevation(room.floor), room.center[1]])
+    : view === 'lower' ? [17.96, 0, -9.425] : houseWorldPoint([8.2, 0, -8]);
   const shadowRadius = view === 'exterior' ? 50 : view === 'immersive' ? (roomId === 'grounds' ? 12 : 8) : 18;
   useEffect(() => {
     scene.add(shadowTarget);
@@ -82,7 +82,7 @@ export function SceneLighting({ night, daylight, environment, view, floor, roomI
     scene.environmentIntensity = MathUtils.lerp(cinematic ? 0.62 : 0.5, cinematic ? 0.12 : 0.13, amount.current);
     // A deep backdrop separates pale architecture from the atmosphere at every real-world hour.
     // The tour owns its sky mesh and haze; it must not be covered by this studio color.
-    if (!cinematic && suite?.setting !== 'outdoor' && suite?.setting !== 'walkout' && !suite?.windowId) scene.background = colors.mixed.copy(colors.day).lerp(colors.overcast, cloudAmount.current * 0.65).lerp(colors.twilight, Math.sin(amount.current * Math.PI) * 0.5).lerp(colors.night, amount.current);
+    if (!cinematic && !(view === 'immersive' && room.floor === 'lower') && suite?.setting !== 'outdoor' && !suite?.windowId) scene.background = colors.mixed.copy(colors.day).lerp(colors.overcast, cloudAmount.current * 0.65).lerp(colors.twilight, Math.sin(amount.current * Math.PI) * 0.5).lerp(colors.night, amount.current);
   });
   return <>
     <ambientLight ref={ambient} intensity={0.56} />

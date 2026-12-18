@@ -24,6 +24,41 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('clears the garden room picker and bottom tabs without moving the floor plan markers', () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const root = createRoot(document.createElement('div'));
+  const projected = [
+    { id: 'lower-guest-ac', x: 367, y: 64 },
+    { id: 'lower-guest-smoke', x: 361, y: 62 },
+    { id: 'lower-guest-bedside', x: 80, y: 400 },
+  ];
+  vi.spyOn(placement, 'projectHotspotAnchors').mockReturnValue(projected);
+  let layout: ReturnType<typeof useHotspotLayout>;
+  /** Observe the same screen positions as the interactive device markers. */
+  function Probe() {
+    layout = useHotspotLayout();
+    return null;
+  }
+  /** Reuse the scene across a transition from the immersive lens to the cutaway. */
+  function present(view: 'immersive' | 'lower') {
+    act(() => root.render(<HotspotLayout roomId="lower-guest" view={view}><Probe /></HotspotLayout>));
+    frame.draw();
+    return layout!.current;
+  }
+  try {
+    const markers = Object.values(present('immersive'));
+    expect(markers).toHaveLength(projected.length);
+    for (const [index, [x, y]] of markers.entries()) {
+      expect(y - 22).toBeGreaterThanOrEqual(84);
+      expect(y + 22).toBeLessThanOrEqual(renderer.size.height - 76);
+      for (const [px, py] of markers.slice(index + 1)) expect(Math.hypot(x - px, y - py)).toBeGreaterThanOrEqual(56);
+    }
+    expect(present('lower')).toEqual(placement.arrangeHotspots(projected, renderer.size.width, renderer.size.height));
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
 it('skips static projections and hidden tour markers, then restores only the current grant', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const root = createRoot(document.createElement('div'));

@@ -218,8 +218,8 @@ preferences. It has no real device command channel, account payload, media URL,
 or arbitrary storage access.
 
 Native loads a bundled local HTML asset through Expo Asset and copies it to a
-versioned cache path. JavaScript, CSS, and the five GLBs are embedded in that file;
-the scene needs neither a localhost server nor a remote scene host. The WebView
+versioned cache path. JavaScript, CSS and all six GLBs are embedded in that file.
+The scene runs locally without a hosted server. The WebView
 does not share cookies or persistent DOM storage and restricts navigation and
 file access. A narrow native broker fetches only the fixed public weather
 endpoint; it does not accept arbitrary URLs, coordinates, credentials, or device

@@ -33,7 +33,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { runtimePolicy } from "../config/runtimeMode";
 import { captureSceneScope, executeSceneCommands, type SceneScope } from "../services/sceneExecution";
 import { canManageRoutines } from "../store/routineAccess";
-import { getDevice, ROOMS } from "../../packages/home-scene/src/data";
+import { roomLocation, visibleRoomModel } from "../features/rooms/roomLocation";
+import { getDevice } from "../../packages/home-scene/src/data";
 import { roomDevicePresentation } from "../features/rooms/roomDevicePresentation";
 import { runNativeRoomQuickAction } from "../features/rooms/roomDeviceActions";
 import { isModelHome } from "../features/three-d-home/modelHomeScope";
@@ -115,7 +116,7 @@ function RoomContents({ room, visibleRooms, navigation }: {
   const modelHome = useHomeStore(isModelHome);
   const simulationBindings = useHomeStore(useShallow(selectSimulationDeviceBindings));
   const simulation = useSimulationControls(Object.keys(simulationBindings).length > 0);
-  const modelRoom = modelHome ? ROOMS.find((candidate) => candidate.id === roomId) : undefined;
+  const modelRoom = visibleRoomModel(room, modelHome);
   const devicesAll = useHomeStore(useShallow(selectVisibleDevices));
   const scenesAll = useHomeStore((s) => s.scenes);
   const runScene = useHomeStore((s) => s.runScene);
@@ -269,7 +270,7 @@ function RoomContents({ room, visibleRooms, navigation }: {
     <>
       <DeepScreen
         title={room.name}
-        eyebrow={modelRoom ? `${modelRoom.outdoor ? "OUTSIDE" : modelRoom.floor === "upper" ? "UPPER FLOOR" : "GROUND FLOOR"} · ${modelRoom.area}` : "ROOM CONTROLS"}
+        eyebrow={modelRoom ? `${roomLocation(modelRoom).toUpperCase()} · ${modelRoom.area}` : "ROOM CONTROLS"}
         subtitle={`${running} active · ${devices.length} devices`}
         onBack={() => navigation.goBack()}
         actions={canAddDevices ? <DeepAction label="Add" accessibilityLabel="Add a device" icon="add" onPress={() => setShowAddDevice(true)} /> : undefined}

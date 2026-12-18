@@ -4,7 +4,7 @@ import { AdditiveBlending, Color, InstancedMesh, Object3D, ShaderMaterial, Vecto
 import type { PavilionEnergyFlow } from './pavilionEnergyFlow';
 import {
   createPavilionCableRoutes, PavilionCableSweep, pavilionCircuitPower, pavilionCorePoints, pavilionPacketCount, roundedPavilionCurve,
-  PAVILION_BUS_POSITION, PAVILION_BUS_SIZE, PAVILION_OUTPUT_CHANNELS, PAVILION_TRANSFORM, type PavilionCableRoute,
+  PAVILION_BUS_POSITION, PAVILION_BUS_SIZE, PAVILION_OUTPUT_CHANNELS, PAVILION_TRANSFORM, type PavilionCableRoute, type PavilionOutputChannel,
 } from './pavilionCableGeometry';
 import { usePavilionInspection } from '../PavilionInspection';
 import { PavilionSolarFlow } from './PavilionSolarFlow';
@@ -149,16 +149,16 @@ function DistributionBus({ flow }: Pick<PavilionEnergyPathsProps, 'flow'>) {
 }
 
 /** A tiny additive floor patch suggests strip-light spill without adding GPU lights or bloom. */
-function FloorStripSpill({ flow, circuit, index }: Pick<PavilionEnergyPathsProps, 'flow'> & { circuit: 'ground' | 'upper' | 'services'; index: number }) {
-  const { kw } = pavilionCircuitPower(flow, circuit);
+function FloorStripSpill({ flow, channel }: Pick<PavilionEnergyPathsProps, 'flow'> & { channel: PavilionOutputChannel }) {
+  const { kw } = pavilionCircuitPower(flow, channel.id);
   const material = useMemo(() => new ShaderMaterial({
-    uniforms: { uColor: { value: new Color('#b990ff') }, uStrength: { value: 0 } },
+    uniforms: { uColor: { value: new Color(channel.color) }, uStrength: { value: 0 } },
     vertexShader: VERTEX_SHADER, fragmentShader: STRIP_GLOW_SHADER,
     transparent: true, blending: AdditiveBlending, depthWrite: false, toneMapped: false,
-  }), []);
+  }), [channel.color]);
   useLayoutEffect(() => { material.uniforms.uStrength.value = kw > 0.000001 ? 0.5 + Math.min(1, kw / 5) : 0; }, [kw, material]);
   useEffect(() => () => material.dispose(), [material]);
-  return <mesh name={`pavilion-strip-spill-${circuit}`} visible={kw > 0} position={[PAVILION_SW1[0] + PAVILION_OUTPUT_CHANNELS[index].offset, -0.19, 0.23]} rotation={[-Math.PI / 2, 0, 0]} material={material}>
+  return <mesh name={`pavilion-strip-spill-${channel.id}`} visible={kw > 0} position={[PAVILION_SW1[0] + channel.offset, -0.19, 0.23]} rotation={[-Math.PI / 2, 0, 0]} material={material}>
     <planeGeometry args={[0.22, 2.56]} />
   </mesh>;
 }
@@ -172,6 +172,6 @@ export function PavilionEnergyPaths({ flow, reducedMotion, suspended = false }: 
     {roof && solar.direction > 0 && <PavilionSolarFlow kw={solar.kw} canAnimate={canAnimate} />}
     <DistributionBus flow={flow} />
     {CABLE_ROUTES.map((route) => <EnergyCable key={route.id} route={route} canAnimate={canAnimate} flow={flow} reducedMotion={reducedMotion} suspended={suspended} />)}
-    {PAVILION_OUTPUT_CHANNELS.map(({ id }, index) => <FloorStripSpill key={id} flow={flow} circuit={id} index={index} />)}
+    {PAVILION_OUTPUT_CHANNELS.map((channel) => <FloorStripSpill key={channel.id} flow={flow} channel={channel} />)}
   </group>;
 }

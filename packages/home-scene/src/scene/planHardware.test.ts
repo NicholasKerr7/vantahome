@@ -32,7 +32,7 @@ function fixtureVertices(model: Object3D, device: DeviceDefinition, elevation = 
 describe('Floor plan wall fixtures', () => {
   it('suppresses only unsupported runtime equipment and leaves the low speaker and blind fitting to their renderers', () => {
     const high = AUTHORED_DEVICES.filter(abovePlanWall);
-    expect(high.filter((device) => device.kind === 'ac')).toHaveLength(6);
+    expect(high.filter((device) => device.kind === 'ac')).toHaveLength(9);
     expect(high.filter((device) => device.kind !== 'ac').map((device) => device.id).sort())
       .toEqual(['gym-air', 'gym-speaker', 'living-air', 'living-speaker']);
     const placed = { ...getDevice('gym-speaker')!, id: 'placed', templateDeviceId: 'gym-speaker' };

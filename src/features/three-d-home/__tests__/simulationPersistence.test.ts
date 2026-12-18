@@ -1,3 +1,4 @@
+import { AUTHORED_DEVICES, getRoom } from '../../../../packages/home-scene/src/data';
 import { createEnergyRuntime, advanceEnergySimulation } from '../../../../packages/home-scene/src/energySimulation';
 import { createDefaultSimulationSnapshot } from '../../../../packages/home-scene/src/simulationBridgeProtocol';
 import { ADDED_CAMERA_IDS } from '../../../../packages/home-scene/src/estateCameras';
@@ -27,7 +28,7 @@ test('adds newly authored devices without resetting previous simulation settings
   expect(restored.lightingMode).toBe('night');
   expect(restored.deviceStates['utility-gas-meter'].on).toBe(true);
   expect(restored.deviceStates['kitchen-gas-leak'].on).toBe(true);
-  expect(Object.keys(restored.deviceStates)).toHaveLength(142);
+  expect(Object.keys(restored.deviceStates)).toHaveLength(172);
   expect(status).toHaveBeenLastCalledWith('saved');
 });
 
@@ -178,6 +179,41 @@ test('persists the matching scene receipt and canonical snapshot in exactly one 
   await reopened.load('another-home'); expect(reopened.getSceneReceipt('another-home')).toBeNull();
 });
 
+const lowerDevices = AUTHORED_DEVICES.filter((device) => getRoom(device.roomId).floor === 'lower');
+
+test('upgrades Preview 140 locally, then saves independent garden controls without overwriting existing preferences', async () => {
+  const scope = 'preview:lower-owner-home';
+  const storage = savedStorage();
+  const original = new SimulationPersistence(storage);
+  const prior = await original.load(scope);
+  original.save(scope, prior);
+  await original.awaitSaved(scope);
+  const key = [...storage.values.keys()][0];
+  for (const { id } of lowerDevices) delete prior.deviceStates[id];
+  expect(Object.keys(prior.deviceStates)).toHaveLength(142);
+  prior.deviceStates['garden-camera'] = { on: true, level: 60, settings: { nightVision: true } };
+  prior.deviceStates['living-light'] = { on: true, level: 36 };
+  storage.values.set(key, JSON.stringify({ channel: 'vantahome-simulation', version: 1, type: 'snapshot', state: prior }));
+  storage.setItem.mockClear();
+
+  const upgraded = new SimulationPersistence(storage);
+  const current = await upgraded.load(scope);
+  expect(storage.setItem).not.toHaveBeenCalled();
+  expect(current.deviceStates).toMatchObject(prior.deviceStates);
+  for (const { id, defaultOn, defaultLevel } of lowerDevices) {
+    expect(current.deviceStates[id]).toEqual({ on: defaultOn, level: defaultLevel });
+  }
+  const changes = {
+    'lower-lounge-light': { on: true, level: 23, settings: { color: '#FF9AA2', lightColorMode: 'color' } },
+    'lower-bedroom-curtains': { on: true, level: 47 },
+    'lower-bedroom-door': { on: true, level: 100 },
+  };
+  upgraded.save(scope, { ...current, deviceStates: { ...current.deviceStates, ...changes } });
+  await upgraded.awaitSaved(scope);
+  const reopened = await new SimulationPersistence(storage).load(scope);
+  expect(reopened.deviceStates).toEqual({ ...current.deviceStates, ...changes });
+});
+
 test('upgrades Preview 138 on first edit and preserves independent camera preferences across reopening', async () => {
   const scope = 'preview:camera-owner-home';
   const storage = savedStorage();
@@ -186,6 +222,7 @@ test('upgrades Preview 138 on first edit and preserves independent camera prefer
   original.save(scope, legacy);
   await original.awaitSaved(scope);
   const key = [...storage.values.keys()][0];
+  for (const { id } of lowerDevices) delete legacy.deviceStates[id];
   for (const id of ADDED_CAMERA_IDS) delete legacy.deviceStates[id];
   expect(Object.keys(legacy.deviceStates)).toHaveLength(136);
   legacy.deviceStates['drive-camera'] = { on: false, level: 60, settings: { nightVision: false } };
@@ -216,6 +253,7 @@ test('upgrades a Preview 116 cache without losing device settings, energy or the
   await original.awaitSaved('preview:existing-owner-home');
   const [key, raw] = [...storage.values.entries()][0];
   const legacy = JSON.parse(raw) as { state: ReturnType<typeof createDefaultSimulationSnapshot> };
+  for (const { id } of lowerDevices) delete legacy.state.deviceStates[id];
   for (const id of ADDED_CAMERA_IDS) delete legacy.state.deviceStates[id];
   delete legacy.state.deviceStates['side-gate'];
   for (const id of BEDROOM_TREATMENT_IDS) delete legacy.state.deviceStates[id];

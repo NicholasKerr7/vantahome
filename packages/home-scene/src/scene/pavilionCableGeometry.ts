@@ -1,9 +1,9 @@
 import { CurvePath, LineCurve3, QuadraticBezierCurve3, TubeGeometry, Vector3 } from 'three';
-import { getRoom } from '../data';
+import { getRoom, isFloorId, type FloorId } from '../data';
 import { PAVILION_ORIGIN, PAVILION_ROTATION, PAVILION_SW1, pavilionPlanPoint, type PavilionPoint } from './pavilionLayout';
 import type { PavilionEnergyFlow, PavilionEnergySourceId } from './pavilionEnergyFlow';
 
-export type PavilionCircuitId = PavilionEnergySourceId | 'inverter' | 'ground' | 'upper' | 'services';
+export type PavilionCircuitId = PavilionEnergySourceId | 'inverter' | FloorId | 'services';
 export interface PavilionCableRoute {
   id: PavilionCircuitId;
   color: string;
@@ -22,12 +22,14 @@ export const PAVILION_FLOOR_Y = -0.2;
 export const PAVILION_PACKET_COUNT = 3;
 const MIN_VISIBLE_KW = 0.000001;
 
-/** The board's three output glands turn down to flush channels, fanning out only on the terrace. */
+/** One gland per storey plus services. The four insets leave the board at 140 mm centres. */
 export const PAVILION_OUTPUT_CHANNELS = [
-  { id: 'ground', offset: -0.18, color: '#bc88ff' },
-  { id: 'upper', offset: 0, color: '#e2c6ff' },
-  { id: 'services', offset: 0.18, color: '#9785ff' },
+  { id: 'lower', offset: -0.21, color: '#86e6c6' },
+  { id: 'ground', offset: -0.07, color: '#bc88ff' },
+  { id: 'upper', offset: 0.07, color: '#e2c6ff' },
+  { id: 'services', offset: 0.21, color: '#9785ff' },
 ] as const;
+export type PavilionOutputChannel = typeof PAVILION_OUTPUT_CHANNELS[number];
 
 /** These signal paths follow P06 equipment surfaces and illustrate allocation, not installation wiring. */
 export function createPavilionCableRoutes(): PavilionCableRoute[] {
@@ -163,7 +165,7 @@ export function pavilionCircuitPower(flow: PavilionEnergyFlow | null, id: Pavili
   let power = 0;
   if (id === 'inverter') {
     power = signedSource(flow, 'solar') + signedSource(flow, 'battery');
-  } else if (id === 'ground' || id === 'upper' || id === 'services') {
+  } else if (isFloorId(id) || id === 'services') {
     for (const room of flow.rooms) {
       const definition = getRoom(room.roomId);
       const group = definition.outdoor ? 'services' : definition.floor;

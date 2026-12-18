@@ -1,5 +1,5 @@
 import { Box3, Vector3, type Camera, type PerspectiveCamera } from 'three';
-import { DEVICES } from '../data';
+import { DEVICES, getRoom } from '../data';
 import { readAcAirflowPreview } from '../devicePreviewBehavior';
 import { HOUSE_SCENE_BOUNDS } from '../houseBounds';
 import site from '../site-layout.json';
@@ -69,7 +69,8 @@ export function landscapeCadence(states: DeviceStates, weather: SceneWeather | n
   const running = DEVICES.some((device) => {
     const { id, kind } = device;
     const state = states[id];
-    if (!state?.on) return false;
+    // The garden electronics only animate inside the lower floor and at the walkout lens.
+    if (!state?.on || getRoom(device.roomId).floor === 'lower') return false;
     if (kind === 'fan' && hiddenFans?.has(id)) return false;
     if (kind === 'speaker') return speakerPlaybackVisible(device, state);
     if (kind === 'ac') return readAcAirflowPreview(device, state).strength > 0;

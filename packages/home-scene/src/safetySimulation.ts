@@ -4,7 +4,12 @@ import { advanceGateSafety, GATE_DEVICE_ID, normalizeRestoredGateState, synchron
 import type { DeviceStates } from './simulationTypes';
 
 /** These modeled room/approach lights support the preview; they are not certified escape lighting. */
-export const FIRE_PREVIEW_LIGHT_IDS = ['living-light', 'family-light', 'kitchen-light', 'master-light', 'bedroom-1-light', 'bedroom-2-light', 'bedroom-3-light', 'bedroom-4-light', 'bedroom-5-light', 'grounds-light'] as const;
+export const FIRE_PREVIEW_LIGHT_IDS = [
+  'living-light', 'family-light', 'kitchen-light', 'master-light',
+  'bedroom-1-light', 'bedroom-2-light', 'bedroom-3-light', 'bedroom-4-light', 'bedroom-5-light',
+  'lower-lounge-light', 'lower-kitchen-light', 'lower-bedroom-light', 'lower-guest-light',
+  'grounds-light',
+] as const;
 
 /** Hold useful preview lights steady while an incident is latched, preserving unrelated devices. */
 function illuminateIncident(states: DeviceStates): DeviceStates {

@@ -1,5 +1,5 @@
 import { PEDESTRIAN_GATE_ID } from '../../../packages/home-scene/src/pedestrianGate';
-import { DEVICES, ROOMS, getDevice, isPositionDevice, type DeviceDefinition } from '../../../packages/home-scene/src/data';
+import { DEVICES, ROOMS, getDevice, getRoom, isPositionDevice, type DeviceDefinition } from '../../../packages/home-scene/src/data';
 import { getCapabilities, isMonitor, readDeviceSetting, validateSetting } from '../../../packages/home-scene/src/deviceCapabilities';
 import type { DeviceState, SimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
 import { projectGasDevice } from '../gas/gasDemoDevices';
@@ -113,11 +113,12 @@ function withoutSceneCameraUrls(scene: Scene): Scene {
 
 /** Preserve non-transport metadata, then take every supported control from the validated scene snapshot. */
 function modeledDevice(definition: DeviceDefinition, state: DeviceState, previous?: Device): Device {
+  const simulationOnly = definition.kind === 'camera' || getRoom(definition.roomId).floor === 'lower'
+    || !!getRoomDoor(definition.id) || isBedroomTreatment(definition.id) || definition.id === PEDESTRIAN_GATE_ID;
   let device: Device = {
     ...(previous ? withoutCameraUrls(previous) : {}),
     id: definition.id, name: definition.name, roomId: definition.roomId, kind: definition.kind,
-    ...(definition.kind === 'camera' || getRoomDoor(definition.id) || isBedroomTreatment(definition.id) || definition.id === PEDESTRIAN_GATE_ID
-      ? { modelDeviceId: definition.id, simulationOnly: true } : {}),
+    ...(simulationOnly ? { modelDeviceId: definition.id, simulationOnly: true } : {}),
     isOn: isMonitor(definition.kind) ? true : definition.kind === 'camera' ? previous?.isOn ?? true : state.on,
   };
   for (const capability of getCapabilities(definition)) {

@@ -11,6 +11,7 @@ import { useHomeStore } from '../../store/useHomeStore';
 import { theme } from '../../theme/theme';
 import CinematicCardArtwork from '../cinematic-artwork/CinematicCardArtwork';
 import { deviceArtwork, roomArtwork } from '../cinematic-artwork/artwork';
+import { roomLocation } from '../rooms/roomLocation';
 import DevicePlacementPreview from './DevicePlacementPreview';
 import DeviceWizardChoices, { type DeviceWizardChoice } from './DeviceWizardChoices';
 import { useSimulationDeviceEditDraft } from './useSimulationDeviceEditDraft';
@@ -50,7 +51,7 @@ export default function SimulationDeviceEditor({ deviceId, onClose, onSaved, sav
   const unavailable = edit.status === 'removed' || (!edit.device && !edit.submitted && edit.status === 'editing');
   const roomChoices: DeviceWizardChoice[] = rooms.map((candidate) => {
     const model = ROOMS.find((item) => item.id === candidate.modelRoomId)!;
-    return { id: candidate.id, name: candidate.name, detail: model.outdoor ? 'Property grounds' : model.floor === 'upper' ? 'Upper floor' : 'Ground floor', artwork: roomArtwork(candidate) };
+    return { id: candidate.id, name: candidate.name, detail: roomLocation(model, 'Property grounds'), artwork: roomArtwork(candidate) };
   });
 
   /** Leave draft edits untouched; while saving, wait for a result before dismissing the workspace. */

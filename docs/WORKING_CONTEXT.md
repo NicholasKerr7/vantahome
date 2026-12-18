@@ -30,7 +30,7 @@ defects from ideas or untested risks.
 - Device hotspots: quick controls on mobile, full controls available; tablet
   avoids duplicating the adjacent inspector's quick toggle.
 - Simulation first. No hub purchased or connected; NUC 15 is the user's intended
-  hub direction. The 20-space/142-authored-device model and up to 32 household-added
+  hub direction. The 26-space/172-authored-device model and up to 32 household-added
   fixtures are simulation-only.
 - Accepted November 1: bring physical-device detail screens into the same console
   design when preparing real-device integration. Reuse artwork/layout through
@@ -50,6 +50,28 @@ defects from ideas or untested risks.
   365 days. Preserve rooms/actions, reset optional interior consent, and cancel
   superseded pending invitations. The Guest cannot extend their own access.
 - Production remains unchanged; iPad physical testing is deferred.
+
+## December 18 — Lower floor available in the browser
+
+- The user chose browser inspection only. Preview 140 and staging catalog v5
+  remain the last deployed targets. Migration 036 has only run locally.
+  The packaged scene is 18.3 MiB and its hash begins with `5f109c4c675a`.
+- Open the standalone scene at `/home-scene/index.html` and choose Lower.
+  The Blender walkout has six indoor rooms with 13 immersive viewpoints,
+  30 simulated devices, a cutaway and its own pavilion circuit. Grounds
+  keeps the entrance and lower terrace. The fixed bedroom window has a
+  centre-draw curtain. The kitchen window is a separate awning sash.
+- The lower kitchen entrance and lounge terrace doors use exterior permissions.
+  Each of the four pocket doors follows its own room grant. Layout sharing
+  and floor navigation never create device grants. The Garden lounge and
+  Family room TVs are independently selectable in scenes.
+- The local upgrade rehearsal covered versions 4, 5 and 6, existing room grants,
+  custom devices, shared-state revisions, and homes with no model installed.
+  Browser checks included all six room cards and 30 full controls. After a
+  reload, the curtain position, kitchen sash, terrace door, en suite door,
+  bedside lamp and lounge light matched the saved values.
+- See [Lower floor rollout](IMPLEMENTATION_BACKLOG.md#hillside-and-garden-suite--on-device-checks)
+  before any signed-in testing. The phone, staging and production were untouched.
 
 ## December 18 — Preview 140 installed and staging updated
 

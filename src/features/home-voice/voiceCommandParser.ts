@@ -1,7 +1,7 @@
 import { PEDESTRIAN_GATE_ID } from '../../../packages/home-scene/src/pedestrianGate';
 import { DEVICES, ROOMS, isPositionDevice, type DeviceDefinition, type RoomDefinition } from '../../../packages/home-scene/src/data';
-import { isBedroomTreatment, isSmartCurtain } from '../../../packages/home-scene/src/bedroomTreatments';
-import { getRoomDoor } from '../../../packages/home-scene/src/roomDoors';
+import { isSmartCurtain } from '../../../packages/home-scene/src/bedroomTreatments';
+import { getLowerDoor, getRoomDoor } from '../../../packages/home-scene/src/roomDoors';
 import { isMonitor } from '../../../packages/home-scene/src/deviceCapabilities';
 import { hasVoicePhrase, normalizeSingleVoiceCommand, normalizeVoiceText, spokenWholeNumber } from './voiceCommandLanguage';
 
@@ -25,6 +25,12 @@ const ROOM_ALIASES: Readonly<Record<string, readonly string[]>> = {
   family: ['family room', 'family'], gym: ['exercise room', 'studio', 'gym'],
   'bedroom-5': ['upper guest bedroom'],
   'bath-5': ['primary bathroom', 'master bathroom'],
+  'lower-lounge': ['garden living room', 'lower living room', 'lower level lounge'],
+  'lower-kitchen': ['lower level kitchen'],
+  'lower-bedroom': ['lower level bedroom'],
+  'lower-ensuite': ['garden ensuite', 'lower en suite', 'lower level en suite', 'lower level ensuite'],
+  'lower-guest': ['garden guest bedroom', 'lower guest room', 'lower guest bedroom', 'lower level guest room'],
+  'lower-bath': ['garden guest bathroom', 'lower guest bath', 'lower guest bathroom', 'lower level guest bath'],
   grounds: ['grounds and entry', 'grounds', 'outside', 'outdoor', 'property'],
   utility: ['energy pavilion', 'energy shed', 'utility'],
 };
@@ -96,9 +102,22 @@ function namedDevices(target: string, devices: readonly DeviceDefinition[]): Dev
 
 /** A bedroom's closet and its entry are separate openings, even when speech splits the compass words. */
 function roomFixtureId(roomId: string, name: string): string | undefined {
-  if (name === 'door') return getRoomDoor(`${roomId}-door`)?.id;
+  if (name === 'door') {
+    const id = `${roomId}-door`;
+    return getRoomDoor(id)?.id ?? getLowerDoor(id)?.id;
+  }
   if (name === 'closet' || name === 'closet door') return getRoomDoor(`${roomId}-closet-door`)?.id;
   return undefined;
+}
+
+const indoorFloors = new Map(ROOMS.filter(room => !room.outdoor).map(room => [room.id, room.floor]));
+
+/** Only an explicit floor and plural lighting command can group rooms, always within the supplied grants. */
+function floorLights(target: string, catalog: readonly DeviceDefinition[]): DeviceDefinition[] | null {
+  const floor = /^(?:all )?(lower|ground|upper) (?:floor|level) lights$/.exec(target)?.[1]
+    ?? /^(?:all )?lights (?:on|in|for) (lower|ground|upper) (?:floor|level)$/.exec(target)?.[1];
+  if (!floor) return null;
+  return catalog.filter(device => device.kind === 'light' && indoorFloors.get(device.roomId) === floor);
 }
 
 /** Resolve one complete target against the supplied catalog without expanding a room or permission scope. */
@@ -113,6 +132,8 @@ function resolveDevices(target: string, context: HomeVoiceContext): { devices: D
     const selected = selectedRoomId ? exact.filter((device) => device.roomId === selectedRoomId) : [];
     return selected.length === 1 ? { devices: selected } : { error: AMBIGUOUS };
   }
+  const floorGroup = floorLights(target, catalog);
+  if (floorGroup) return floorGroup.length ? { devices: floorGroup } : { error: NOT_FOUND };
   // “All ... in the house” is explicit breadth; ordinary “property lights” retains its grounds meaning.
   const wholeHome = /^all .+ (?:in|throughout|across) (?:house|home|entire property)$/.test(target);
   if (wholeHome) target = target.replace(/ (?:in|throughout|across) (?:house|home|entire property)$/, '');
@@ -159,12 +180,12 @@ type ParsedIntent = { target: string; type: Exclude<HomeVoiceCommand['type'], 'b
 /** Read one imperative; setting units and any room suffix are consumed completely before target lookup. */
 function parseIntent(phrase: string): ParsedIntent | { error: string } {
   const leadingPower = phrase.match(/^(?:turn|switch) (on|off) (.+)$/);
-  const trailingPower = phrase.match(/^(?:turn|switch) (.+?) (on|off)( (?:in|for) .+| here)?$/);
+  const trailingPower = phrase.match(/^(?:turn|switch) (.+?) (on|off)( (?:in|for|on) .+| here)?$/);
   if (leadingPower) return { type: 'power', target: leadingPower[2], value: leadingPower[1] === 'on' };
   if (trailingPower) return { type: 'power', target: `${trailingPower[1]}${trailingPower[3] ?? ''}`, value: trailingPower[2] === 'on' };
   const position = phrase.match(/^(open|close) (.+)$/);
   if (position) return { type: 'position', target: position[2], value: position[1] === 'open' ? 100 : 0 };
-  const setting = phrase.match(/^(?:set|dim) (.+?) to (.+?)(?:\s*(percent|%|degrees(?: celsius)?|celsius|°c|c))?( (?:in|for) .+)?$/);
+  const setting = phrase.match(/^(?:set|dim) (.+?) to (.+?)(?:\s*(percent|%|degrees(?: celsius)?|celsius|°c|c))?( (?:in|for|on) .+)?$/);
   if (!setting) return { error: 'Try “turn on kitchen lights”, “set primary suite lights to 40 percent”, or “open primary suite blinds”.' };
   const value = spokenWholeNumber(setting[2].trim());
   if (value === null) return { error: 'Use a whole number for brightness or temperature.' };
@@ -189,8 +210,8 @@ export function parseHomeVoiceCommand(input: string, context: HomeVoiceContext =
   if (devices.some(device => device.id === PEDESTRIAN_GATE_ID)) {
     return { error: 'Use the pedestrian gate controls to review that opening.' };
   }
-  if (devices.some(device => device.kind === 'window' && isBedroomTreatment(device.id))) {
-    return { error: 'Use the bedroom window controls to review that opening.' };
+  if (devices.some(device => device.kind === 'window' && device.id !== 'kitchen-window')) {
+    return { error: 'Use the window controls to review that opening.' };
   }
   if (type === 'brightness' && devices.every(isSmartCurtain)) {
     if (!/^set .+? to .+?(?:%|percent)(?: (?:in|for) .+)?$/.test(phrase)

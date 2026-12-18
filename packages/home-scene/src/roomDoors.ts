@@ -24,6 +24,29 @@ export interface RoomDoor {
 export const ROOM_DOORS: readonly RoomDoor[] = source as RoomDoor[];
 const doorsById = new Map(ROOM_DOORS.map((door) => [door.id, door]));
 
+interface LowerDoor {
+  id: string;
+  roomId: string;
+  security: RoomDoor['security'];
+  layout: 'pocket' | 'sliding' | 'hinged';
+}
+
+// The walkout uses separate Blender assemblies. Keep their access rules explicit,
+// independent of mutable device labels and the geometry of the other floors.
+const lowerDoors: readonly LowerDoor[] = [
+  { id: 'lower-lounge-door', roomId: 'lower-lounge', security: 'exterior', layout: 'sliding' },
+  { id: 'lower-kitchen-door', roomId: 'lower-kitchen', security: 'exterior', layout: 'hinged' },
+  { id: 'lower-bedroom-door', roomId: 'lower-bedroom', security: 'interior', layout: 'pocket' },
+  { id: 'lower-guest-door', roomId: 'lower-guest', security: 'interior', layout: 'pocket' },
+  { id: 'lower-ensuite-door', roomId: 'lower-ensuite', security: 'interior', layout: 'pocket' },
+  { id: 'lower-bath-door', roomId: 'lower-bath', security: 'interior', layout: 'pocket' },
+];
+
+/** Resolve a lower-level opening without assigning it a hinged upper-storey mesh. */
+export function getLowerDoor(id: string | null | undefined): LowerDoor | undefined {
+  return lowerDoors.find((door) => door.id === id);
+}
+
 /** Resolve only authored door identities; names and user-entered device metadata confer no access. */
 export function getRoomDoor(id: string | null | undefined): RoomDoor | undefined {
   return id ? doorsById.get(id) : undefined;
@@ -31,7 +54,7 @@ export function getRoomDoor(id: string | null | undefined): RoomDoor | undefined
 
 /** Interior opening controls are distinct from exterior entry and physical lock permissions. */
 export function isInteriorRoomDoor(id: string | null | undefined): boolean {
-  return getRoomDoor(id)?.security === 'interior';
+  return (getRoomDoor(id) ?? getLowerDoor(id))?.security === 'interior';
 }
 
 /** Clamp the rendered pose, including malformed or missing persisted values. */

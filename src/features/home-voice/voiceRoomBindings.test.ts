@@ -106,3 +106,54 @@ test('a missing bedroom door and ambiguous front door requests cannot fall back 
   expect(direct('open front door in guest bathroom')).toHaveProperty('error');
   expect(direct('open the front entry door')).toMatchObject({ command: { deviceIds: ['entry-door'] } });
 });
+
+describe('garden level voice scope', () => {
+  test.each([
+    ['turn on the garden kitchen lights', ['lower-kitchen-light']],
+    ['turn on the kitchen lights', ['kitchen-light', 'dining-light']],
+    ['turn the lights off in the lower level kitchen', ['lower-kitchen-light']],
+    ['turn the lower guest bedroom bedside lamp on', ['lower-guest-bedside']],
+    ['turn on the garden lounge TV', ['lower-lounge-tv']],
+    ['open the lower bedroom curtains', ['lower-bedroom-curtains']],
+    ['set garden bedroom temperature to twenty two degrees', ['lower-bedroom-ac']],
+    ['turn on the garden ensuite fan', ['lower-ensuite-fan']],
+    ['turn off the garden guest bathroom fan', ['lower-bath-fan']],
+    ['turn off the guest bathroom fan', ['bath-6-fan']],
+  ])('matches the same devices through direct control and Ask for %s', (phrase, deviceIds) => {
+    const { direct, ask } = voiceContexts();
+    expect(direct(phrase)).toMatchObject({ command: { deviceIds } });
+    expect(ask(phrase)).toMatchObject({ kind: 'command', command: { deviceIds } });
+  });
+
+  test.each(['turn off all lower floor lights', 'turn all lights off on the lower level', 'dim lights to 35 percent on the lower floor'])(
+    'includes only accessible light fixtures on that floor for %s', phrase => {
+      const lights = DEVICES.filter(device => device.kind === 'light' && getRoom(device.roomId).floor === 'lower');
+      const owner = voiceContexts();
+      const guest = voiceContexts('lower-guest');
+      const guestIds = lights.filter(light => light.roomId === 'lower-guest').map(light => light.id);
+      expect(guestIds).toEqual(['lower-guest-light', 'lower-guest-bedside']);
+      expect(owner.direct(phrase)).toMatchObject({ command: { deviceIds: lights.map(light => light.id) } });
+      expect(guest.direct(phrase)).toMatchObject({ command: { deviceIds: guestIds } });
+      expect(guest.ask(phrase)).toMatchObject({ command: { deviceIds: guestIds } });
+    });
+
+  test('a garden guest cannot target the other bedroom, the kitchen or an unauthorized floor', () => {
+    const { direct, ask, hints } = voiceContexts('lower-guest');
+    expect(hints).toContain('Garden guest room');
+    expect(hints).not.toContain('Garden bedroom');
+    for (const phrase of ['turn on upper floor lights', 'turn off garden bedroom lights', 'turn on kitchen lights']) {
+      expect(direct(phrase)).toHaveProperty('error');
+      expect(ask(phrase)).toHaveProperty('kind', 'reply');
+    }
+  });
+
+  test('ground-floor lights exclude outdoor fixtures, and broad opening requests are never inferred', () => {
+    const { direct } = voiceContexts();
+    const indoor = DEVICES.filter(device => device.kind === 'light' && getRoom(device.roomId).floor === 'ground' && !getRoom(device.roomId).outdoor);
+    expect(direct('turn on the ground floor lights')).toMatchObject({ command: { deviceIds: indoor.map(device => device.id) } });
+    expect(direct('open lower floor doors')).toHaveProperty('error');
+    expect(direct('open the garden kitchen window')).toHaveProperty('error');
+    expect(direct('open the lower guest room door')).toMatchObject({ command: { deviceIds: ['lower-guest-door'] } });
+    expect(direct('open kitchen window')).toMatchObject({ command: { deviceIds: ['kitchen-window'] } });
+  });
+});

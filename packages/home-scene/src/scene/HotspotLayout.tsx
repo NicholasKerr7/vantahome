@@ -22,7 +22,7 @@ import {
   projectHotspotAnchors,
   type ScreenPositions,
 } from './arrangeHotspots';
-import { UPPER_ELEVATION, type HouseSceneProps } from './types';
+import { floorElevation, type HouseSceneProps } from './types';
 
 interface HotspotProjection {
   current: ScreenPositions;
@@ -30,6 +30,10 @@ interface HotspotProjection {
 }
 
 const LayoutContext = createContext<HotspotProjection | null>(null);
+
+// Leave space for the two-line room heading, lens picker and bottom navigation.
+// The placement solver adds the 22px button radius to both clearances.
+const GARDEN_IMMERSIVE_INSETS = { top: 84, bottom: 76 };
 
 /** Share one deterministic screen layout with all of the selected room's HTML controls. */
 export function HotspotLayout({
@@ -43,10 +47,11 @@ export function HotspotLayout({
   const { markers, suite } = useInteriorView();
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
+  const insets = view === 'immersive' && getRoom(roomId).floor === 'lower' ? GARDEN_IMMERSIVE_INSETS : undefined;
   const anchors = useMemo(() => {
     if (!active || !markers) return [];
     const full = view === 'immersive' || view === 'exterior';
-    const elevation = full && getRoom(roomId).floor === 'upper' ? UPPER_ELEVATION : 0;
+    const elevation = full ? floorElevation(getRoom(roomId).floor) : 0;
     return DEVICES.filter((device) =>
       device.roomId === roomId && canViewSceneDevice(access, device.id) && showsPavilionMarker(inspection, device.id)
         && showsSuiteMarker(suite, device.id),
@@ -86,7 +91,7 @@ export function HotspotLayout({
     projection.key = key;
     projection.current = inspection
       ? arrangePavilionMarkers(projected, inspection.view, size.width, size.height)
-      : arrangeHotspots(projected, size.width, size.height);
+      : arrangeHotspots(projected, size.width, size.height, insets);
   }, -1);
   return (
     <LayoutContext.Provider value={projection}>

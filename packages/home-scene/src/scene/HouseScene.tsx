@@ -30,6 +30,8 @@ import { PavilionEnergyPaths } from './PavilionEnergyPaths';
 import { canViewEnergyFlow } from '../energyAccess';
 import { hideBakedRoomDoors } from './roomDoorPresentation';
 import { HotspotLayout } from './HotspotLayout';
+import { LowerFloor } from './LowerFloor';
+import { hasGardenFacadeChanges } from './lowerLevel';
 import { Landscape } from './Landscape';
 import { MaterialEnvironment } from './MaterialEnvironment';
 import { SceneLighting } from './SceneLighting';
@@ -142,23 +144,29 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
   const roomOnly = requiresRoomIsolation(access, view);
   const inspection = usePavilionInspection();
   const { suite } = useInteriorView();
-  const terrace = !roomOnly && view === 'immersive' && (suite?.setting === 'outdoor' || suite?.setting === 'walkout' || Boolean(suite?.windowId));
+  const lower = view === 'lower' || (view === 'immersive' && getRoom(props.roomId).floor === 'lower');
+  const terrace = !roomOnly && view === 'immersive' && (lower || suite?.setting === 'outdoor' || Boolean(suite?.windowId));
   const pavilionRoom = view === 'immersive' && props.roomId === 'utility';
   const studio = pavilionRoom && Boolean(inspection);
   const showSite = !roomOnly && !studio && (view === 'exterior' || view === 'immersive');
+  // Only use the articulated model when its facade can be seen. The tour retains the baked shell.
+  const visibleStates = useMemo(() => scopeSceneDeviceStates(props.deviceStates, access), [props.deviceStates, access]);
+  const liveLower = lower || (showSite && !cinematic && canExploreInteriorLayout(access)
+    && (suite?.id === 'walkout' || (view === 'exterior' && hasGardenFacadeChanges(visibleStates))));
   const exteriorOnly = props.view === 'exterior' && !canExploreInteriorLayout(access);
   const isolated = roomOnly ? getRoom(props.roomId) : undefined;
   // Follow the same L-shaped boundary as the walls, without drawing a slab under neighbouring rooms.
-  const slabs = isolated?.bounds && isolated.id !== 'utility'
+  const slabs = !lower && isolated?.bounds && isolated.id !== 'utility'
     ? (view === 'ground' || view === 'upper' ? planFootprints(isolated) : [isolated.bounds]) : [];
   const slabHeight = view === 'immersive' && isolated?.floor === 'upper' ? UPPER_ELEVATION : 0;
-  const visibleStates = useMemo(() => scopeSceneDeviceStates(props.deviceStates, access), [props.deviceStates, access]);
   const landscape = view === 'exterior' && !cinematic;
   const shadowFloor = showSite ? landscapeFloor : studioFloor;
   const [hiddenFans, setHiddenFans] = useState<ReadonlySet<string>>();
   const cadence = landscape ? landscapeCadence(visibleStates, weather, hiddenFans) : 'normal';
   const targets = useMemo(() => cadence === 'normal' ? '' : landscapeTargets(visibleStates), [cadence, visibleStates]);
-  const visibleProps = { ...props, access, view, cinematic, deviceStates: visibleStates };
+  // Outdoor navigation remembers the last plan tab. Its bookmarked floor is never the site's elevation.
+  const sceneFloor = getRoom(props.roomId).outdoor ? 'ground' : props.floor;
+  const visibleProps = { ...props, floor: sceneFloor, access, view, cinematic, deviceStates: visibleStates };
   // Reset animation history immediately on revocation instead of easing from a formerly visible reading.
   const presentationScope = `${access.deviceIds.join('|')}:${canExploreInteriorLayout(access)}`;
   const compassMarkers = useRef<CompassMarkers>({});
@@ -176,16 +184,18 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
       {landscape && !suspended && !props.reducedMotion && !(weather && weatherPrecipitation(weather).ratePerHour > 0)
         && <LandscapeRenderer key={`${presentationScope}:${landscapePlacementKey()}`}
           wind={Boolean(weather && weather.windSpeedKmh > 0)} onHiddenFans={setHiddenFans} />}
-      <SceneLighting key={`lighting:${presentationScope}`} cinematic={cinematic} daylight={props.daylight} environment={props.environment} night={props.night} view={view} floor={props.floor} roomId={props.roomId} deviceStates={visibleStates} reducedMotion={props.reducedMotion} shadowMapSize={quality.shadowMapSize} />
-      <CameraRig roomOnly={requiresRoomIsolation(access, props.view)} exteriorOnly={exteriorOnly} view={props.view} floor={props.floor} roomId={props.roomId} reducedMotion={props.reducedMotion} suspended={suspended} tourFrame={tourFrame} tourAllowed={cinematic} />
+      <SceneLighting key={`lighting:${presentationScope}`} cinematic={cinematic} daylight={props.daylight} environment={props.environment} night={props.night} view={view} floor={sceneFloor} roomId={props.roomId} deviceStates={visibleStates} reducedMotion={props.reducedMotion} shadowMapSize={quality.shadowMapSize} />
+      <CameraRig roomOnly={requiresRoomIsolation(access, props.view)} exteriorOnly={exteriorOnly} view={props.view} floor={sceneFloor} roomId={props.roomId} reducedMotion={props.reducedMotion} suspended={suspended} tourFrame={tourFrame} tourAllowed={cinematic} />
       {(cinematic || terrace) && <CinematicAtmosphere terrace={terrace} daylight={props.daylight} weather={weather} reducedMotion={props.reducedMotion} />}
       {!cinematic && !roomOnly && props.view !== 'immersive' && <CinematicStage exterior={props.view === 'exterior'} />}
       <PropertyCompassProjection markers={compassMarkers} enabled={showCompass} />
       <Suspense key={`model:${presentationScope}`} fallback={null}>
         <group name="house" visible={!studio} {...HOUSE_POSE}>
-          <HouseModel access={access} roomId={props.roomId} view={view} cinematic={cinematic} deviceStates={visibleStates} reducedMotion={props.reducedMotion} onReady={props.onReady} />
-          {!studio && !cinematic && <BedroomWindows {...visibleProps} />}
-          {!studio && <RoomDoors {...visibleProps} />}
+          {liveLower && <LowerFloor mode={view === 'lower' ? 'plan' : lower ? 'immersive' : 'site'} assignedRoom={roomOnly ? props.roomId : ''}
+            onReady={lower ? props.onReady : undefined} deviceStates={visibleStates} reducedMotion={props.reducedMotion || suspended} />}
+          {!lower && <HouseModel access={access} roomId={props.roomId} view={view} cinematic={cinematic} deviceStates={visibleStates} reducedMotion={props.reducedMotion} onReady={props.onReady} />}
+          {!lower && !studio && !cinematic && <BedroomWindows {...visibleProps} />}
+          {!lower && !studio && <RoomDoors {...visibleProps} />}
         </group>
         {!cinematic && !props.interactionDisabled && studio
           && canViewEnergyFlow(access) && props.pavilionEnergy !== undefined
@@ -193,7 +203,7 @@ export default function HouseScene({ suspended = false, ...props }: HouseScenePr
         <HotspotLayout active={!cinematic && !props.interactionDisabled} access={props.access} roomId={props.roomId} view={view}>
           {!cinematic && <Devices {...visibleProps} />}
           {(showSite || pavilionRoom) && <PavilionBuilding illuminate={pavilionRoom} access={access} deviceStates={visibleStates} reducedMotion={props.reducedMotion || suspended} />}
-          {showSite && <Landscape {...visibleProps} allowInterior={canExploreInteriorLayout(access)} suspended={suspended} tourFrame={tourFrame} windSpeedKmh={weather?.windSpeedKmh ?? 0} windDirectionDeg={weather?.windDirectionDeg ?? 0} />}
+          {showSite && <Landscape {...visibleProps} liveLower={liveLower} allowInterior={canExploreInteriorLayout(access)} suspended={suspended} tourFrame={tourFrame} windSpeedKmh={weather?.windSpeedKmh ?? 0} windDirectionDeg={weather?.windDirectionDeg ?? 0} />}
         </HotspotLayout>
         {showSite && <SolarLightPools deviceStates={visibleStates} reducedMotion={props.reducedMotion} />}
         {!roomOnly && !studio && weather ? <WeatherEffects weather={weather} view={view} roomId={props.roomId} reducedMotion={props.reducedMotion} /> : null}

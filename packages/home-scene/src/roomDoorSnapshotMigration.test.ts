@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { AUTHORED_DEVICES } from './data';
+import { AUTHORED_DEVICES, getRoom } from './data';
 import { createDefaultDevicePlacement, replaceRuntimeDevices, type RuntimePlacedDevice } from './devicePlacement';
 import { advanceEnergySimulation, createEnergyRuntime } from './energySimulation';
 import { GAS_DEVICE_IDS } from './gasSimulation';
@@ -8,14 +8,42 @@ import { ADDED_CAMERA_IDS } from './estateCameras';
 import { ROOM_DOORS } from './roomDoors';
 import { createDefaultSimulationSnapshot, parseSimulationSnapshotMessage, parseStoredSimulationSnapshotMessage, SIMULATION_CHANNEL, type SimulationSnapshotMessage } from './simulationBridgeProtocol';
 
+const lowerFixtures = AUTHORED_DEVICES.filter(({ roomId }) => getRoom(roomId).floor === 'lower');
+
+/** Reconstruct Preview 140, before the garden suite had its own smart devices. */
+function preview140() {
+  const state = createDefaultSimulationSnapshot();
+  for (const device of lowerFixtures) delete state.deviceStates[device.id];
+  return state;
+}
+
 /** Reconstruct the last release before the expanded outdoor camera array. */
 function preview138() {
-  const state = createDefaultSimulationSnapshot();
+  const state = preview140();
   for (const id of ADDED_CAMERA_IDS) delete state.deviceStates[id];
   return state;
 }
 
-it('adds only the new camera states to stored homes without granting access or rearming existing cameras', () => {
+it('retains Preview 140 control preferences and grants when adding lower floor defaults to a stored snapshot', () => {
+  const state = preview140();
+  expect(Object.keys(state.deviceStates)).toHaveLength(142);
+  expect(lowerFixtures).toHaveLength(30);
+  state.deviceStates['garden-camera'] = { on: false, level: 60, settings: { nightVision: true } };
+  const access = { fullHome: false, roomIds: ['grounds'], deviceIds: ['garden-camera'], controllableDeviceIds: [] };
+  const saved = { channel: SIMULATION_CHANNEL, version: 1, type: 'snapshot', state, access };
+  expect(parseSimulationSnapshotMessage(saved)).toBeNull();
+  const restored = parseStoredSimulationSnapshotMessage(saved)!;
+  expect(restored.access).toEqual(access);
+  expect(restored.state.deviceStates).toMatchObject(state.deviceStates);
+  for (const device of lowerFixtures) {
+    expect(restored.state.deviceStates[device.id]).toEqual({ on: device.defaultOn, level: device.defaultLevel });
+  }
+  expect(parseSimulationSnapshotMessage(restored)).toEqual(restored);
+  delete restored.state.deviceStates['lower-lounge-door'];
+  expect(parseStoredSimulationSnapshotMessage(restored)).toBeNull();
+});
+
+it('adds camera states to stored homes without granting access or rearming existing cameras', () => {
   const state = preview138();
   state.deviceStates['drive-camera'] = { on: false, level: 40, settings: { nightVision: false } };
   const access = { fullHome: false, roomIds: ['grounds'], deviceIds: ['drive-camera'], controllableDeviceIds: [] };

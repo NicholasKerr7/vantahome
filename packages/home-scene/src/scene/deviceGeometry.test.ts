@@ -23,8 +23,8 @@ function projectedHeight(part: FixturePart, angle: number): number {
 
 describe('portable device geometry contract', () => {
   it('contains one assembly for each authored manifest ID, without orphan hardware', () => {
-    expect(DEVICES).toHaveLength(142);
-    expect(new Set(DEVICES.map((device) => device.id)).size).toBe(142);
+    expect(DEVICES).toHaveLength(172);
+    expect(new Set(DEVICES.map((device) => device.id)).size).toBe(172);
     expect([...Object.keys(FIXTURE_LIBRARY.devices), ...ROOM_DOORS.map((door) => door.id), ...BEDROOM_TREATMENT_IDS, PEDESTRIAN_GATE_ID, ...ADDED_CAMERA_IDS].sort()).toEqual(DEVICES.map((device) => device.id).sort());
     expect(Object.keys(FIXTURE_LIBRARY.materials).length).toBeLessThanOrEqual(25);
   });

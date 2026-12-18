@@ -168,6 +168,8 @@ test.each(['demo', 'production'] as const)('a Preview 116 saved home becomes nav
   } : {};
   const { session, deliver, status, storage } = setup(account, mode);
   const legacy = createDefaultSimulationSnapshot();
+  const lowerRooms = new Set(ROOMS.filter((room) => room.floor === 'lower').map((room) => room.id));
+  for (const device of AUTHORED_DEVICES) if (lowerRooms.has(device.roomId)) delete legacy.deviceStates[device.id];
   for (const id of ADDED_CAMERA_IDS) delete legacy.deviceStates[id];
   delete legacy.deviceStates['side-gate'];
   for (const id of BEDROOM_TREATMENT_IDS) delete legacy.deviceStates[id];

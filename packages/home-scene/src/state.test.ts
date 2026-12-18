@@ -255,6 +255,25 @@ describe('interactive store actions', () => {
     useHomeStore.setState(createDefaultState());
   });
 
+  it('keeps the exact garden room, device and position through Landscape and a reload', () => {
+    const store = useHomeStore.getState();
+    store.setFloor('lower');
+    expect(useHomeStore.getState()).toMatchObject({ floor: 'lower', roomId: 'lower-lounge', view: 'lower', selectedDevice: 'lower-lounge-light' });
+    store.setView('immersive');
+    store.selectDevice('lower-bedroom-curtains');
+    store.setDeviceLevel('lower-bedroom-curtains', 40);
+    expect(useHomeStore.getState()).toMatchObject({ floor: 'lower', roomId: 'lower-bedroom', view: 'immersive' });
+    store.setView('exterior');
+    const restored = parseStoredState(storedEnvelope(useHomeStore.getState()));
+    expect(restored.floor).toBe('lower');
+    useHomeStore.setState(restored);
+    store.setView(restored.floor);
+    expect(useHomeStore.getState()).toMatchObject({
+      floor: 'lower', view: 'lower', roomId: 'lower-bedroom', selectedDevice: 'lower-bedroom-curtains',
+      deviceStates: { 'lower-bedroom-curtains': { on: true, level: 40 } },
+    });
+  });
+
   it('moves a device pick to its correct room and floor while retaining immersion', () => {
     useHomeStore.getState().setView('immersive');
     useHomeStore.getState().selectDevice('master-ac');

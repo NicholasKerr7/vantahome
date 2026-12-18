@@ -17,6 +17,21 @@ const halls = [
 ];
 
 describe('flipped floor device markers', () => {
+  it.each(['lower-bath', 'lower-ensuite'])('keeps both %s switches reachable without moving their ceiling fixtures', room => {
+    const arrival = viewsForRoom(room).find(lens => lens.id === room);
+    const vanity = viewsForRoom(room).find(lens => lens.room === room && lens.id.endsWith('-vanity'));
+    const light = getDevice(room + '-light')!;
+    const fan = getDevice(room + '-fan')!;
+    const plate = deviceHotspot(light, 'immersive', FULL_SCENE_ACCESS, arrival);
+    const exhaust = deviceHotspot(fan, 'immersive', FULL_SCENE_ACCESS, arrival);
+    expect(plate[1]).toBeCloseTo(1.312);
+    expect(exhaust).toEqual([plate[0], 1.21, plate[2]]);
+    expect(deviceHotspot(light, 'immersive', FULL_SCENE_ACCESS, vanity)[1]).toBe(1.56);
+    expect(deviceHotspot(fan, 'lower', FULL_SCENE_ACCESS)[1]).toBe(PLAN_WALL_HEIGHT);
+    expect(fan.position[1]).toBeGreaterThan(2.5);
+    expect(light.position[1]).toBeGreaterThan(2.5);
+  });
+
   it('places every authored architectural door marker within the jamb or its wall reveal', () => {
     for (const device of AUTHORED_DEVICES) {
       const door = getRoomDoor(device.id);

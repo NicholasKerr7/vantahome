@@ -2,7 +2,7 @@ import type { SuiteView } from './suiteViews';
 import type { Point } from './interiorBuilder';
 import { getDevice, getRoom } from '../data';
 import { readLightAppearance } from '../lightAppearance';
-import { readDevice, UPPER_ELEVATION, type HouseSceneProps } from './types';
+import { floorElevation, readDevice, type HouseSceneProps } from './types';
 
 // Keep the existing six-light rendering budget while giving every fill a real device owner.
 const ROOM_FILLS = [
@@ -13,6 +13,12 @@ const ROOM_FILLS = [
   { id: 'master-light', position: [10, 2.2, -14], day: 8, night: 5, distance: 8 },
   { id: 'gym-light', position: [12.5, 2.1, -4.2], day: 7, night: 7, distance: 7 },
 ] as const;
+
+const gardenFills = ['lounge', 'kitchen', 'bedroom', 'ensuite', 'guest', 'bath'].map(room => {
+  const id = 'lower-' + room + '-light';
+  const [x, , z] = getDevice(id)!.position;
+  return { id, position: [x, 2.16, z], day: 3.5, night: 4.5, distance: room === 'lounge' ? 4.5 : 3 };
+});
 
 // Reuse the out-of-view laundry fill. Coordinates are absolute, including upper landings.
 const accents: Record<string, Point> = {
@@ -40,7 +46,8 @@ function accentFill(lens: SuiteView, states: HouseSceneProps['deviceStates'], ni
 /** Bind architectural fill to the same power, dimming and color state as its fixture. */
 export function roomFillLights({ deviceStates, view, floor, night }: Pick<HouseSceneProps, 'deviceStates' | 'view' | 'floor' | 'night'>, dressing = false, lens?: SuiteView) {
   const full = view === 'exterior' || view === 'immersive';
-  return ROOM_FILLS.flatMap((fill) => {
+  const fixtures = view === 'lower' || (view === 'immersive' && floor === 'lower') ? gardenFills : ROOM_FILLS;
+  return fixtures.flatMap((fill) => {
     if (view === 'immersive' && fill.id === 'laundry-light' && lens?.setting && accents[lens.id]) {
       return [accentFill(lens, deviceStates, night)];
     }
@@ -48,7 +55,7 @@ export function roomFillLights({ deviceStates, view, floor, night }: Pick<HouseS
     const room = getRoom(device.roomId);
     if (!full && room.floor !== floor) return [];
     const light = readLightAppearance(device, readDevice(deviceStates, fill.id));
-    const elevation = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
+    const elevation = full ? floorElevation(room.floor) : 0;
     // Reuse the suite circuit for the vanity rather than introducing a seventh point light.
     const position = dressing && view === 'immersive' && fill.id === 'master-light' ? [6.215, 2.25, -13.85] : fill.position;
     return [{

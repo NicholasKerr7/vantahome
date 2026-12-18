@@ -7,14 +7,20 @@ simulation-only staging scope. Recheck volatile external state before changing i
 
 ## Hillside and garden suite — on-device checks
 
-- On the installed Preview 140, inspect Landscape and the arrival bridge.
-  Open Grounds & entry → Gate view → Entrance, try Lower terrace and the
-  six garden suite interiors, then return to Entrance. Check the tour
-  in wind and rain and repeat the stationary and moving performance runs.
-  The ground and upper cutaways still match the unchanged Blender scenes.
-- The garden suite currently shares architectural views only. A separately
-  controlled floor would require a room and access model, a new cutaway
-  and explicit device assignments before enabling any controls.
+- The user chose the browser only for the new Lower floor. Keep staging at
+  migration 035 and leave Preview 140 on the phone until a rollout is requested.
+- When requested, verify and install a compatible preview before applying
+  `036_model_lower_level.sql` on staging. Recheck existing registry state first.
+  Confirm a v6 receipt for 26 spaces and 172 authored devices, with previous
+  user fixtures, room grants and simulation revisions intact. Older clients
+  cannot accept the expanded shared catalog.
+- On a signed-in phone, test Lower → Garden lounge, terrace door travel, the
+  bedroom curtains at Half and the kitchen awning. Reopen from Devices and
+  verify the same readings. Confirm the bathroom controls, room-restricted
+  accounts, floor-specific voice commands, and fourth pavilion circuit.
+- Recheck the arrival bridge, lower terrace, rain and wind during a tour,
+  and repeat the stationary and moving performance runs. Physical iPad
+  verification remains deferred.
 
 ## Exterior cameras — revised angles after Preview 139
 

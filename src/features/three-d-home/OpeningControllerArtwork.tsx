@@ -2,7 +2,8 @@ import React, { useId, useMemo } from 'react';
 import { Animated, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PEDESTRIAN_GATE_FINS, PEDESTRIAN_GATE_ID } from '../../../packages/home-scene/src/pedestrianGate';
-import type { OpeningControllerState } from '../../../packages/home-scene/src/openingController';
+import { openingControllerVariant, type OpeningControllerState } from '../../../packages/home-scene/src/openingController';
+import { GARDEN_GLASS, GARDEN_VISTA, WALNUT_POCKET, type GardenDoorPath } from '../../../packages/home-scene/src/gardenDoorArtwork';
 import { createOpeningPositionStyles, openingControllerStyles as styles } from './OpeningControllerStyles';
 import { useDevicePositionMotion } from './useDevicePositionMotion';
 
@@ -10,7 +11,7 @@ type OpeningKind = OpeningControllerState['kind'];
 interface Props { deviceId?: string; kind: OpeningKind; position: number | null; compact: boolean; motionAllowed: boolean }
 
 /** Architectural surrounds remain still while only the authored opening mechanism moves. */
-function OpeningFrame({ kind }: { kind: OpeningKind }) {
+function OpeningFrame({ kind, sliding }: { kind: OpeningKind; sliding: boolean }) {
   const id = useId().replace(/:/g, '');
   const metal = `${id}-opening-frame`;
   return <Svg width="100%" height="100%" viewBox="0 0 260 210" aria-hidden>
@@ -18,8 +19,13 @@ function OpeningFrame({ kind }: { kind: OpeningKind }) {
       <Stop offset="0" stopColor="#CEBEDB" /><Stop offset="0.3" stopColor="#796487" />
       <Stop offset="0.7" stopColor="#31223F" /><Stop offset="1" stopColor="#B59AC9" />
     </LinearGradient></Defs>
-    <Ellipse cx={130} cy={192} rx={kind === 'door' ? 79 : 114} ry={8} fill="#08050F" opacity={0.72} />
-    {kind === 'door' ? <G>
+    <Ellipse cx={130} cy={192} rx={kind === 'door' && !sliding ? 79 : 114} ry={8} fill="#08050F" opacity={0.72} />
+    {sliding ? <G>
+      <Rect x={8} y={8} width={244} height={190} rx={8} fill="#23172E" stroke="#594565" />
+      <Rect x={12} y={11} width={236} height={183} rx={4} fill={`url(#${metal})`} />
+      <Rect x={18} y={17} width={224} height={172} fill="#110A1A" stroke="#B6A0C8" />
+      <Path d="M12 194H248L257 202H3Z" fill="#6E5A7E" stroke="#A78CBA" />
+    </G> : kind === 'door' ? <G>
       <Path d="M55 196 V8 H204 V196 L196 201 H63 Z" fill="#23172E" stroke="#594565" />
       <Rect x={65} y={11} width={130} height={183} rx={5} fill={`url(#${metal})`} />
       <Rect x={73} y={17} width={114} height={172} fill="#110A1A" stroke="#B6A0C8" />
@@ -43,6 +49,28 @@ function OpeningFrame({ kind }: { kind: OpeningKind }) {
       <Path d="M28 29 V176 M233 29 V176" stroke="#DAC5E7" opacity={0.5} />
     </G>}
   </Svg>;
+}
+
+/** Use the shared vector master for all lower-floor panels and the garden behind the glass. */
+function GardenPanel({ paths, width = 56, crop }: { paths: GardenDoorPath[]; width?: number; crop?: boolean }) {
+  return <Svg width="100%" height="100%" viewBox={`0 0 ${width} 172`} preserveAspectRatio={crop ? 'xMidYMid slice' : 'none'} aria-hidden>
+    {paths.map((path) => <Path key={path.d} {...path} />)}
+  </Svg>;
+}
+
+/** Keep both fixed panes in place, with only the two central leaves animated. */
+function GardenSlider({ motion }: { motion: ReturnType<typeof createOpeningPositionStyles> }) {
+  return <View style={styles.sliderTrack}>
+    <GardenPanel paths={GARDEN_VISTA} width={224} />
+    <View style={styles.glassPanel}><GardenPanel paths={GARDEN_GLASS.fixed} /></View>
+    <View style={[styles.glassPanel, styles.endPanel]}><GardenPanel paths={GARDEN_GLASS.fixed} /></View>
+    <Animated.View testID="opening-preview-slide-left" style={[styles.glassPanel, styles.leftPanel, motion.slideLeft]}>
+      <GardenPanel paths={GARDEN_GLASS.left} />
+    </Animated.View>
+    <Animated.View testID="opening-preview-slide-right" style={[styles.glassPanel, styles.rightPanel, motion.slideRight]}>
+      <GardenPanel paths={GARDEN_GLASS.right} />
+    </Animated.View>
+  </View>;
 }
 
 /** A side-hinged teak leaf has a handle but no invented locking control or lock-state indicator. */
@@ -109,18 +137,41 @@ function ShutterLeaf() {
   </Svg>;
 }
 
+/** Map each accepted position onto its physical track, hinge or shutter. */
+function OpeningLeaf({ variant, motion, deviceId }: {
+  variant: OpeningControllerState['variant']; motion: ReturnType<typeof createOpeningPositionStyles>; deviceId?: string;
+}) {
+  switch (variant) {
+    case 'sliding-glass': return <GardenSlider motion={motion} />;
+    case 'pocket-door': return <View style={styles.doorOpening}>
+      <Animated.View testID="opening-preview-pocket" style={[styles.layer, motion.pocket]}>
+        <GardenPanel paths={WALNUT_POCKET} width={114} />
+      </Animated.View>
+    </View>;
+    case 'glass-door': return <>
+      <View style={styles.doorOpening}><GardenPanel paths={GARDEN_VISTA} width={224} crop /></View>
+      <Animated.View testID="opening-preview-door" style={[styles.doorLeaf, motion.door]}>
+        <GardenPanel paths={GARDEN_GLASS.hinged} width={114} />
+      </Animated.View>
+    </>;
+    case 'hinged-door': return <Animated.View testID="opening-preview-door" style={[styles.doorLeaf, motion.door]}>
+      {deviceId === PEDESTRIAN_GATE_ID ? <PedestrianGateLeaf /> : <DoorLeaf />}
+    </Animated.View>;
+    case 'awning-window': return <Animated.View testID="opening-preview-window" style={[styles.windowLeaf, motion.window]}><WindowLeaf /></Animated.View>;
+    case 'roller-shutter': return <Animated.View testID="opening-preview-shutter" style={[styles.shutterLeaf, motion.garage]}><ShutterLeaf /></Animated.View>;
+  }
+}
+
 /** Only accepted positions animate; unknown state shows an empty neutral surround instead of a closed claim. */
 export function OpeningControllerArtwork({ deviceId, kind, position, compact, motionAllowed }: Props) {
   const animatedPosition = useDevicePositionMotion(position, motionAllowed);
-  const positionStyles = useMemo(() => createOpeningPositionStyles(animatedPosition), [animatedPosition]);
+  const positionStyles = useMemo(() => createOpeningPositionStyles(animatedPosition, compact), [animatedPosition, compact]);
+  const variant = openingControllerVariant(kind, deviceId);
   return <View testID="opening-preview-model" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
     style={[styles.artwork, compact && styles.artworkCompact]}>
-    <OpeningFrame kind={kind} />
-    {position === null ? <View testID="opening-preview-unknown" style={styles.unknown}><Text style={styles.unknownLabel}>—</Text></View>
-      : kind === 'door' ? <Animated.View testID="opening-preview-door" style={[styles.doorLeaf, positionStyles.door]}>
-        {deviceId === PEDESTRIAN_GATE_ID ? <PedestrianGateLeaf /> : <DoorLeaf />}
-      </Animated.View>
-        : kind === 'window' ? <Animated.View testID="opening-preview-window" style={[styles.windowLeaf, positionStyles.window]}><WindowLeaf /></Animated.View>
-          : <Animated.View testID="opening-preview-shutter" style={[styles.shutterLeaf, positionStyles.garage]}><ShutterLeaf /></Animated.View>}
+    <OpeningFrame kind={kind} sliding={variant === 'sliding-glass'} />
+    {position === null
+      ? <View testID="opening-preview-unknown" style={styles.unknown}><Text style={styles.unknownLabel}>—</Text></View>
+      : <OpeningLeaf deviceId={deviceId} variant={variant} motion={positionStyles} />}
   </View>;
 }

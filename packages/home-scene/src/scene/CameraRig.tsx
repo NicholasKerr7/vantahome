@@ -13,7 +13,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { getEntranceCamera, getExteriorPrivacyDistance, getLandscapeCamera } from './siteGeometry';
 import { getOverviewDistanceScale } from './overviewFraming';
 import { getRoom } from '../data';
-import { ROOM_POSITIONS, UPPER_ELEVATION, type HouseSceneProps } from './types';
+import { ROOM_POSITIONS, floorElevation, type HouseSceneProps } from './types';
 import { useCinematicStore } from '../cinematicStore';
 import { canPlayCinematic } from './cinematicMotion';
 import { CameraRecenterTracker } from './cameraRecenter';
@@ -52,7 +52,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
   const gl = useThree((state) => state.gl);
   const size = useThree((state) => state.size);
   // Keep flanking lamps, equipment and cabinetry in frame on tall phones.
-  const wideLens = suite && !roomOnly && (suite.setting || suite.windowId || isGuestRoom(suite.room) || isFittedRoom(suite.room));
+  const wideLens = floor === 'lower' || suite && !roomOnly && (suite.setting || suite.windowId || isGuestRoom(suite.room) || isFittedRoom(suite.room));
   const extraAngle = wideLens ? MathUtils.clamp((0.69 - size.width / Math.max(1, size.height)) * 72, 0, 15) : 0;
   const defaultFov = view === 'immersive' ? 72 + extraAngle : 42;
   const destination = useRef(new Vector3(27, 23, 14));
@@ -219,7 +219,7 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       if (lens) {
         const eye = portrait && lens.portraitEye ? lens.portraitEye : lens.eye;
         const aim = portrait && lens.portraitAim ? lens.portraitAim : lens.aim;
-        const elevation = cameraFloor === 'upper' && cameraRoomId !== 'grounds' ? UPPER_ELEVATION : 0;
+        const elevation = cameraRoomId === 'grounds' ? 0 : floorElevation(cameraFloor);
         destination.current.set(eye[0], eye[1] + elevation, eye[2]);
         target.current.set(aim[0], aim[1] + elevation, aim[2]);
       }
@@ -251,7 +251,17 @@ export function CameraRig({ view, floor, roomId, reducedMotion, suspended, roomO
       const bounds = getRoom(cameraRoomId).bounds;
       const distance = getOverviewDistanceScale(size.width, size.height);
       const isOverview = !roomOnly && (cameraRoomId === 'living' || cameraRoomId === 'family');
-      if (!isOverview && bounds) {
+      if (view === 'lower' && !roomOnly && cameraRoomId === 'lower-lounge') {
+        // The walkout is long and narrow. Rotate the orbit across its long axis on wide tablets.
+        const aspect = size.width / Math.max(size.height, 1);
+        const angle = MathUtils.smoothstep(aspect, 0.52, 1.62) * 1.08 + 0.22;
+        const spanX = 4.4 * Math.cos(angle) + 16.25 * Math.sin(angle);
+        const spanZ = 16.25 * Math.cos(angle) + 4.4 * Math.sin(angle);
+        const radius = Math.max(spanX / aspect, spanZ * 0.88) * 1.69 + 2;
+        target.current.set(17.96, 0, -8.92);
+        destination.current.set(17.96 + Math.sin(angle) * radius * 0.54,
+          radius * 0.84, -8.92 + Math.cos(angle) * radius * 0.54);
+      } else if (!isOverview && bounds) {
         // A fitted room plan keeps individual bedside/ceiling controls apart on phones.
         // Keep the orbit on the same side of the lot so the half turn is visible in plan.
         const [centerX, , centerZ] = houseWorldPoint([(bounds[0] + bounds[1]) / 2, 0, (bounds[2] + bounds[3]) / 2]);

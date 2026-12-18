@@ -1,13 +1,13 @@
 import type { SceneAccess } from '../sceneAccess';
 import type { LiveEnvironment } from '../environment/useLiveEnvironment';
 import siteLayout from '../site-layout.json';
-import { ROOMS } from '../data';
+import { ROOMS, type FloorId, type ViewId } from '../data';
 import type { DeviceState } from '../state';
 import type { PavilionEnergyFlow } from './pavilionEnergyFlow';
 export type { DeviceState } from '../state';
 
-export type HouseView = 'exterior' | 'ground' | 'upper' | 'immersive';
-export type HouseFloor = 'ground' | 'upper';
+export type HouseView = ViewId;
+export type HouseFloor = FloorId;
 
 export interface HouseSceneProps {
   access?: SceneAccess;
@@ -40,10 +40,16 @@ export interface RoomPosition {
 }
 
 export const UPPER_ELEVATION = 2.9464;
+export const LOWER_ELEVATION = -3.05;
+
+/** Only the complete house stacks slabs. Each plan, placement and saved fixture uses local heights. */
+export function floorElevation(floor: FloorId): number {
+  return floor === 'lower' ? LOWER_ELEVATION : floor === 'upper' ? UPPER_ELEVATION : 0;
+}
 
 /** Coordinates remain in the exported model's metre-based, Y-up space. */
 export const ROOM_POSITIONS: Record<string, RoomPosition> = Object.fromEntries(ROOMS.map((room) => {
-  const elevation = room.floor === 'upper' ? UPPER_ELEVATION : 0;
+  const elevation = floorElevation(room.floor);
   return [room.id, { floor: room.floor, center: room.id === 'grounds' ? [siteLayout.runtime.gate.position[0], siteLayout.runtime.gate.position[2]] : room.center,
     eye: [room.eye[0], room.eye[1] + elevation, room.eye[2]], look: [room.look[0], room.look[1] + elevation, room.look[2]] }];
 }));

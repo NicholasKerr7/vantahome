@@ -22,7 +22,8 @@ export function TelevisionDisplay({
   reducedMotion,
   canAnimate,
   pedestalHeight = 0,
-}: Omit<EffectProps, 'device'> & { pedestalHeight?: number }) {
+  garden = false,
+}: Omit<EffectProps, 'device'> & { pedestalHeight?: number; garden?: boolean }) {
   const material = useRef<ShaderMaterial & { uniforms: ReturnType<typeof createTelevisionUniforms> }>(null);
   // React Three Fiber may copy uniform props; animate the mounted material's actual uniforms.
   const [uniforms] = useState(() => createTelevisionUniforms(state.on));
@@ -30,8 +31,8 @@ export function TelevisionDisplay({
     if (material.current) advanceTelevisionDisplay(material.current.uniforms, state, delta, reducedMotion, canAnimate.current);
   });
   return (
-    <mesh position={[0, 0.3475 + pedestalHeight, 0.024]}>
-      <planeGeometry args={[1.235, 0.695]} />
+    <mesh position={garden ? [0, 0.3, 0.003] : [0, 0.3475 + pedestalHeight, 0.024]}>
+      <planeGeometry args={garden ? [0.982, 0.566] : [1.235, 0.695]} />
       <shaderMaterial
         ref={material}
         uniforms={uniforms}
@@ -264,6 +265,7 @@ export function DeviceEffects(props: EffectProps) {
         state={props.state}
         reducedMotion={props.reducedMotion}
         canAnimate={props.canAnimate}
+        garden={props.device.id === 'lower-lounge-tv'}
         pedestalHeight={props.device.templateDeviceId === 'family-tv' ? 0.125 : 0}
       />
     );

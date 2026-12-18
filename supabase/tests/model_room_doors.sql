@@ -66,13 +66,17 @@ select pg_temp.login(1);
 delete from devices where id=pg_temp.d('bath-2-door');
 select append_model_room_doors(pg_temp.x(201));
 select is((select count(*) from devices where id=pg_temp.d('bath-2-door')),0::bigint,'deleted new door never reappears on retry');
-select is((create_model_simulation(pg_temp.x(201))->>'catalogVersion'),'5','public retry returns current receipt');
+select is((create_model_simulation(pg_temp.x(201))->>'catalogVersion'),'6','public retry returns current receipt');
 
 -- A prepared v2 home already sharing simulation state receives the new fixtures exactly once.
 select ok(not has_function_privilege('authenticated','public.append_model_bedroom_treatments(uuid)','execute'),'treatment installer is private');
 select is((select count(*) from devices where home_id=pg_temp.x(201) and metadata->>'catalogVersion'='3' and simulation_only),16::bigint,'six curtain motors and ten windows');
-select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(201) and model_device_id like '%-curtains' and state='{"on":true,"level":100}' and revision=1),6::bigint,'curtains start parted');
-select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(201) and model_device_id like '%-window%' and state='{"on":false,"level":0}' and revision=1),10::bigint,'bedroom windows start shut');
+select is((select count(*) from household_simulation_devices s join devices d on d.id = s.device_id
+  where s.home_id=pg_temp.x(201) and d.metadata->>'catalogVersion'='3' and s.model_device_id like '%-curtains'
+  and s.state='{"on":true,"level":100}' and s.revision=1),6::bigint,'curtains start parted');
+select is((select count(*) from household_simulation_devices s join devices d on d.id = s.device_id
+  where s.home_id=pg_temp.x(201) and d.metadata->>'catalogVersion'='3' and s.model_device_id like '%-window%'
+  and s.state='{"on":false,"level":0}' and s.revision=1),10::bigint,'bedroom windows start shut');
 select is((select revision from household_simulation_devices where device_id=pg_temp.d('entry-door')),9::bigint,'upgrading preserves unrelated settings');
 select pg_temp.login(4);
 select ok(can_read_household_simulation_device(pg_temp.x(201),pg_temp.d('bedroom-1-curtains'),'bedroom-1-curtains'),'assigned curtains visible');
@@ -90,23 +94,23 @@ select append_model_room_doors(pg_temp.x(203));
 select is((select count(*) from rooms where home_id=pg_temp.x(203)),0::bigint,'unprepared home remains untouched');
 
 -- The enlarged catalog retains the full 32-fixture allowance with bounded server batches.
-select is((create_model_simulation(pg_temp.x(204))->>'deviceCount'),'142','new homes include all doors through the original owner setup');
+select is((create_model_simulation(pg_temp.x(204))->>'deviceCount'),'172','new homes include all doors through the original owner setup');
 insert into devices(home_id,room_id,name,kind,model_device_id,simulation_only)
  select pg_temp.x(204),r.id,'Added light '||n,'light','placed-light-'||n,true
  from rooms r cross join generate_series(1,32)n where r.home_id=pg_temp.x(204) and r.model_room_id='living';
 set local role authenticated;
-select lives_ok($$select enable_household_simulation(pg_temp.x(204),pg_temp.x(504),(select jsonb_object_agg(model_device_id,jsonb_build_object('on',kind in('gas-meter','gas-leak'),'level',0)) from devices where home_id=pg_temp.x(204)))$$,'shared setup supports 142 authored and 32 additional devices');
+select lives_ok($$select enable_household_simulation(pg_temp.x(204),pg_temp.x(504),(select jsonb_object_agg(model_device_id,jsonb_build_object('on',kind in('gas-meter','gas-leak'),'level',0)) from devices where home_id=pg_temp.x(204)))$$,'shared setup supports 172 authored and 32 additional devices');
 reset role;
-select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(204)),174::bigint,'every bounded fixture receives one shared revision');
+select is((select count(*) from household_simulation_devices where home_id=pg_temp.x(204)),204::bigint,'every bounded fixture receives one shared revision');
 -- A full-catalog edit and the first oversized request exercise both sides of the batch limit.
 set local role authenticated;
 select lives_ok($$select patch_household_simulation(pg_temp.x(204),pg_temp.x(505),pg_temp.x(901),'command',
   (select jsonb_agg(jsonb_build_object('modelDeviceId',model_device_id,'deviceId',device_id,
     'expectedRevision',revision,'state',state)) from household_simulation_devices where home_id=pg_temp.x(204)))$$,
-  'a complete 174-device shared update fits the catalog limit');
+  'a complete 204-device shared update fits the catalog limit');
 select throws_ok($$select patch_household_simulation(pg_temp.x(204),pg_temp.x(506),pg_temp.x(901),'command',
-  (select jsonb_agg(n) from generate_series(1,175)n))$$,
-  '22023','Choose a valid simulation update','175 updates are rejected before device lookup');
+  (select jsonb_agg(n) from generate_series(1,205)n))$$,
+  '22023','Choose a valid simulation update','205 updates are rejected before device lookup');
 reset role;
 select * from finish();
 rollback;

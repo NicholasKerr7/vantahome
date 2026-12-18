@@ -1,3 +1,4 @@
+import { lowerFixtures } from './lowerFixtures';
 import source from '../device-geometry.json';
 import type { DeviceDefinition } from '../data';
 
@@ -97,7 +98,11 @@ export function validateFixtureLibrary(value: unknown): FixtureLibrary {
   }
   return value as unknown as FixtureLibrary;
 }
-export const FIXTURE_LIBRARY = validateFixtureLibrary(source);
+const baseLibrary = validateFixtureLibrary(source);
+export const FIXTURE_LIBRARY: FixtureLibrary = {
+  ...baseLibrary,
+  devices: { ...baseLibrary.devices, ...lowerFixtures(baseLibrary.devices) },
+};
 
 /** A placed TV needs its own shell because the original television body lives inside the house GLB. */
 const PLACED_TELEVISION: FixtureGeometry = {

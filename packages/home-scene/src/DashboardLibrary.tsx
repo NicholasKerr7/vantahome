@@ -1,7 +1,7 @@
 import { canNavigateSceneRoom, canViewSceneRoom, canViewSceneDevice } from './sceneAccess';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
-import { DEVICES, ROOMS, getRoom, type DeviceDefinition, type DeviceId, type RoomDefinition } from './data';
+import { DEVICES, ROOMS, getRoom, roomLocation, type DeviceDefinition, type DeviceId, type RoomDefinition } from './data';
 import { deviceCardIcon } from './DeviceControlCard';
 import { deviceMatchesQuery } from './deviceBrowserSearch';
 import { deviceStatus } from './deviceCapabilities';
@@ -48,7 +48,7 @@ function LibraryRoomCard({ room, selected, onSelect }: { room: RoomDefinition; s
   const count = DEVICES.filter((device) => device.roomId === room.id && canViewSceneDevice(access, device.id)).length;
   return <button className="library-item library-space-card has-cinematic-artwork" data-library-room={room.id} aria-current={selected ? 'true' : undefined} onClick={onSelect}>
     <CinematicArtwork artwork={roomArtwork(room)} />
-    <span className="library-card-top"><span className="library-card-symbol"><Icon size={22} strokeWidth={1.4} aria-hidden="true" /></span><span className="library-card-location">{room.outdoor ? 'Outdoors' : `${room.floor === 'ground' ? 'Ground' : 'Upper'} floor`}</span></span>
+    <span className="library-card-top"><span className="library-card-symbol"><Icon size={22} strokeWidth={1.4} aria-hidden="true" /></span><span className="library-card-location">{roomLocation(room)}</span></span>
     <span className="library-card-identity"><strong>{room.name}</strong></span>
     <span className="library-card-footer"><span>{canViewSceneRoom(access, room.id) ? `${count} ${count === 1 ? 'device' : 'devices'}` : room.outdoor ? 'Exterior overview' : 'Layout only'}</span><span className="library-card-destination">Explore<ChevronRight size={14} aria-hidden="true" /></span></span>
   </button>;
@@ -80,7 +80,16 @@ export function DashboardLibrary({ environment, onEnvironment, view, onClose, on
   const roomsView = view === 'rooms' || view === 'assigned-rooms';
   const assignedOnly = view === 'assigned-rooms';
   const search = query.trim().toLocaleLowerCase();
-  const rooms = ROOMS.filter((room) => (assignedOnly ? canViewSceneRoom(access, room.id) : canNavigateSceneRoom(access, room.id)) && `${room.name} ${room.floor} ${room.outdoor ? 'outdoors' : ''}`.toLocaleLowerCase().includes(search)).sort((a, b) => Number(canViewSceneRoom(access, b.id)) - Number(canViewSceneRoom(access, a.id)));
+  const activeLocation = roomLocation(getRoom(roomId));
+  // Keep assigned cards first, then lead with the selected floor for direct access on phones.
+  const roomPriority = (room: RoomDefinition) => {
+    const assigned = canViewSceneRoom(access, room.id);
+    const nearby = roomLocation(room) === activeLocation;
+    return (assigned ? 0 : 2) + (nearby ? 0 : 1);
+  };
+  const rooms = ROOMS.filter((room) => (assignedOnly ? canViewSceneRoom(access, room.id) : canNavigateSceneRoom(access, room.id))
+    && `${room.name} ${roomLocation(room)}`.toLocaleLowerCase().includes(search))
+    .sort((a, b) => roomPriority(a) - roomPriority(b));
   const devices = DEVICES.filter((device) => canViewSceneDevice(access, device.id) && deviceMatchesQuery(device, search));
   const roomPage = paginateItems(rooms, requestedPage, pageSize);
   const devicePage = paginateItems(devices, requestedPage, pageSize);

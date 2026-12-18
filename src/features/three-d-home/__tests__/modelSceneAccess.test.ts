@@ -1,3 +1,4 @@
+import { AUTHORED_DEVICES, ROOMS } from '../../../../packages/home-scene/src/data';
 import { createEnergyRuntime } from '../../../../packages/home-scene/src/energySimulation';
 import { createStore } from 'zustand/vanilla';
 import { useHomeStore, type HomeState, type HouseholdMember } from '../../../store/useHomeStore';
@@ -83,6 +84,50 @@ test('camera hotspots require explicit bindings, room access and live permission
   expect(current().deviceIds).toEqual(['entry-camera', 'drive-camera', 'terrace-camera']);
   state.roomMembers = [];
   expect(current().deviceIds).toEqual([]);
+});
+
+test('an owner receives lower controls only after the registry supplies their exact room and device bindings', () => {
+  const state = account('Owner');
+  const registry = ROOMS.map(({ id, name }) => ({ id: 'registered-' + id, modelRoomId: id, name }));
+  state.rooms = registry.slice(0, 20);
+  state.devices = AUTHORED_DEVICES.map(({ id, roomId, name, kind }) => ({
+    id: 'registered-' + id, modelDeviceId: id, roomId: 'registered-' + roomId, name, kind, simulationOnly: true, isOn: false,
+  }));
+  const legacy = resolveModelSceneAccess(state, 'production');
+  expect(legacy.roomIds).toHaveLength(20);
+  expect(legacy.deviceIds).toHaveLength(142);
+  expect(legacy.controllableDeviceIds).not.toContain('lower-lounge-light');
+  state.rooms = registry;
+  const upgraded = resolveModelSceneAccess(state, 'production');
+  expect(upgraded.fullHome).toBe(true);
+  expect(upgraded.roomIds).toHaveLength(26);
+  expect(upgraded.deviceIds).toHaveLength(172);
+  expect(upgraded.controllableDeviceIds).toContain('lower-lounge-light');
+});
+
+test('garden layout consent never promotes a grounds grant or grants entry control', () => {
+  const state = account('Tenant');
+  state.household[0].shareInteriorLayout = true;
+  state.rooms = [
+    { id: 'room-a', name: 'Grounds', modelRoomId: 'grounds' },
+    { id: 'room-b', name: 'Guest room', modelRoomId: 'lower-guest' },
+    { id: 'room-c', name: 'Terrace', modelRoomId: 'lower-lounge' },
+    { id: 'room-d', name: 'Entrance', modelRoomId: 'lower-kitchen' },
+  ];
+  state.devices = [
+    ['room-b', 'lower-guest-door'], ['room-c', 'lower-lounge-door'], ['room-d', 'lower-kitchen-door'],
+  ].map(([roomId, modelDeviceId]) => ({
+    id: 'registered-' + modelDeviceId, roomId, modelDeviceId, name: 'Guest door', kind: 'door', simulationOnly: true, isOn: false,
+  }));
+  expect(resolveModelSceneAccess(state, 'production')).toMatchObject({
+    interiorLayout: true, fullHome: false, roomIds: ['grounds'], deviceIds: [], controllableDeviceIds: [],
+  });
+  state.roomMembers = [{ memberId: 'person', roomIds: ['room-b', 'room-c', 'room-d'] }];
+  const assigned = resolveModelSceneAccess(state, 'production');
+  expect(assigned.controllableDeviceIds).toEqual(['lower-guest-door']);
+  expect(assigned.deviceIds).toHaveLength(3);
+  state.roomMembers = [];
+  expect(resolveModelSceneAccess(state, 'production').controllableDeviceIds).toEqual([]);
 });
 
 test('Member can operate authored interior doors without gaining exterior entry control', () => {

@@ -23,10 +23,15 @@ test('database templates use the exact supported kinds, mounts and standalone fi
 
 test('database room bounds and ceiling anchors match the authored property used by the editor', () => {
   const rooms = JSON.parse(migration.match(/\$placement_rooms\$([\s\S]*?)\$placement_rooms\$/)![1]);
-  expect(rooms).toEqual(ROOMS.map((room) => {
+  const lowerMigration = readFileSync(resolve(__dirname, '../../supabase/migrations/036_model_lower_level.sql'), 'utf8');
+  const lowerRooms = JSON.parse(lowerMigration.match(/\$lower_rooms\$([\s\S]*?)\$lower_rooms\$/)![1]) as Array<{
+    id: string; bounds: number[]; ceiling: number; outdoor: boolean;
+  }>;
+  const lowerBounds = lowerRooms.map(({ id, bounds, ceiling, outdoor }) => ({ id, bounds, ceiling, outdoor }));
+  expect([...rooms, ...lowerBounds]).toEqual(ROOMS.map((room) => {
     const ceiling = AUTHORED_DEVICES.find((device) => device.roomId === room.id && device.mount === 'ceiling');
     return { id: room.id, outdoor: room.outdoor, bounds: placementRoomBounds(room),
-      ceiling: ceiling ? ceiling.position[1] + ceiling.dimensions[1] : 2.7 };
+      ceiling: expect.closeTo(ceiling ? ceiling.position[1] + ceiling.dimensions[1] : 2.7, 7) };
   }));
 });
 

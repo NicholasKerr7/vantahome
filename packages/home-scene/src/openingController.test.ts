@@ -14,6 +14,10 @@ import { createDefaultState, parseStoredState, STORAGE_VERSION, useHomeStore } f
 
 const fixtures = [
   ['door', 'entry-door', 'hinged-door'],
+  ['door', 'lower-lounge-door', 'sliding-glass'],
+  ['door', 'lower-kitchen-door', 'glass-door'],
+  ['door', 'lower-bedroom-door', 'pocket-door'],
+  ['window', 'lower-kitchen-window', 'awning-window'],
   ['garage', 'utility-shutter', 'roller-shutter'],
   ['window', 'kitchen-window', 'awning-window'],
 ] as const;

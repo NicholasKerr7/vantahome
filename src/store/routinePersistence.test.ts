@@ -213,6 +213,31 @@ it('allows a gate trigger for an owner, but no automatic gate action directly or
   expect(selectRoutines(useHomeStore.getState())).toMatchObject([{ ...trigger, id, simulationOnly: true }]);
 });
 
+it('restores a paused garden bedroom light routine without allowing automatic exterior entry', async () => {
+  const scope = await signIn();
+  const data = snapshot('alice', 'Owner');
+  data.rooms = ROOMS.filter(room => room.floor === 'lower').map(({ id, name }) => ({ id: `room-${id}`, modelRoomId: id, name }));
+  data.devices = DEVICES.filter(device => device.roomId.startsWith('lower-')).map(({ id, name, roomId, kind }) => ({
+    id: `device-${id}`, modelDeviceId: id, name, kind, roomId: `room-${roomId}`, simulationOnly: true, isOn: false,
+  }));
+  expect(applyMembershipSnapshot(data)).toBe(true);
+  const lamp = data.devices.find(device => device.modelDeviceId === 'lower-bedroom-bedside')!;
+  const plan = deviceRoutinePreset(lamp, 'daily');
+  const id = await persistRoutineChange({ type: 'create', draft: plan }, scope);
+  await persistRoutineChange({ type: 'toggle', id }, scope);
+  await hydrateHomeAccount('alice');
+  expect(applyMembershipSnapshot(data)).toBe(true);
+  expect(selectRoutines(useHomeStore.getState())).toMatchObject([{ ...plan, id, enabled: false, simulationOnly: true }]);
+  const restored = homeEditorScope(useHomeStore.getState());
+  for (const opening of ['lower-kitchen-door', 'lower-lounge-door']) {
+    const device = data.devices.find(item => item.modelDeviceId === opening)!;
+    expect(deviceRoutineOptions(device)).toEqual(['active', 'inactive']);
+    const actions: RoutineDraft['actions'] = [{ type: 'toggle', deviceId: device.id, on: true }];
+    await expect(persistRoutineChange({ type: 'update', id, draft: { actions } }, restored)).rejects.toThrow('simulation devices');
+  }
+  expect(selectRoutines(useHomeStore.getState())).toMatchObject([{ ...plan, id, enabled: false }]);
+});
+
 it('keeps a legacy schedule intact after a failed edit and promotes it exactly once on retry', async () => {
   const scope = await signIn();
   await useHomeStore.setState({ rules: [{ id: 'old', name: 'Original', enabled: true,

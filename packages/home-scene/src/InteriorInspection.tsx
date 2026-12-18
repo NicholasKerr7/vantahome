@@ -19,10 +19,23 @@ export function useInteriorView() {
   return useContext(InteriorContext);
 }
 
+/** Keep room entrances easy to reach above the lower floor's individual detail lenses. */
+function ViewOptions({ room }: { room: string }) {
+  const lenses = viewsForRoom(room);
+  /** Preserve authored labels and IDs so native pickers and keyboard selection agree. */
+  const option = ({ id, label }: SuiteView) => <option key={id} value={id}>{label}</option>;
+  if (!room.startsWith('lower-')) return lenses.map(option);
+  return <>
+    <optgroup label="Garden rooms">{lenses.filter((lens) => lens.id === lens.room).map(option)}</optgroup>
+    <optgroup label="Detail views">{lenses.filter((lens) => lens.id !== lens.room).map(option)}</optgroup>
+  </>;
+}
+
 /** Keep lens changes local and use ordinary, permission-checked navigation across rooms. */
-export function InteriorInspection({ room, showControls, children }: {
+export function InteriorInspection({ room, showControls, heading, children }: {
   room: string | null;
   showControls: boolean;
+  heading: ReactNode;
   children: ReactNode;
 }) {
   const [previousRoom, setPreviousRoom] = useState(room);
@@ -41,25 +54,28 @@ export function InteriorInspection({ room, showControls, children }: {
     setPreviousRoom(lens.room);
     setView({ ...view, suite: lens });
   }
-  const options = viewsForRoom(room).map(({ id, label }) => <option key={id} value={id}>{label}</option>);
   const suitePicker = room === 'master' || room?.startsWith('bedroom-') || room?.startsWith('bath-');
-  return <InteriorContext.Provider value={view}>
-    {children}
-    {room && showControls && <div className="interior-tools">
-      <div className="interior-lenses" role="group" aria-label="Room viewpoints">
-        {view.suite && <label className="interior-picker">
-          <span aria-hidden="true">{view.suite.label}</span>
-          <ChevronDown size={15} aria-hidden="true" />
-          <select aria-label={suitePicker ? 'Suite viewpoint' : 'Room viewpoint'} value={view.suite.id} onChange={(event) => chooseView(event.target.value)}>
-            {room === 'grounds' ? <>{options[0]}<optgroup label="Lower level">{options.slice(1)}</optgroup></> : options}
-          </select>
-        </label>}
-        {(!view.suite?.setting || view.suite.markerId) && <button type="button" aria-label="Device markers" aria-pressed={view.markers}
-          title={view.markers ? 'Hide device markers' : 'Show device markers'}
-          onClick={() => setView({ ...view, markers: !view.markers })}>
-          {view.markers ? <Eye size={18} aria-hidden="true" /> : <EyeOff size={18} aria-hidden="true" />}
-        </button>}
-      </div>
+  // Share a single row so long room names can wrap before reaching the picker.
+  const controlsVisible = room && showControls;
+  const header = <div className="viewport-top">
+    {heading}
+    {controlsVisible && <div className="interior-lenses" role="group" aria-label="Room viewpoints">
+      {view.suite && <label className="interior-picker">
+        <span aria-hidden="true">{view.suite.label}</span>
+        <ChevronDown size={15} aria-hidden="true" />
+        <select aria-label={suitePicker ? 'Suite viewpoint' : 'Room viewpoint'} value={view.suite.id} onChange={(event) => chooseView(event.target.value)}>
+          <ViewOptions room={room} />
+        </select>
+      </label>}
+      {(!view.suite?.setting || view.suite.markerId) && <button type="button" aria-label="Device markers" aria-pressed={view.markers}
+        title={view.markers ? 'Hide device markers' : 'Show device markers'}
+        onClick={() => setView({ ...view, markers: !view.markers })}>
+        {view.markers ? <Eye size={18} aria-hidden="true" /> : <EyeOff size={18} aria-hidden="true" />}
+      </button>}
     </div>}
+  </div>;
+  return <InteriorContext.Provider value={view}>
+    {controlsVisible ? <div className="interior-tools">{header}</div> : header}
+    {children}
   </InteriorContext.Provider>;
 }

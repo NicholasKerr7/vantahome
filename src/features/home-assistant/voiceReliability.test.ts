@@ -175,7 +175,10 @@ test.each(['Actually, make it -1%.', 'Actually, make it 101%.'])(
 test('clarifies a curtain request by permitted bedroom and retains only that motor for corrections', () => {
   const context = reliabilityContext();
   const pending = resolveVoiceConversation('close the curtains', context, null, now);
-  expect(pending.clarification?.choices).toHaveLength(6);
+  expect(pending.clarification?.choices).toHaveLength(7);
+  const garden = resolveVoiceConversation('the garden bedroom', context, pending.memory, now + 1);
+  expect(garden.resolution).toMatchObject({ kind: 'command',
+    command: { type: 'position', deviceIds: ['lower-bedroom-curtains'], value: 0 } });
   const selected = resolveVoiceConversation('the north west bedroom', context, pending.memory, now + 1);
   expect(selected.resolution).toMatchObject({ kind: 'command',
     command: { type: 'position', deviceIds: ['bedroom-4-curtains'], value: 0 } });

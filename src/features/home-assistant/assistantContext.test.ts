@@ -1,11 +1,11 @@
 import { createDefaultSimulationSnapshot } from '../../../packages/home-scene/src/simulationBridgeProtocol';
-import { createDefaultDevicePlacement, replaceRuntimeDevices } from '../../../packages/home-scene/src/devicePlacement';
+import { createDefaultDevicePlacement, MAX_RUNTIME_DEVICES, replaceRuntimeDevices } from '../../../packages/home-scene/src/devicePlacement';
 import { resolveModelSceneAccess } from '../three-d-home/modelSceneAccess';
 import { synchronizeRuntimeDeviceCatalog } from '../three-d-home/runtimeDeviceCatalog';
 import type { ControlSnapshot } from '../three-d-home/simulationControlClient';
 import { virtualSceneHome } from '../scenes/sceneTestFixtures';
 import type { HomeState } from '../../store/useHomeStore';
-import type { ConciergeResponse } from '../../../shared/home-concierge/contract';
+import { isComfortKind, MAX_CONCIERGE_DEVICES, type ConciergeResponse } from '../../../shared/home-concierge/contract';
 import { assistantAuthorizationFingerprint, assistantContextIsCurrent, assistantSceneDraft, buildAssistantContext } from './assistantContext';
 
 const now = Date.now();
@@ -79,7 +79,7 @@ test('a selected registered room narrows every reading, count and request while 
   expect(assistantContextIsCurrent(context, home, now)).toBe(true);
 });
 
-test.each(['', 'living', 'registry-room:master', 'not-a-room'])('Guest selection %s fails closed without borrowing layout access', (roomId) => {
+test.each(['', 'living', 'registry-room:master', 'registry-room:lower-bedroom', 'not-a-room'])('Guest selection %s fails closed without borrowing layout access', (roomId) => {
   const home = guestHome();
   home.household[0].shareInteriorLayout = true;
   const context = buildAssistantContext(home, snapshot(home), now, { roomId });
@@ -233,4 +233,21 @@ test('includes a saved custom fixture by its admitted binding and preserves its 
     const response: ConciergeResponse = { ...proposal(), deviceIds: [id], scene: { ...proposal().scene!, actions: [{ deviceId: id, values: { brightness: 30 } }] } };
     expect(assistantSceneDraft(response, context, home, reading, now)?.actions).toEqual([{ type: 'patch', deviceId: id, patch: { brightness: 30 } }]);
   } finally { replaceRuntimeDevices([]); }
+});
+
+test('the full comfort directory includes all six garden rooms and has space for every optional device', () => {
+  const home = virtualSceneHome();
+  const reading = snapshot(home);
+  const context = buildAssistantContext(home, reading, now);
+  const expected = home.devices.filter(device => isComfortKind(device.kind));
+  expect(context.requestContext?.devices).toHaveLength(expected.length);
+  expect(expected.length + MAX_RUNTIME_DEVICES).toBeLessThanOrEqual(MAX_CONCIERGE_DEVICES);
+  const rooms = home.rooms.filter(room => room.modelRoomId?.startsWith('lower-'));
+  expect(rooms).toHaveLength(6);
+  for (const room of rooms) {
+    const scoped = buildAssistantContext(home, reading, now, { roomId: room.id });
+    expect(scoped.available).toBe(true);
+    expect(scoped.scopeLabel).toBe(room.name);
+    expect(scoped.devices.map(device => device.id)).toEqual(expected.filter(device => device.roomId === room.id).map(device => device.id));
+  }
 });

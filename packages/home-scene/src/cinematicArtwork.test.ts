@@ -18,6 +18,25 @@ describe('cinematic reference selection', () => {
     expect(deviceArtwork({ kind: 'fan', modelDeviceId: 'bath-2-fan' })).toBe('device-ventilation');
   });
 
+  it.each([
+    ['lower-lounge', 'Garden lounge', 'room-living'],
+    ['lower-kitchen', 'Garden kitchen', 'room-kitchen'],
+    ['lower-bedroom', 'Garden bedroom', 'room-bedroom'],
+    ['lower-guest', 'Garden guest room', 'room-bedroom'],
+    ['lower-ensuite', 'Garden en suite', 'room-bathroom'],
+    ['lower-bath', 'Garden guest bath', 'room-bathroom'],
+  ])('uses the correct interior artwork for %s, including renamed account rooms', (id, name, artwork) => {
+    expect(roomArtwork({ id: 'registered', modelRoomId: id, name: 'My garden' })).toBe(artwork);
+    expect(roomArtwork({ name })).toBe(artwork);
+    expect(sceneArtwork({ name: `${name} relaxation` })).toBe(artwork);
+  });
+
+  it('keeps landscaping distinct from extraction on the new level', () => {
+    expect(roomArtwork({ name: 'Garden' })).toBe('room-grounds');
+    expect(roomArtwork({ name: 'Garden suite' })).toBe('room-bedroom');
+    expect(deviceArtwork({ kind: 'fan', modelDeviceId: 'lower-ensuite-fan', name: 'Air' })).toBe('device-ventilation');
+  });
+
   it('keeps actual preset identity ahead of editable scene names', () => {
     expect(sceneArtwork({ name: 'Morning', modelPreset: 'night' })).toBe('mood-night');
     expect(sceneArtwork({ name: 'Movie', modelPreset: 'away' })).toBe('mood-away');

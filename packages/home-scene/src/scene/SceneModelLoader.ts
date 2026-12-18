@@ -59,7 +59,7 @@ export class SceneModelLoader extends GLTFLoader {
 
 /** Fiber caches failed requests under the full key, including paired landscape loads. */
 export function clearSceneModels(): void {
-  for (const name of ['ground', 'upper', 'exterior']) useLoader.clear(SceneModelLoader, name);
+  for (const name of ['lower', 'ground', 'upper', 'exterior']) useLoader.clear(SceneModelLoader, name);
   useLoader.clear(SceneModelLoader, ['landscape', 'gate']);
   useLoader.clear(SceneModelLoader, ['landscape', 'exterior']);
 }

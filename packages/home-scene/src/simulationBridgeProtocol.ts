@@ -4,7 +4,7 @@ import { synchronizeEnergyInputs, parseEnergyRuntime, type EnergyRuntime } from 
 import { ENERGY_REVIEW_KEY_LIMIT } from './energySupplyReview';
 import { GATE_DEVICE_ID } from './gateSafetySimulation';
 import { restoreSafetySimulation, synchronizeSafetySimulation } from './safetySimulation';
-import { AUTHORED_DEVICES, DEVICES, getDevice, isPositionDevice, type DeviceDefinition } from './data';
+import { AUTHORED_DEVICES, DEVICES, getDevice, getRoom, isPositionDevice, type DeviceDefinition } from './data';
 import { buildRuntimeDeviceDefinitions, parseRuntimePlacedDevices, type RuntimePlacedDevice } from './devicePlacement';
 import { validateStoredSetting } from './deviceCapabilities';
 import { GAS_DEVICE_IDS, isGasDevice } from './gasSimulation';
@@ -16,6 +16,9 @@ import { parseSceneAccess, type SceneAccess } from './sceneAccess';
 export type { DeviceState, DeviceStates, SettingValue } from './simulationTypes';
 export const SIMULATION_CHANNEL = 'vantahome-simulation';
 export const MAX_SIMULATION_MESSAGE_LENGTH = 80 * 1024;
+const lowerFixtureIds = AUTHORED_DEVICES
+  .filter((device) => getRoom(device.roomId).floor === 'lower')
+  .map((device) => device.id);
 
 export interface SimulationSnapshot {
   deviceStates: DeviceStates;
@@ -176,11 +179,12 @@ export function parseStoredSimulationSnapshotMessage(input: unknown): Simulation
   const envelope = readEnvelope(input);
   if (!envelope || envelope.type !== 'snapshot' || !isRecord(envelope.state) || !isRecord(envelope.state.deviceStates)) return null;
   const previous = envelope.state.deviceStates;
-  // Backfill only the known gas, door, bedroom treatment, gate and exterior camera additions.
-  // Missing older fixtures or placed devices still indicate an invalid save;
-  // migration never repairs their values or creates additional access grants.
+  // The garden suite shipped as a single group. Never silently replace a missing
+  // lower device in a newer cache, or backfill a household's placed devices.
+  const predatesLowerFloor = lowerFixtureIds.every((id) => !Object.hasOwn(previous, id));
   const addedIds = new Set<string>([
     ...Object.values(GAS_DEVICE_IDS), ...BEDROOM_TREATMENT_IDS, ...ROOM_DOORS.map((door) => door.id), PEDESTRIAN_GATE_ID, ...ADDED_CAMERA_IDS,
+    ...(predatesLowerFloor ? lowerFixtureIds : []),
   ]);
   const placements = Object.hasOwn(envelope, 'placements') ? parseRuntimePlacedDevices(envelope.placements) : [];
   if (!placements) return null;

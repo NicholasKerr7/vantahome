@@ -15,6 +15,10 @@ let hidden = false;
 const media = Object.assign(new EventTarget(), { matches: false });
 const fixtures = [
   { id: 'entry-door', label: 'door', kind: 'door' },
+  { id: 'lower-lounge-door', label: 'door', kind: 'door' },
+  { id: 'lower-kitchen-door', label: 'door', kind: 'door' },
+  { id: 'lower-bedroom-door', label: 'door', kind: 'door' },
+  { id: 'lower-kitchen-window', label: 'window', kind: 'window' },
   { id: 'side-gate', label: 'pedestrian gate', kind: 'door' },
   { id: 'utility-shutter', label: 'garage', kind: 'garage' },
   { id: 'kitchen-window', label: 'window', kind: 'window' },

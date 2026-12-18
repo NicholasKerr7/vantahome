@@ -1,3 +1,4 @@
+import { prepareLowerLevel } from '../scene/lowerLevel';
 import { Group, Mesh, type Object3D } from 'three';
 import type { RoomDefinition } from '../data';
 import { HOUSE_POSE } from '../housePose';
@@ -40,6 +41,12 @@ function createPlacementPavilion(): Group {
 
 /** Build a furnished room or complete grounds context without mutating shared GLTF geometry or materials. */
 export function preparePlacementModel(scenes: readonly Object3D[], room: RoomDefinition): Object3D {
+  if (room.floor === 'lower') {
+    const floor = prepareLowerLevel(scenes[0]!, true, room.id);
+    floor.model.userData.disposeLower = floor.dispose;
+    preparePickTargets(floor.model);
+    return floor.model;
+  }
   if (!room.outdoor) {
     const isolated = isolateRoomGeometry(scenes[0]!, room);
     isolated.userData.placementFloor = room.floor;
@@ -71,6 +78,7 @@ export function preparePlacementModel(scenes: readonly Object3D[], room: RoomDef
 
 /** Release the editor's own procedural parts and extracted surfaces while retaining the shared GLTFs. */
 export function disposePlacementModel(model: Object3D): void {
+  if (model.userData.disposeLower) return model.userData.disposeLower();
   const pavilion = model.children.find((child) => child.name === PREVIEW_PAVILION);
   disposeInteriors(model);
   if (!pavilion) {

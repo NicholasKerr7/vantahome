@@ -25,7 +25,7 @@ afterEach(() => { useHomeStore.setState(initial); jest.restoreAllMocks(); });
 test('owner sees an explicit simulation introduction without automatic seeding', () => {
   const screen = render(<ModelSimulationSetup />);
   expect(screen.getByText('Your home, in 3D')).toBeTruthy();
-  expect(screen.getByText('20 modeled spaces')).toBeTruthy();
+  expect(screen.getByText('26 modeled spaces')).toBeTruthy();
   expect(screen.getByText(`${DEVICES.length} virtual devices`)).toBeTruthy();
   expect(screen.getByText(/^Simulation only/)).toBeTruthy();
   expect(mockPrepare).not.toHaveBeenCalled();

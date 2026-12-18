@@ -7,10 +7,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { assertCleanModelTriangles } from './clean-model-triangles.mjs';
 
-export const MODEL_NAMES = ['exterior', 'ground', 'upper', 'landscape', 'gate'];
+export const MODEL_NAMES = ['exterior', 'ground', 'upper', 'lower', 'landscape', 'gate'];
 export const NATIVE_SIZE_LIMIT = 32 * 1024 * 1024;
 const MODEL_SIZE_LIMIT = 12 * 1024 * 1024;
-const ALL_MODELS_SIZE_LIMIT = 25 * 1024 * 1024;
+// Preserve the five existing models' combined allowance. Charge the new level separately.
+const ESTATE_SIZE_LIMIT = 25 * 1024 * 1024;
+const LOWER_SIZE_LIMIT = 3.5 * 1024 * 1024;
 const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Produce content hashes without timestamps, paths, or other machine-specific inputs. */
@@ -79,16 +81,20 @@ async function readModels(sceneRoot) {
     throw new Error(`Unexpected or missing public scene assets: ${files.join(', ')}`);
   }
   const models = {};
-  let totalBytes = 0;
+  let estateBytes = 0;
   for (const name of MODEL_NAMES) {
     const content = await readFile(join(publicRoot, 'models', `${name}.glb`));
     if (content.length > MODEL_SIZE_LIMIT) throw new Error(`${name}.glb exceeds the 12 MiB model budget.`);
     validateGlb(content, `${name}.glb`);
     assertCleanModelTriangles(content, `${name}.glb`);
     models[name] = content;
-    totalBytes += content.length;
+    if (name === 'lower') {
+      if (content.length > LOWER_SIZE_LIMIT) throw new Error('lower.glb exceeds its 3.5 MiB floor budget.');
+    } else {
+      estateBytes += content.length;
+    }
   }
-  if (totalBytes > ALL_MODELS_SIZE_LIMIT) throw new Error('The scene exceeds its 25 MiB combined model budget.');
+  if (estateBytes > ESTATE_SIZE_LIMIT) throw new Error('The original estate exceeds its 25 MiB combined model budget.');
   return models;
 }
 

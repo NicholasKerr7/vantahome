@@ -28,8 +28,7 @@ function starterTargets(id: PresetId): StarterTarget[] {
   ];
   return [
     ...interiorLights.map(({ id }) => ({ id, patch: { isOn: false } })),
-    { id: 'family-tv', patch: { isOn: false } },
-    ...DEVICES.filter((device) => device.kind === 'ac').map(({ id }) => ({ id, patch: { isOn: false } })),
+    ...DEVICES.filter((device) => device.kind === 'tv' || device.kind === 'ac').map(({ id }) => ({ id, patch: { isOn: false } })),
   ];
 }
 
@@ -37,7 +36,7 @@ const starters = [
   { id: 'morning', name: 'Good morning', description: 'Open bedroom blinds and brighten the shared spaces.' },
   { id: 'movie', name: 'Movie time', description: 'Family TV on, with warm and softly dimmed lights.' },
   { id: 'night', name: 'Good night', description: 'Quiet shared spaces, low bedside lights and bedroom comfort.' },
-  { id: 'away', name: 'Away', description: 'Interior lights, TV and cooling off. Security stays as you set it.' },
+  { id: 'away', name: 'Away', description: 'Interior lights, TVs and cooling off. Security stays as you set it.' },
 ] as const;
 
 /** Build fresh drafts only for explicitly bound virtual devices the member can control now. */

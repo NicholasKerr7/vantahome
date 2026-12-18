@@ -1,15 +1,24 @@
 import { StyleSheet, type Animated } from 'react-native';
 import { theme } from '../../theme/theme';
+import { GARDEN_SLIDE_TRAVEL, POCKET_SLIDE_TRAVEL } from '../../../packages/home-scene/src/gardenDoorArtwork';
 
-/** Shared tactile metal surrounds three distinct architectural opening models. */
+/** Shared tactile metal surrounds the architectural opening models. */
 export const openingControllerMaterials = {
   edge: ['#C6A9E2', '#635072', '#190E24'] as const,
   body: ['#33283F', '#17121F', '#271B33'] as const,
 };
 
-/** Animated transforms retain real hinge axes and the roller shutter's existing compressed endpoint. */
-export function createOpeningPositionStyles(position: Animated.Value) {
+/** Translate the track's SVG coordinates to the actual compact or regular controller width. */
+export function createOpeningPositionStyles(position: Animated.Value, compact = false) {
+  const width = compact ? openingControllerStyles.artworkCompact.width : openingControllerStyles.artwork.width;
+  // Transform the leaf only, keeping its frame and the garden behind it stationary.
+  const slide = (travel: number) => ({
+    transform: [{ translateX: position.interpolate({ inputRange: [0, 100], outputRange: [0, travel * width / 260] }) }],
+  });
   return {
+    slideLeft: slide(-GARDEN_SLIDE_TRAVEL),
+    slideRight: slide(GARDEN_SLIDE_TRAVEL),
+    pocket: slide(-POCKET_SLIDE_TRAVEL),
     door: { transform: [{ perspective: 600 }, { rotateY: position.interpolate({ inputRange: [0, 100], outputRange: ['0deg', '-90deg'] }) }] },
     window: { transform: [{ perspective: 600 }, { rotateX: position.interpolate({ inputRange: [0, 100], outputRange: ['0deg', '60deg'] }) }] },
     garage: { transform: [{ scaleY: position.interpolate({ inputRange: [0, 100], outputRange: [1, 0.018] }) }] },
@@ -33,6 +42,12 @@ export const openingControllerStyles = StyleSheet.create({
   artwork: { height: 184, width: 228 },
   artworkCompact: { height: 146, width: 180 },
   layer: { ...StyleSheet.absoluteFillObject },
+  doorOpening: { position: 'absolute', top: '8%', left: '28%', width: '44%', height: '82%', overflow: 'hidden' },
+  sliderTrack: { position: 'absolute', top: '8%', left: '6.923%', width: '86.154%', height: '82%', overflow: 'hidden' },
+  glassPanel: { position: 'absolute', width: '25%', height: '100%' },
+  leftPanel: { left: '25%' },
+  rightPanel: { left: '50%' },
+  endPanel: { right: 0 },
   doorLeaf: { position: 'absolute', top: '8%', left: '28%', width: '44%', height: '82%', transformOrigin: 'left center', backfaceVisibility: 'hidden' },
   windowLeaf: { position: 'absolute', top: '22%', left: '16%', width: '68%', height: '55%', transformOrigin: 'center top', backfaceVisibility: 'hidden' },
   shutterLeaf: { position: 'absolute', top: '15%', left: '11%', width: '78%', height: '68%', transformOrigin: 'center top' },

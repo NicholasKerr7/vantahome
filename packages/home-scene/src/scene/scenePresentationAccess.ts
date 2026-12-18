@@ -1,4 +1,4 @@
-import { DEVICES, type ViewId } from '../data';
+import { DEVICES, getRoom, isFloorId, type ViewId } from '../data';
 import { canExploreInteriorLayout, canViewPropertyOverview, canViewSceneDevice, type SceneAccess } from '../sceneAccess';
 import type { DeviceStates } from '../simulationTypes';
 
@@ -9,7 +9,7 @@ export function requiresRoomIsolation(access: SceneAccess, view: ViewId): boolea
 
 /** Never reuse a rendered-model acknowledgement for a different privacy scope. */
 export function sceneReadinessKey(access: SceneAccess, view: ViewId, roomId: string): string {
-  const model = view === 'ground' || view === 'upper' ? view : 'exterior';
+  const model = isFloorId(view) ? view : view === 'immersive' && getRoom(roomId).floor === 'lower' ? 'walkout' : 'exterior';
   const isolatedRoom = requiresRoomIsolation(access, view) ? roomId : '';
   return JSON.stringify([access, model, isolatedRoom]);
 }

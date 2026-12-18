@@ -28,7 +28,7 @@ import {
   type FixturePart,
   type VectorTuple,
 } from './deviceGeometry';
-import { UPPER_ELEVATION, readDevice, type HouseSceneProps } from './types';
+import { floorElevation, readDevice, type HouseSceneProps } from './types';
 import { usePageMotion } from './usePageMotion';
 import { openingFraction, shutterPose } from './deviceMotion';
 import { abovePlanWall, sectionPose } from './planSection';
@@ -362,8 +362,8 @@ export const Fixture = memo(function Fixture({
   const pose = cutaway ? sectionPose(device) : undefined;
   const geometry = getDeviceFixtureGeometry(device);
   const parts = useMemo(
-    () => geometry?.parts.filter((part) => device.templateDeviceId || part.role !== 'static') ?? [],
-    [geometry, device.templateDeviceId],
+    () => geometry?.parts.filter((part) => device.templateDeviceId || device.roomId.startsWith('lower-') || part.role !== 'static') ?? [],
+    [geometry, device.templateDeviceId, device.roomId],
   );
   return (
     <group
@@ -440,6 +440,11 @@ export function Devices({
     if (!canViewSceneDevice(access, device.id) || (inspection && device.roomId !== roomId)) return false;
     if (view === 'exterior' && !canExploreInteriorLayout(access) && !room.outdoor) return false;
     if (!canExploreInteriorLayout(access) && !full) return device.roomId === roomId;
+    if (view === 'immersive' && getRoom(roomId).floor === 'lower') {
+      return room.floor === 'lower' && (canExploreInteriorLayout(access) || device.roomId === roomId);
+    }
+    // Distant furnishings are already baked into the site. Keep their electronics out of other rooms.
+    if (full && room.floor === 'lower' && suite?.id !== 'walkout') return false;
     return full || (!room.outdoor && room.floor === floor);
   });
   // Reserve one of the three room lights for the pavilion's generator bay when its ceiling group is on.
@@ -458,12 +463,12 @@ export function Devices({
     .slice(0, pavilionFillActive ? 2 : 3);
   return (
     <>
-      {full && !inspection && <EstateCameras access={access} deviceStates={deviceStates}
+      {full && !inspection && floor !== 'lower' && <EstateCameras access={access} deviceStates={deviceStates}
         onSelectDevice={onSelectDevice} interactionDisabled={interactionDisabled} />}
       {visible.map((definition) => {
         const device = presentPavilionDevice(definition, pose);
         const room = getRoom(device.roomId);
-        const elevation = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
+        const elevation = full ? floorElevation(room.floor) : 0;
         const { position: [x, y, z], rotation } = deviceFrame(device);
         const usesOwnAssembly = isEstateCamera(device.id) || device.id === PEDESTRIAN_GATE_ID
           || isPavilionDevice(device.id) || isBedroomTreatment(device.id);
@@ -505,7 +510,7 @@ export function Devices({
       {practical.map((definition) => {
         const device = presentPavilionDevice(definition, pose);
         const room = getRoom(device.roomId);
-        const y = full && room.floor === 'upper' ? UPPER_ELEVATION : 0;
+        const y = full ? floorElevation(room.floor) : 0;
         const light = readLightAppearance(device, readDevice(deviceStates, device.id));
         // A low lantern needs a shorter, softer pool than a ceiling fixture at the same setting.
         const bollard = device.model === 'bollard';

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DEVICES, ROOMS } from '../../packages/home-scene/src/data';
+import { getLowerDoor } from '../../packages/home-scene/src/roomDoors';
 import { modelDoorLabel, modelRoomLabel } from './modelPlanLabels';
 import { useHomeStore, type HomeState } from '../store/useHomeStore';
 
@@ -20,7 +21,7 @@ import { canPrepareModelSimulation, prepareModelSimulation } from './modelSimula
 
 const initial = useHomeStore.getInitialState();
 const owner = { id: 'owner', role: 'Owner' as const, name: 'Owner', status: 'home' as const };
-const receipt = { homeId: 'home', status: 'created', catalogVersion: 5, roomCount: 20, deviceCount: 142 };
+const receipt = { homeId: 'home', status: 'created', catalogVersion: 6, roomCount: 26, deviceCount: 172 };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -90,15 +91,17 @@ test('RPC rejection leaves local rooms untouched', async () => {
 
 test.each([
   null, {}, { ...receipt, homeId: 'different' }, { ...receipt, status: 'pending' }, { ...receipt, deviceCount: 0 },
-  { ...receipt, catalogVersion: 3, deviceCount: 135 }, { ...receipt, catalogVersion: 4 }, { ...receipt, deviceCount: 136 },
+  { ...receipt, catalogVersion: 3, roomCount: 20, deviceCount: 135 }, { ...receipt, catalogVersion: 4 },
+  { ...receipt, catalogVersion: 5, deviceCount: 142 }, { ...receipt, catalogVersion: 5, roomCount: 20 },
+  { ...receipt, roomCount: 20 }, { ...receipt, deviceCount: 142 },
 ])('rejects an unconfirmed server receipt: %j', async (data) => {
   mockRpc.mockResolvedValue({ data, error: null });
   await expect(prepareModelSimulation()).rejects.toThrow('not confirmed');
   expect(mockSync).not.toHaveBeenCalled();
 });
 
-test('a v4 server can finish setup without locally inventing the v5 cameras', async () => {
-  mockRpc.mockResolvedValue({ data: { ...receipt, catalogVersion: 4, deviceCount: 136 }, error: null });
+test.each([[4, 136], [5, 142]])('a v%i server can finish setup without inventing new rooms', async (catalogVersion, deviceCount) => {
+  mockRpc.mockResolvedValue({ data: { ...receipt, catalogVersion, roomCount: 20, deviceCount }, error: null });
   await expect(prepareModelSimulation()).resolves.toBeUndefined();
   expect(mockApply).toHaveBeenCalledWith({ homeId: 'home' }, 8);
   expect(useHomeStore.getState().devices).toEqual([]);
@@ -140,7 +143,7 @@ test('the server catalog contains the exact reviewed authored identities, names,
   const seed = JSON.parse(rooms!) as { id: string; name: string }[];
   const revision = readFileSync(resolve(__dirname, '../../supabase/migrations/033_model_plan_labels.sql'), 'utf8');
   const labels = JSON.parse(revision.match(/\$plan_labels\$([\s\S]*?)\$plan_labels\$/)![1]) as { id: string; before: string; name: string }[];
-  const expectedRooms = ROOMS.map(({ id, name }) => ({ id, name }));
+  const expectedRooms = ROOMS.slice(0, 20).map(({ id, name }) => ({ id, name }));
   expect(labels).toHaveLength(8);
   expect(seed.map(({ id, name }) => ({ id, name: labels.find(label => label.id === id && label.before === name)?.name ?? name }))).toEqual(expectedRooms);
   expect(seed.map(({ id, name }) => ({ id, name: modelRoomLabel(id, name) }))).toEqual(expectedRooms);
@@ -153,8 +156,19 @@ test('the server catalog contains the exact reviewed authored identities, names,
   expect([...treatments, pedestrianGate]).toEqual(DEVICES.slice(119, 136).map(({ id, roomId, name, kind, defaultLevel }) => ({ id, roomId, name, kind, defaultLevel })));
   const exterior = readFileSync(resolve(__dirname, '../../supabase/migrations/035_model_estate_cameras.sql'), 'utf8');
   const cameras = JSON.parse(exterior.match(/\$estate_cameras\$([\s\S]*?)\$estate_cameras\$/)![1]);
-  expect(cameras).toEqual(DEVICES.slice(136).map(({ id, roomId, name, kind, defaultLevel, defaultOn }) =>
+  expect(cameras).toEqual(DEVICES.slice(136, 142).map(({ id, roomId, name, kind, defaultLevel, defaultOn }) =>
     ({ id, roomId, name, kind, defaultLevel, defaultOn })));
   const currentDoors = doors.map(({ id, name, roomId }) => ({ id, name: modelDoorLabel(roomId, id, name), roomId, kind: 'door' }));
   expect([...JSON.parse(devices!), ...currentDoors]).toEqual(DEVICES.slice(0, 119).map(({ id, name, roomId, kind }) => ({ id, name, roomId, kind })));
+});
+
+test('garden rooms and shared defaults match the authored lower level exactly', () => {
+  const migration = readFileSync(resolve(__dirname, '../../supabase/migrations/036_model_lower_level.sql'), 'utf8');
+  const rooms = JSON.parse(migration.match(/\$lower_rooms\$([\s\S]*?)\$lower_rooms\$/)![1]) as { id: string; name: string }[];
+  const devices = JSON.parse(migration.match(/\$lower_devices\$([\s\S]*?)\$lower_devices\$/)![1]);
+  const lower = ROOMS.filter((room) => room.floor === 'lower');
+  expect(lower).toHaveLength(6);
+  expect(rooms.map(({ id, name }) => ({ id, name }))).toEqual(lower.map(({ id, name }) => ({ id, name })));
+  expect(devices).toEqual(DEVICES.slice(142).map(({ id, roomId, name, kind, defaultLevel, defaultOn }) =>
+    ({ id, roomId, name, kind, defaultLevel, defaultOn, ...(kind === 'door' ? { security: getLowerDoor(id)?.security } : {}) })));
 });

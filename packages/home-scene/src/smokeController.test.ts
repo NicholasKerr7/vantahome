@@ -33,7 +33,7 @@ it('retains the latch after sources clear and shows warnings or invalid sample v
 it('requires every affected preview light and gate grant for the new scenario controls', () => {
   expect(canRunSmokeScenarios(FULL_SCENE_ACCESS, device.id)).toBe(true);
   expect(canRunSmokeScenarios(undefined, device.id)).toBe(false);
-  for (const missing of ['entry-gate', 'living-light', device.id]) {
+  for (const missing of ['entry-gate', 'living-light', 'lower-lounge-light', 'lower-guest-light', device.id]) {
     expect(canRunSmokeScenarios({ ...FULL_SCENE_ACCESS, controllableDeviceIds: FULL_SCENE_ACCESS.controllableDeviceIds.filter((id) => id !== missing) }, device.id)).toBe(false);
   }
 });

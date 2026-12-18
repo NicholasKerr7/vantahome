@@ -61,6 +61,34 @@ test('pedestrian entrance controls issue only their own hinge commands', () => {
   ]);
 });
 
+test.each([
+  ['lower-lounge-door', 'ENTRY', 'Sliding glass doors', 'opening-preview-slide-left'],
+  ['lower-kitchen-door', 'ENTRY', 'Hinged glass door', 'opening-preview-door'],
+  ['lower-bedroom-door', 'ROOM', 'Walnut pocket door', 'opening-preview-pocket'],
+  ['lower-guest-door', 'ROOM', 'Walnut pocket door', 'opening-preview-pocket'],
+  ['lower-ensuite-door', 'ROOM', 'Walnut pocket door', 'opening-preview-pocket'],
+  ['lower-bath-door', 'ROOM', 'Walnut pocket door', 'opening-preview-pocket'],
+])('%s shows its own fitting and targets only that door', (id, title, mechanism, preview) => {
+  const { screen, client } = setup(id);
+  expect(screen.getByText(title)).toBeTruthy();
+  expect(screen.getByText(`40% open · ${mechanism}`)).toBeTruthy();
+  expect(screen.getByTestId(preview, { includeHiddenElements: true })).toBeTruthy();
+  if (id === 'lower-lounge-door') expect(screen.getByTestId('opening-preview-slide-right', { includeHiddenElements: true })).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('Open door fully'));
+  fireEvent.press(screen.getByLabelText('Close door fully'));
+  expect(client.runAction.mock.calls).toEqual([[id, 'door-command-open'], [id, 'door-command-close']]);
+});
+
+test.each([false, true])('sliding travel follows the track width with compact=%s', (compact) => {
+  const closed = createOpeningPositionStyles(new Animated.Value(0), compact);
+  const open = createOpeningPositionStyles(new Animated.Value(100), compact);
+  const scale = (compact ? 180 : 228) / 260;
+  expect(readTransform(closed.slideLeft.transform[0].translateX)).toBe(0);
+  expect(readTransform(open.slideLeft.transform[0].translateX)).toBeCloseTo(-54 * scale);
+  expect(readTransform(open.slideRight.transform[0].translateX)).toBeCloseTo(54 * scale);
+  expect(readTransform(open.pocket.transform[0].translateX)).toBeCloseTo(-109 * scale);
+});
+
 test.each(fixtures)('%s keeps regular, compact and large-text targets at least 44 points', (id) => {
   const { screen, props } = setup(id);
   for (const [compact, fontScale] of [[false, 1], [true, 1], [true, 1.8]] as const) {

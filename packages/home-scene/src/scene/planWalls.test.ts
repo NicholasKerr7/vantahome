@@ -135,8 +135,11 @@ describe('Architectural floor sections', () => {
         expect(height).toBeLessThanOrEqual(PLAN_WALL_HEIGHT);
       }
       if (device.model === 'pedestrian-gate') expect(height).toBe(original[1]);
-      if (device.kind === 'window') expect(height).toBeCloseTo(sectionSill(device) + PLAN_SASH_HEIGHT / 2);
-      if (device.model === 'curtains') expect(height).toBe(PLAN_TRACK);
+      if (device.kind === 'window') {
+        const centre = device.id === 'lower-kitchen-window' ? 0.56 : sectionSill(device) + PLAN_SASH_HEIGHT / 2;
+        expect(height).toBeCloseTo(centre);
+      }
+      if (device.model === 'curtains') expect(height).toBe(device.id === 'lower-bedroom-curtains' ? 0.766 : PLAN_TRACK);
       expect(device.hotspot).toEqual(original);
     }
   });

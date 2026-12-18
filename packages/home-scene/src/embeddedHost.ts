@@ -1,4 +1,6 @@
-export type ModelName = 'exterior' | 'ground' | 'upper' | 'landscape' | 'gate';
+import type { FloorId } from './data';
+
+export type ModelName = 'exterior' | FloorId | 'landscape' | 'gate';
 type SceneGlobals = typeof globalThis & {
   __VANTAHOME_EMBEDDED__?: boolean;
   __VANTAHOME_MODEL_URLS?: Partial<Record<ModelName, string>>;

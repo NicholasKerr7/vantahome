@@ -20,6 +20,21 @@ test('offers four deliberate virtual comfort presets without changing the home o
   expect(state.scenes).toEqual([]);
 });
 
+test('Movie time targets the family TV while Away covers both registered televisions', () => {
+  const state = virtualSceneHome();
+  const [, movie, , away] = availableStarterScenes(state);
+  const family = 'registry-device:family-tv';
+  const garden = 'registry-device:lower-lounge-tv';
+  expect(movie.draft.actions.map(action => action.deviceId)).toContain(family);
+  expect(movie.draft.actions.map(action => action.deviceId)).not.toContain(garden);
+  for (const deviceId of [family, garden]) {
+    expect(away.draft.actions).toContainEqual({ type: 'patch', deviceId, patch: { isOn: false } });
+  }
+  const missingGarden = { ...state, devices: state.devices.filter(device => device.id !== garden) };
+  expect(availableStarterScenes(missingGarden)[3].available).toBe(false);
+  expect(availableStarterScenes(missingGarden)[1].available).toBe(true);
+});
+
 test('never substitutes a physical device or silently turns a partially bound preset into a complete one', () => {
   const state = virtualSceneHome();
   state.devices = state.devices.map((device) => device.modelDeviceId === 'master-blinds' ? { ...device, simulationOnly: false } : device);

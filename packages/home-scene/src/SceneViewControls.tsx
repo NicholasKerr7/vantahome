@@ -1,4 +1,5 @@
 import { Home, Layers3, MoveUpRight } from 'lucide-react';
+import { isFloorId } from './data';
 import { canExploreInteriorLayout, canViewPropertyOverview } from './sceneAccess';
 import { useHomeStore } from './state';
 
@@ -15,7 +16,7 @@ export function SceneViewControls({ onRooms }: { onRooms: () => void }) {
   return <div className={`view-controls${!access.fullHome ? ' scoped-view-controls' : ''}`} aria-label="House view">
     {overview && <button aria-pressed={view === 'exterior'} onClick={() => setView(access.fullHome && view === 'exterior' ? floor : 'exterior')}><Home size={15} aria-hidden="true" /><span>{access.fullHome ? 'Landscape' : 'Property'}</span></button>}
     {!access.fullHome && access.roomIds.length > 0 && <button onClick={onRooms}><Layers3 size={15} aria-hidden="true" /><span>My rooms</span></button>}
-    {layout && <button aria-pressed={view === 'ground' || view === 'upper'} onClick={() => setView(floor)}><Layers3 size={15} aria-hidden="true" /><span>Floor plan</span></button>}
+    {layout && <button aria-pressed={isFloorId(view)} onClick={() => setView(floor)}><Layers3 size={15} aria-hidden="true" /><span>Floor plan</span></button>}
     {layout && <button aria-pressed={view === 'immersive'} onClick={() => setView(view === 'immersive' ? floor : 'immersive')}><MoveUpRight size={15} aria-hidden="true" /><span>{roomId === 'grounds' ? 'Gate view' : 'Immersive'}</span></button>}
   </div>;
 }

@@ -15,6 +15,12 @@ describe('complete house catalog', () => {
     expect(LEGACY_DEVICE_IDS.every((id) => getDevice(id))).toBe(true);
     expect(ROOMS.filter((room) => room.id.startsWith('bedroom-')).length).toBe(5);
     expect(ROOMS.filter((room) => room.id.startsWith('bath-')).length).toBe(7);
+    const gardenRooms = ROOMS.filter((room) => room.floor === 'lower');
+    expect(gardenRooms).toHaveLength(6);
+    for (const room of gardenRooms) {
+      expect(room.outdoor).toBe(false);
+      expect(DEVICES.some((device) => device.roomId === room.id && device.kind === 'light')).toBe(true);
+    }
     expect(DEVICES.every((device) => ROOMS.some((room) => room.id === device.roomId))).toBe(true);
   });
 

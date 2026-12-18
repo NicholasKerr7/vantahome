@@ -1,7 +1,7 @@
 # VantaHome scene workspace
 
 This workspace contains the editable browser implementation of VantaHome's
-optional 3D Home simulation: furnished house, landscape, 142 authored devices,
+optional 3D Home simulation: furnished house, landscape, 172 authored devices,
 lighting, weather, and animations. The host can share explicitly paired local
 demo controls with its dashboard; real device services remain separate. See
 [integration notes](../../docs/THREE_D_HOME.md) for
@@ -38,7 +38,7 @@ automatically replace it.
 | `src/housePose.ts` | Half turn between the local house and the fixed site |
 | `src/device-geometry.json` | Device geometry and material definitions |
 | `src/site-layout.json` | Site geometry shared by the renderer and the published `models/site-layout.json` URL |
-| `public/models/` | Five GLB exports |
+| `public/models/` | Six GLB exports |
 | `../../scripts/build-home-scene.mjs` | Validated web/native packaging |
 | `../../public/home-scene/index.html` | Standalone production web scene |
 | `../../public/home-scene/embedded.html` | Self-contained sandboxed web scene |
@@ -57,6 +57,29 @@ and refresh the gas fixture with `node scripts/build-gas-device-assets.mjs`
 from the repository root. Check surface heights in `parcelGrade.ts`, device
 anchors, camera images and the entrance views after each change. The flat
 landscape in `assets/renderer-lab` is an independent benchmark fixture.
+
+## Garden level
+
+`lower.glb` is a separate cutaway and full-height walkout taken from the
+Estate scene. Convert a Blender world vertex `[x, north, z]` to floor-local
+`[20.08 - x, z + 3.05, north - 17.52]`. Keep the original vertex positions,
+a shared baked contact-lighting atlas, normalized normals and UVs. Its
+3.5 MiB limit is independent of the 25 MiB allowance for the original five
+models and the 32 MiB offline HTML limit.
+
+Preserve the direct mesh names `lower-<room>--<role>`. Shared low fixtures
+appear in both views. The `cut-` batches section walls at 780 mm. The
+`tall-` batches include the complete shell and elevated porch. Only the
+active representation is attached. The six rooms occupy the same footprint
+as the original walkout in the landscape. The site substitutes live glass
+and curtains for the baked assembly when the facade changes.
+
+Keep the four pocket panels, two moving terrace leaves, kitchen entry,
+awning and curtain folds separate. The bedroom picture window stays fixed.
+Review measured pivots in `scene/lowerLevel.ts`, room and detail viewpoints
+in `scene/groundsViews.ts`, and the fixture list in `scene/lowerFixtures.ts`
+when revising the export. Run the section and sightline checks against the
+shipped model in `lowerLevel.test.ts` and `groundsViews.test.ts`.
 
 ## Revised house orientation
 

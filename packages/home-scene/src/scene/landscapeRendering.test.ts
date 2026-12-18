@@ -69,7 +69,7 @@ describe('Landscape rendering budget', () => {
     }
   });
 
-  it('leaves full ambient motion available for precipitation and all operating effects', () => {
+  it('leaves full ambient motion available for precipitation and visible operating effects', () => {
     expect(landscapeCadence({}, null)).toBe('still');
     expect(landscapeCadence({}, { ...calm, windSpeedKmh: 17 })).toBe('breeze');
     expect(landscapeCadence({}, { ...calm, windSpeedKmh: 17, rainMm: 0.1 })).toBe('normal');
@@ -77,7 +77,7 @@ describe('Landscape rendering budget', () => {
     for (const { id, kind } of DEVICES) {
       if (!['fan', 'vacuum', 'ac', 'sprinkler', 'speaker', 'coffee', 'tv'].includes(kind)) continue;
       const state = { on: true, level: 60, settings: { playbackState: 'playing', volume: 50 } };
-      expect(landscapeCadence({ [id]: state }, calm), id).toBe('normal');
+      expect(landscapeCadence({ [id]: state }, calm), id).toBe(id.startsWith('lower-') ? 'still' : 'normal');
       expect(landscapeCadence({ [id]: { ...state, on: false } }, calm), id).toBe('still');
       if (kind === 'speaker') {
         const silent: DeviceState['settings'][] = [{ muted: true }, { playbackState: 'paused' }, { volume: 0 }];

@@ -1,4 +1,4 @@
-import { groundsViews } from './groundsViews';
+import { groundsViews, gardenViews } from './groundsViews';
 import { bedroomWindowViews } from './bedroomWindowViews';
 import { isFittedRoom, roomViews } from './roomViews';
 import { breakfastView, deckView, familyPassages, kitchenViews, livingViews } from './passageViews';
@@ -18,12 +18,12 @@ export interface SuiteView extends Lens {
   id: string;
   label: string;
   room: string;
-  setting?: 'passage' | 'outdoor' | 'walkout';
+  setting?: 'passage' | 'outdoor';
   markerId?: string;
   windowId?: string;
 }
 
-// All viewpoints use floor-local coordinates. The camera adds elevation only for upper rooms.
+// All viewpoints use floor-local coordinates. The camera applies the floor elevation once.
 export const suiteViews: readonly SuiteView[] = [
   {
     id: 'bedroom', label: 'Bedroom', room: 'master',
@@ -96,6 +96,7 @@ const sharedViews = {
 /** Limit the picker to viewpoints within the current room or its connected suite. */
 export function viewsForRoom(room: string | null): readonly SuiteView[] {
   if (room === 'grounds') return groundsViews;
+  if (room?.startsWith('lower-')) return gardenViews;
   if (room === 'living') return livingViews;
   if (room === 'kitchen') return kitchenViews;
   if (room && isFittedRoom(room)) return sharedViews[room];
@@ -113,7 +114,7 @@ export function inDressingRoom(view?: SuiteView) {
 export function onSuiteCeiling(id: string) {
   const device = getDevice(id);
   return Boolean(device && !device.templateDeviceId && device.mount === 'ceiling'
-    && (device.roomId === 'master' || device.roomId === 'bath-5' || isGuestRoom(device.roomId) || isFittedRoom(device.roomId)));
+    && (device.roomId.startsWith('lower-') || device.roomId === 'master' || device.roomId === 'bath-5' || isGuestRoom(device.roomId) || isFittedRoom(device.roomId)));
 }
 
 /** Match projected marker positions to the devices on the visible side of the dressing wall. */

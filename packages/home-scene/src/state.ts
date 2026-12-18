@@ -16,11 +16,12 @@ import { acknowledgeFireIncident, clearSimulatedFireSources, resetFireIncident }
 import { validateStoredSetting, type SettingValue } from './deviceCapabilities';
 import { applyDeviceSetting, clampLevel, createPositionState, runDeviceActionState, setDeviceLevelState, toggleDeviceState } from './deviceControlActions';
 export { applyDeviceSetting, clampLevel, createPositionState, runDeviceActionState, setDeviceLevelState, toggleDeviceState } from './deviceControlActions';
-import { AUTHORED_DEVICES, DEVICES, getDevice, getRoom, isPositionDevice, ROOMS, type DeviceDefinition, type DeviceId, type FloorId, type PresetId, type RoomId, type ViewId } from './data';
+import { AUTHORED_DEVICES, DEVICES, getDevice, getRoom, isFloorId, isPositionDevice, ROOMS, type DeviceDefinition, type DeviceId, type FloorId, type PresetId, type RoomId, type ViewId } from './data';
 
 import type { DeviceStates } from './simulationTypes';
 export type { DeviceState, DeviceStates } from './simulationTypes';
 type IndoorRoomId = RoomId;
+const FLOOR_ENTRY: Record<FloorId, IndoorRoomId> = { lower: 'lower-lounge', ground: 'living', upper: 'family' };
 
 interface IndoorContext {
   roomId: IndoorRoomId;
@@ -97,7 +98,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Restore an optional indoor bookmark without allowing exterior or mismatched devices. */
 function readIndoorContext(value: unknown, fallbackFloor: FloorId): IndoorContext {
-  const fallbackRoom: IndoorRoomId = fallbackFloor === 'upper' ? 'family' : 'living';
+  const fallbackRoom = FLOOR_ENTRY[fallbackFloor];
   const saved = isRecord(value) ? value : null;
   const room = ROOMS.find((candidate) => candidate.id === saved?.roomId && !candidate.outdoor) ?? getRoom(fallbackRoom);
   const roomId = room.id as IndoorRoomId;
@@ -150,7 +151,7 @@ export function parseStoredState(raw: string | null): HomeSnapshot {
     const selected = typeof saved.selectedDevice === 'string' ? getDevice(saved.selectedDevice) : undefined;
     const validSelection = selected?.roomId === room.id ? selected.id : null;
     const indoorContext: IndoorContext = room.outdoor
-      ? readIndoorContext(saved.indoorContext, saved.floor === 'upper' ? 'upper' : 'ground')
+      ? readIndoorContext(saved.indoorContext, isFloorId(saved.floor) ? saved.floor : fallback.floor)
       : { roomId: room.id, selectedDevice: validSelection };
     const floor = room.outdoor ? getRoom(indoorContext.roomId).floor : room.floor;
     const view: ViewId = saved.view === 'exterior' || saved.view === 'immersive' ? saved.view : room.outdoor ? 'exterior' : room.floor;
@@ -311,7 +312,7 @@ export const useHomeStore = create<HomeStore>((set) => ({
   /** Full floor exploration requires layout sharing, never merely an exterior overview. */
   setFloor: guardScenePreviewControl((floor) => set((state) => {
     if (!canExploreInteriorLayout(state.access)) return {};
-    const roomId = floor === 'ground' ? 'living' : 'family';
+    const roomId = FLOOR_ENTRY[floor];
     return indoorNavigation(roomId, visibleRoomDevice(state.access, roomId), floor);
   })),
   /** Navigate property and layout views while preserving the authorized interior bookmark. */
@@ -325,7 +326,7 @@ export const useHomeStore = create<HomeStore>((set) => ({
     }
     if (!getRoom(state.roomId).outdoor && state.floor === view) return { view };
     if (!canExploreInteriorLayout(state.access)) return {};
-    const roomId = view === 'ground' ? 'living' : 'family';
+    const roomId = FLOOR_ENTRY[view];
     return indoorNavigation(roomId, visibleRoomDevice(state.access, roomId), view);
   })),
   /** Resolve scene picks to an authorized inspector while retaining permitted camera views. */

@@ -84,6 +84,21 @@ describe("Rooms workspace", () => {
     expect(useHomeStore.getState().rooms[3].name).toBe("Creative studio");
   });
 
+  it("finds renamed garden rooms by floor using only the signed-in room binding", () => {
+    act(() => { useHomeStore.setState({ modelCatalogVersion: undefined, rooms: [
+      { id: "lower-lounge", name: "Unbound loft" },
+      { id: "studio", name: "Studio", modelRoomId: "lower-lounge" },
+      { id: "family", name: "Cinema", modelRoomId: "family" },
+    ] }); });
+    input("Find a room", "lower floor");
+    expect(() => action("Open Unbound loft")).toThrow("Missing action");
+    expect(() => action("Open Cinema")).toThrow("Missing action");
+    press("Manage Studio");
+    input("Studio room name", "Reading room");
+    press("Save");
+    expect(useHomeStore.getState().rooms[1]).toMatchObject({ name: "Reading room", modelRoomId: "lower-lounge" });
+  });
+
   it("retains room ordering actions within the detail sheet", () => {
     press("Manage Living room");
     expect(action("Move Living room up").props.disabled).toBe(true);

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "units": "metres",
-  "coordinateSystem": "Source [east, up, south]. The house rotates 180 degrees on the fixed lot. Room labels reflect placed plan quadrants. Upper-room/device Y is local to its floor. Add 2.9464 m only in complete-house views.",
+  "coordinateSystem": "Source [east, up, south]. The house rotates 180 degrees on the fixed lot. Room labels reflect placed plan quadrants. Indoor elevations are floor-local. Complete-house offsets are -3.05 m lower, 0 m ground and 2.9464 m upper.",
   "sourceRepository": "https://github.com/NicholasKerr7/vantahome",
   "sourceCommit": "0abc4d5e143a35461e07ddda7fa72553569e3344",
   "rooms": [
@@ -563,6 +563,174 @@
         1.160222029284,
         0.95,
         8.636539924332
+      ]
+    },
+    {
+      "id": "lower-lounge",
+      "name": "Garden lounge",
+      "floor": "lower",
+      "outdoor": false,
+      "detail": "A seat by the terrace.",
+      "area": "A seat by the terrace",
+      "bounds": [
+        0.07,
+        4.16,
+        -9.61,
+        -4.83
+      ],
+      "center": [
+        2.115,
+        -7.22
+      ],
+      "eye": [
+        0.54,
+        1.44,
+        -8.96
+      ],
+      "look": [
+        2.77,
+        1.03,
+        -5.97
+      ]
+    },
+    {
+      "id": "lower-kitchen",
+      "name": "Garden kitchen",
+      "floor": "lower",
+      "outdoor": false,
+      "detail": "A galley with garden views.",
+      "area": "A galley with garden views",
+      "bounds": [
+        0.07,
+        1.76,
+        -16.07,
+        -9.61
+      ],
+      "center": [
+        0.915,
+        -12.84
+      ],
+      "eye": [
+        1.53,
+        1.5,
+        -15.48
+      ],
+      "look": [
+        0.39,
+        1.06,
+        -12.09
+      ]
+    },
+    {
+      "id": "lower-bedroom",
+      "name": "Garden bedroom",
+      "floor": "lower",
+      "outdoor": false,
+      "detail": "Wake up to the garden.",
+      "area": "Wake up to the garden",
+      "bounds": [
+        0.07,
+        2.1,
+        -4.68,
+        -0.12
+      ],
+      "center": [
+        1.085,
+        -2.4
+      ],
+      "eye": [
+        1.97,
+        1.4,
+        -4.47
+      ],
+      "look": [
+        1.26,
+        0.92,
+        -1.22
+      ]
+    },
+    {
+      "id": "lower-ensuite",
+      "name": "Garden en suite",
+      "floor": "lower",
+      "outdoor": false,
+      "detail": "A private soak.",
+      "area": "A private soak",
+      "bounds": [
+        2.25,
+        4.16,
+        -2.45,
+        -0.12
+      ],
+      "center": [
+        3.205,
+        -1.285
+      ],
+      "eye": [
+        2.59,
+        1.53,
+        -2.3
+      ],
+      "look": [
+        3.45,
+        0.67,
+        -1.3
+      ]
+    },
+    {
+      "id": "lower-guest",
+      "name": "Garden guest room",
+      "floor": "lower",
+      "outdoor": false,
+      "detail": "Quiet guest retreat.",
+      "area": "Quiet guest retreat",
+      "bounds": [
+        1.91,
+        4.16,
+        -13.93,
+        -9.76
+      ],
+      "center": [
+        3.035,
+        -11.845
+      ],
+      "eye": [
+        2.3,
+        1.42,
+        -12.9
+      ],
+      "look": [
+        3.27,
+        0.93,
+        -10.82
+      ]
+    },
+    {
+      "id": "lower-bath",
+      "name": "Garden guest bath",
+      "floor": "lower",
+      "outdoor": false,
+      "detail": "Refresh and unwind.",
+      "area": "Refresh and unwind",
+      "bounds": [
+        1.91,
+        4.16,
+        -16.07,
+        -14.08
+      ],
+      "center": [
+        3.035,
+        -15.075
+      ],
+      "eye": [
+        3.79,
+        1.49,
+        -14.35
+      ],
+      "look": [
+        2.74,
+        1.01,
+        -15.58
       ]
     }
   ],
@@ -5394,6 +5562,1027 @@
         13.34,
         1.2482,
         -22.5257
+      ]
+    },
+    {
+      "id": "lower-lounge-light",
+      "kind": "light",
+      "name": "Ceiling light",
+      "roomId": "lower-lounge",
+      "description": "Ceiling light in the garden lounge.",
+      "levelLabel": "Brightness",
+      "lowLabel": "Soft",
+      "highLabel": "Bright",
+      "position": [
+        2.28,
+        2.61,
+        -7.04
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.52,
+        0.09,
+        0.52
+      ],
+      "mount": "ceiling",
+      "model": "ceiling-light",
+      "defaultOn": true,
+      "defaultLevel": 65,
+      "hotspot": [
+        2.28,
+        2.61,
+        -7.04
+      ]
+    },
+    {
+      "id": "lower-lounge-tv",
+      "kind": "tv",
+      "name": "Television",
+      "roomId": "lower-lounge",
+      "description": "Television in the garden lounge.",
+      "levelLabel": "Screen brightness",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        3.345,
+        0.79,
+        -9.534
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        1.01,
+        0.6,
+        0.06
+      ],
+      "mount": "surface",
+      "model": "existing-tv",
+      "defaultOn": false,
+      "defaultLevel": 35,
+      "hotspot": [
+        3.345,
+        1.078,
+        -9.534
+      ]
+    },
+    {
+      "id": "lower-lounge-speaker",
+      "kind": "speaker",
+      "name": "Soundbar",
+      "roomId": "lower-lounge",
+      "description": "Soundbar in the garden lounge.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        3.34,
+        0.49,
+        -9.43
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.84,
+        0.09,
+        0.09
+      ],
+      "mount": "surface",
+      "model": "soundbar",
+      "defaultOn": false,
+      "defaultLevel": 40,
+      "hotspot": [
+        3.34,
+        0.5332,
+        -9.43
+      ]
+    },
+    {
+      "id": "lower-lounge-ac",
+      "kind": "ac",
+      "name": "Air conditioning",
+      "roomId": "lower-lounge",
+      "description": "Air conditioning in the garden lounge.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        4.045,
+        2.15,
+        -7.16
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        0.92,
+        0.28,
+        0.2
+      ],
+      "mount": "wall",
+      "model": "ac",
+      "defaultOn": false,
+      "defaultLevel": 40,
+      "hotspot": [
+        4.045,
+        2.2844,
+        -7.16
+      ]
+    },
+    {
+      "id": "lower-lounge-smoke",
+      "kind": "smoke",
+      "name": "Smoke & CO sensor",
+      "roomId": "lower-lounge",
+      "description": "Smoke & CO sensor in the garden lounge.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        1.2,
+        2.64,
+        -8.37
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.16,
+        0.06,
+        0.16
+      ],
+      "mount": "ceiling",
+      "model": "smoke",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        1.2,
+        2.61,
+        -8.37
+      ]
+    },
+    {
+      "id": "lower-lounge-door",
+      "kind": "door",
+      "name": "Garden terrace door",
+      "roomId": "lower-lounge",
+      "description": "Garden terrace door in the garden lounge.",
+      "levelLabel": "Opening",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        0.01,
+        0.06,
+        -6.985
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        2.07,
+        2.58,
+        0.05
+      ],
+      "mount": "wall",
+      "model": "garden-slider",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        0.01,
+        1.2984,
+        -6.985
+      ]
+    },
+    {
+      "id": "lower-kitchen-light",
+      "kind": "light",
+      "name": "Ceiling light",
+      "roomId": "lower-kitchen",
+      "description": "Ceiling light in the garden kitchen.",
+      "levelLabel": "Brightness",
+      "lowLabel": "Soft",
+      "highLabel": "Bright",
+      "position": [
+        1.17,
+        2.62,
+        -12.91
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.36,
+        0.08,
+        0.36
+      ],
+      "mount": "ceiling",
+      "model": "ceiling-light",
+      "defaultOn": false,
+      "defaultLevel": 80,
+      "hotspot": [
+        1.17,
+        2.61,
+        -12.91
+      ]
+    },
+    {
+      "id": "lower-kitchen-stove",
+      "kind": "stove",
+      "name": "Induction hob",
+      "roomId": "lower-kitchen",
+      "description": "Induction hob in the garden kitchen.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        0.355,
+        0.91,
+        -11.555
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        0.52,
+        0.025,
+        0.47
+      ],
+      "mount": "surface",
+      "model": "existing-stove",
+      "defaultOn": false,
+      "defaultLevel": 35,
+      "hotspot": [
+        0.355,
+        0.922,
+        -11.555
+      ]
+    },
+    {
+      "id": "lower-kitchen-fridge",
+      "kind": "fridge",
+      "name": "Refrigerator",
+      "roomId": "lower-kitchen",
+      "description": "Refrigerator in the garden kitchen.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        0.37,
+        0.005,
+        -10.305
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        0.69,
+        2.15,
+        0.58
+      ],
+      "mount": "floor",
+      "model": "existing-fridge",
+      "defaultOn": true,
+      "defaultLevel": 45,
+      "hotspot": [
+        0.37,
+        1.037,
+        -10.305
+      ]
+    },
+    {
+      "id": "lower-kitchen-washer",
+      "kind": "washer",
+      "name": "Washing machine",
+      "roomId": "lower-kitchen",
+      "description": "Washing machine in the garden kitchen.",
+      "levelLabel": "Spin speed",
+      "lowLabel": "Gentle",
+      "highLabel": "Fast",
+      "position": [
+        1.465,
+        0.005,
+        -14.555
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        0.61,
+        0.88,
+        0.57
+      ],
+      "mount": "floor",
+      "model": "existing-washer",
+      "defaultOn": false,
+      "defaultLevel": 25,
+      "hotspot": [
+        1.465,
+        0.4274,
+        -14.555
+      ]
+    },
+    {
+      "id": "lower-kitchen-smoke",
+      "kind": "smoke",
+      "name": "Smoke & CO sensor",
+      "roomId": "lower-kitchen",
+      "description": "Smoke & CO sensor in the garden kitchen.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        1.18,
+        2.64,
+        -10.13
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.16,
+        0.06,
+        0.16
+      ],
+      "mount": "ceiling",
+      "model": "smoke",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        1.18,
+        2.61,
+        -10.13
+      ]
+    },
+    {
+      "id": "lower-kitchen-window",
+      "kind": "window",
+      "name": "Garden kitchen window",
+      "roomId": "lower-kitchen",
+      "description": "Garden kitchen window in the garden kitchen.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        0.02,
+        1.09,
+        -12.815
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        1.57,
+        1.22,
+        0.04
+      ],
+      "mount": "wall",
+      "model": "garden-awning",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        0.02,
+        1.6756,
+        -12.815
+      ],
+      "sourceWindow": "Kitchen east blue glazing"
+    },
+    {
+      "id": "lower-kitchen-door",
+      "kind": "door",
+      "name": "Garden entrance door",
+      "roomId": "lower-kitchen",
+      "description": "Garden entrance door in the garden kitchen.",
+      "levelLabel": "Opening",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        0.695,
+        0.06,
+        -16.12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        1.07,
+        2.58,
+        0.04
+      ],
+      "mount": "wall",
+      "model": "garden-entry",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        0.695,
+        1.2984,
+        -16.12
+      ]
+    },
+    {
+      "id": "lower-bedroom-light",
+      "kind": "light",
+      "name": "Ceiling light",
+      "roomId": "lower-bedroom",
+      "description": "Ceiling light in the garden bedroom.",
+      "levelLabel": "Brightness",
+      "lowLabel": "Soft",
+      "highLabel": "Bright",
+      "position": [
+        1.38,
+        2.61,
+        -2.44
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.52,
+        0.09,
+        0.52
+      ],
+      "mount": "ceiling",
+      "model": "ceiling-light",
+      "defaultOn": false,
+      "defaultLevel": 65,
+      "hotspot": [
+        1.38,
+        2.61,
+        -2.44
+      ]
+    },
+    {
+      "id": "lower-bedroom-bedside",
+      "kind": "light",
+      "name": "Bedside lamp",
+      "roomId": "lower-bedroom",
+      "description": "Bedside lamp in the garden bedroom.",
+      "levelLabel": "Brightness",
+      "lowLabel": "Soft",
+      "highLabel": "Bright",
+      "position": [
+        0.38,
+        0.57,
+        -0.36
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.25,
+        0.4,
+        0.25
+      ],
+      "mount": "surface",
+      "model": "table-lamp",
+      "defaultOn": false,
+      "defaultLevel": 38,
+      "hotspot": [
+        0.38,
+        0.762,
+        -0.36
+      ]
+    },
+    {
+      "id": "lower-bedroom-ac",
+      "kind": "ac",
+      "name": "Air conditioning",
+      "roomId": "lower-bedroom",
+      "description": "Air conditioning in the garden bedroom.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        1.66,
+        2.19,
+        -4.568
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.92,
+        0.28,
+        0.2
+      ],
+      "mount": "wall",
+      "model": "ac",
+      "defaultOn": false,
+      "defaultLevel": 40,
+      "hotspot": [
+        1.66,
+        2.3244,
+        -4.568
+      ]
+    },
+    {
+      "id": "lower-bedroom-smoke",
+      "kind": "smoke",
+      "name": "Smoke & CO sensor",
+      "roomId": "lower-bedroom",
+      "description": "Smoke & CO sensor in the garden bedroom.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        1.82,
+        2.64,
+        -3.79
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.16,
+        0.06,
+        0.16
+      ],
+      "mount": "ceiling",
+      "model": "smoke",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        1.82,
+        2.61,
+        -3.79
+      ]
+    },
+    {
+      "id": "lower-bedroom-curtains",
+      "kind": "blinds",
+      "name": "Smart curtains",
+      "roomId": "lower-bedroom",
+      "description": "Smart curtains in the garden bedroom.",
+      "levelLabel": "Open position",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        0.22,
+        0.01,
+        -2.43
+      ],
+      "rotation": [
+        0,
+        1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        4.48,
+        2.59,
+        0.22
+      ],
+      "mount": "wall",
+      "model": "curtains",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        0.22,
+        1.2532,
+        -2.43
+      ]
+    },
+    {
+      "id": "lower-bedroom-door",
+      "kind": "door",
+      "name": "Garden bedroom door",
+      "roomId": "lower-bedroom",
+      "description": "Garden bedroom door in the garden bedroom.",
+      "levelLabel": "Opening",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        0.92,
+        0.01,
+        -4.755
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.94,
+        2.16,
+        0.05
+      ],
+      "mount": "wall",
+      "model": "garden-slider",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        0.92,
+        1.0468,
+        -4.755
+      ]
+    },
+    {
+      "id": "lower-guest-light",
+      "kind": "light",
+      "name": "Ceiling light",
+      "roomId": "lower-guest",
+      "description": "Ceiling light in the garden guest room.",
+      "levelLabel": "Brightness",
+      "lowLabel": "Soft",
+      "highLabel": "Bright",
+      "position": [
+        3.06,
+        2.62,
+        -11.78
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.36,
+        0.08,
+        0.36
+      ],
+      "mount": "ceiling",
+      "model": "ceiling-light",
+      "defaultOn": false,
+      "defaultLevel": 80,
+      "hotspot": [
+        3.06,
+        2.61,
+        -11.78
+      ]
+    },
+    {
+      "id": "lower-guest-bedside",
+      "kind": "light",
+      "name": "Bedside lamp",
+      "roomId": "lower-guest",
+      "description": "Bedside lamp in the garden guest room.",
+      "levelLabel": "Brightness",
+      "lowLabel": "Soft",
+      "highLabel": "Bright",
+      "position": [
+        2.62,
+        0.57,
+        -10.02
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.25,
+        0.4,
+        0.25
+      ],
+      "mount": "surface",
+      "model": "table-lamp",
+      "defaultOn": false,
+      "defaultLevel": 38,
+      "hotspot": [
+        2.62,
+        0.762,
+        -10.02
+      ]
+    },
+    {
+      "id": "lower-guest-ac",
+      "kind": "ac",
+      "name": "Air conditioning",
+      "roomId": "lower-guest",
+      "description": "Air conditioning in the garden guest room.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        4.05,
+        2.18,
+        -12.4
+      ],
+      "rotation": [
+        0,
+        -1.5707963267948966,
+        0
+      ],
+      "dimensions": [
+        0.92,
+        0.28,
+        0.2
+      ],
+      "mount": "wall",
+      "model": "ac",
+      "defaultOn": false,
+      "defaultLevel": 40,
+      "hotspot": [
+        4.05,
+        2.3144,
+        -12.4
+      ]
+    },
+    {
+      "id": "lower-guest-smoke",
+      "kind": "smoke",
+      "name": "Smoke & CO sensor",
+      "roomId": "lower-guest",
+      "description": "Smoke & CO sensor in the garden guest room.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        2.59,
+        2.64,
+        -10.58
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.16,
+        0.06,
+        0.16
+      ],
+      "mount": "ceiling",
+      "model": "smoke",
+      "defaultOn": true,
+      "defaultLevel": 100,
+      "hotspot": [
+        2.59,
+        2.61,
+        -10.58
+      ]
+    },
+    {
+      "id": "lower-guest-door",
+      "kind": "door",
+      "name": "Garden guest door",
+      "roomId": "lower-guest",
+      "description": "Garden guest door in the garden guest room.",
+      "levelLabel": "Opening",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        2.38,
+        0.01,
+        -9.685
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.84,
+        2.16,
+        0.05
+      ],
+      "mount": "wall",
+      "model": "garden-slider",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        2.38,
+        1.0468,
+        -9.685
+      ]
+    },
+    {
+      "id": "lower-ensuite-light",
+      "kind": "light",
+      "name": "Bathroom ceiling light",
+      "roomId": "lower-ensuite",
+      "description": "Bathroom ceiling light in the garden en suite.",
+      "levelLabel": "Brightness",
+      "lowLabel": "Soft",
+      "highLabel": "Bright",
+      "position": [
+        3.04,
+        2.62,
+        -1.44
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.32,
+        0.08,
+        0.32
+      ],
+      "mount": "ceiling",
+      "model": "ceiling-light",
+      "defaultOn": false,
+      "defaultLevel": 70,
+      "hotspot": [
+        3.04,
+        2.61,
+        -1.44
+      ]
+    },
+    {
+      "id": "lower-ensuite-fan",
+      "kind": "fan",
+      "name": "Ventilation fan",
+      "roomId": "lower-ensuite",
+      "description": "Ventilation fan in the garden en suite.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        3.6,
+        2.63,
+        -0.78
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.24,
+        0.07,
+        0.24
+      ],
+      "mount": "ceiling",
+      "model": "extractor",
+      "defaultOn": false,
+      "defaultLevel": 45,
+      "hotspot": [
+        3.6,
+        2.61,
+        -0.78
+      ]
+    },
+    {
+      "id": "lower-ensuite-door",
+      "kind": "door",
+      "name": "Garden en suite door",
+      "roomId": "lower-ensuite",
+      "description": "Garden en suite door in the garden en suite.",
+      "levelLabel": "Opening",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        2.71,
+        0.01,
+        -2.525
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.82,
+        2.16,
+        0.05
+      ],
+      "mount": "wall",
+      "model": "garden-slider",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        2.71,
+        1.0468,
+        -2.525
+      ]
+    },
+    {
+      "id": "lower-bath-light",
+      "kind": "light",
+      "name": "Bathroom ceiling light",
+      "roomId": "lower-bath",
+      "description": "Bathroom ceiling light in the garden guest bath.",
+      "levelLabel": "Brightness",
+      "lowLabel": "Soft",
+      "highLabel": "Bright",
+      "position": [
+        3.03,
+        2.62,
+        -15.03
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.32,
+        0.08,
+        0.32
+      ],
+      "mount": "ceiling",
+      "model": "ceiling-light",
+      "defaultOn": false,
+      "defaultLevel": 70,
+      "hotspot": [
+        3.03,
+        2.61,
+        -15.03
+      ]
+    },
+    {
+      "id": "lower-bath-fan",
+      "kind": "fan",
+      "name": "Ventilation fan",
+      "roomId": "lower-bath",
+      "description": "Ventilation fan in the garden guest bath.",
+      "levelLabel": "Level",
+      "lowLabel": "Low",
+      "highLabel": "High",
+      "position": [
+        2.47,
+        2.63,
+        -14.58
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.24,
+        0.07,
+        0.24
+      ],
+      "mount": "ceiling",
+      "model": "extractor",
+      "defaultOn": false,
+      "defaultLevel": 45,
+      "hotspot": [
+        2.47,
+        2.61,
+        -14.58
+      ]
+    },
+    {
+      "id": "lower-bath-door",
+      "kind": "door",
+      "name": "Garden guest bath door",
+      "roomId": "lower-bath",
+      "description": "Garden guest bath door in the garden guest bath.",
+      "levelLabel": "Opening",
+      "lowLabel": "Closed",
+      "highLabel": "Open",
+      "position": [
+        3.475,
+        0.01,
+        -14.005
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        0.79,
+        2.16,
+        0.05
+      ],
+      "mount": "wall",
+      "model": "garden-slider",
+      "defaultOn": false,
+      "defaultLevel": 0,
+      "hotspot": [
+        3.475,
+        1.0468,
+        -14.005
       ]
     }
   ],

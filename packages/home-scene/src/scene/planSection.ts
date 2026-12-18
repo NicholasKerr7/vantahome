@@ -3,7 +3,7 @@ import { BLINDS_GEOMETRY } from '../blinds';
 import type { DeviceDefinition } from '../data';
 import { getDeviceFixtureGeometry } from './deviceGeometry';
 
-/** Both floor models are sectioned 780 mm above their local finished floors. */
+/** All floor models are sectioned 780 mm above their local finished floors. */
 export const PLAN_WALL_HEIGHT = 0.78;
 export const PLAN_DOOR_HEIGHT = PLAN_WALL_HEIGHT - 0.03;
 export const PLAN_SILL = PLAN_WALL_HEIGHT + 0.01;
@@ -60,6 +60,10 @@ export function sectionPose(device: DeviceDefinition): { position: Point; scale:
   const [x, bottom, z] = device.position;
   const height = device.dimensions[1];
   switch (device.id) {
+    case 'lower-kitchen-fridge':
+      return { position: device.position, scale: [1, 0.351, 1] };
+    case 'lower-lounge-tv':
+      return { position: [x, 0.54, z], scale: [1, 0.48, 1] };
     case 'kitchen-fridge':
       return applianceReadout(device, 0.14, PLAN_FRIDGE_DISPLAY, 0.68);
     case 'laundry-washer':
@@ -84,6 +88,10 @@ export function sectionPose(device: DeviceDefinition): { position: Point; scale:
 /** Terminate leader lines on the section instead of pointing into removed upper walls. */
 export function sectionHotspot(device: DeviceDefinition): Point {
   const [x, y, z] = device.hotspot;
+  // The awning sash and drapery are sectioned within the lower GLB itself.
+  if (device.id === 'lower-kitchen-window') return [x, 0.56, z];
+  if (device.id === 'lower-bedroom-curtains') return [x, 0.766, z];
+  if (device.roomId.startsWith('lower-')) return [x, Math.min(y, PLAN_WALL_HEIGHT), z];
   if (device.id === 'kitchen-fridge') return [x, PLAN_APPLIANCE_TOP, z];
   if (device.id === 'laundry-washer' || device.id === 'laundry-dryer') {
     return [device.position[0] + PLAN_STACK.drumX, planMachineCentre(device.id), device.position[2] + 0.415];

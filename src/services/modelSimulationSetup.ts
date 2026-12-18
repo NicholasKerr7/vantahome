@@ -7,7 +7,7 @@ import { supabase } from './supabaseClient';
 type SetupResult = {
   homeId: string;
   status: 'created' | 'existing';
-  catalogVersion: 4 | 5;
+  catalogVersion: 4 | 5 | 6;
   roomCount: number;
   deviceCount: number;
 };
@@ -36,12 +36,15 @@ function isCurrentOwner(scope: HomeState): boolean {
 function isSetupResult(value: unknown, homeId: string): value is SetupResult {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const result = value as Record<string, unknown>;
-  // During a staged rollout a verified v4 home still has its original 136 devices.
-  // Only the subsequent registry refresh decides which cameras the account may see.
-  const knownCatalog = (result.catalogVersion === 5 && result.deviceCount === AUTHORED_DEVICES.length)
-    || (result.catalogVersion === 4 && result.deviceCount === 136);
-  return result.homeId === homeId && (result.status === 'created' || result.status === 'existing')
-    && result.roomCount === ROOMS.length && knownCatalog;
+  // Both deployed catalogs can complete setup while the new app rolls out.
+  // Registry refresh alone determines which rooms and devices are actually visible.
+  const knownCatalog = (result.catalogVersion === 6 && result.roomCount === ROOMS.length
+    && result.deviceCount === AUTHORED_DEVICES.length)
+    || (result.roomCount === 20 && (
+      (result.catalogVersion === 5 && result.deviceCount === 142)
+      || (result.catalogVersion === 4 && result.deviceCount === 136)
+    ));
+  return result.homeId === homeId && (result.status === 'created' || result.status === 'existing') && knownCatalog;
 }
 
 /** Create only this owner's empty model registry; the RPC serializes retries and creates no observations or commands. */

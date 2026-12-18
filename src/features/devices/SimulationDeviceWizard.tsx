@@ -17,6 +17,7 @@ import { useHomeStore } from '../../store/useHomeStore';
 import { theme } from '../../theme/theme';
 import { roomArtwork, deviceArtwork } from '../cinematic-artwork/artwork';
 import { homeEditorScope } from '../home-shell/homeEditorScope';
+import { roomLocation } from '../rooms/roomLocation';
 import DevicePlacementPreview from './DevicePlacementPreview';
 import DeviceWizardChoices, { type DeviceWizardChoice } from './DeviceWizardChoices';
 
@@ -65,7 +66,7 @@ export default function SimulationDeviceWizard({ initialRoomId, onClose, onSaved
   const validName = name.trim().length > 0 && name.trim().length <= 80 && !/[\u0000-\u001f\u007f]/u.test(name);
   const roomChoices: DeviceWizardChoice[] = rooms.map((candidate) => {
     const model = ROOMS.find((item) => item.id === candidate.modelRoomId)!;
-    return { id: candidate.id, name: candidate.name, detail: model.outdoor ? 'Property grounds' : model.floor === 'upper' ? 'Upper floor' : 'Ground floor', artwork: roomArtwork(candidate) };
+    return { id: candidate.id, name: candidate.name, detail: roomLocation(model, 'Property grounds'), artwork: roomArtwork(candidate) };
   });
   const templateChoices: DeviceWizardChoice[] = templates.map((candidate) => ({
     id: candidate.id, name: candidate.name, detail: candidate.description, kind: candidate.kind,

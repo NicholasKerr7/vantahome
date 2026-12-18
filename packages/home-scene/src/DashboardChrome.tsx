@@ -1,7 +1,7 @@
 import { canExploreInteriorLayout, canNavigateSceneRoom, canViewSceneRoom, canViewSceneDevice } from './sceneAccess';
 import { useId, useState } from 'react';
-import { BedDouble, Clock3, ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudLightning, CloudOff, CloudRain, CloudSun, Grid2X2, Home, Layers3, Moon, Settings2, Snowflake, Sofa, Sparkles, Sun, Utensils, type LucideIcon } from 'lucide-react';
-import { DEVICES, ROOMS, getRoom, type RoomId } from './data';
+import { Bath, BedDouble, Clock3, ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudLightning, CloudOff, CloudRain, CloudSun, Grid2X2, Home, Layers3, Moon, Settings2, Snowflake, Sofa, Sparkles, Sun, Utensils, type LucideIcon } from 'lucide-react';
+import { DEVICES, FLOOR_IDS, FLOOR_LABELS, ROOMS, getRoom, type RoomId } from './data';
 import { useSceneCatalog } from './useSceneCatalog';
 import { MODEL_SCENE_PRESETS } from './modelScenePresets';
 import { useHomeStore } from './state';
@@ -16,7 +16,11 @@ import vantahomeMark from '../../../assets/brand/vantahome-mark-256.png?inline';
 
 /** Keep room symbols familiar without coupling navigation to device geometry. */
 export function roomIcon(id: RoomId): LucideIcon {
-  return id === 'living' || id === 'family' ? Sofa : id === 'kitchen' ? Utensils : id === 'master' || id.startsWith('bedroom-') ? BedDouble : Home;
+  if (['living', 'family', 'lower-lounge'].includes(id)) return Sofa;
+  if (id === 'kitchen' || id === 'lower-kitchen') return Utensils;
+  if (id.startsWith('bedroom-') || ['master', 'lower-bedroom', 'lower-guest'].includes(id)) return BedDouble;
+  if (id.startsWith('bath-') || id === 'lower-bath' || id === 'lower-ensuite') return Bath;
+  return Home;
 }
 
 /** Match validated WMO conditions without implying weather when readings are absent. */
@@ -75,7 +79,11 @@ export function DashboardFloorSwitch() {
   const setFloor = useHomeStore((state) => state.setFloor);
   const layout = useHomeStore((state) => canExploreInteriorLayout(state.access));
   if (!layout) return null;
-  return <div className="floor-switch dashboard-floor-switch" aria-label="Choose floor"><button type="button" aria-pressed={floor === 'ground'} onClick={() => setFloor('ground')}>Ground</button><button type="button" aria-pressed={floor === 'upper'} onClick={() => setFloor('upper')}>Upper</button></div>;
+  return <div className="floor-switch dashboard-floor-switch" role="group" aria-label="Choose floor">
+    {FLOOR_IDS.map((id) => <button key={id} type="button" aria-pressed={floor === id} onClick={() => setFloor(id)}>
+      {FLOOR_LABELS[id]}
+    </button>)}
+  </div>;
 }
 
 /** Page through every room instead of growing a vertically scrolling sidebar. */
@@ -84,7 +92,9 @@ export function DashboardRooms({ onBrowse, inert = false }: { onBrowse: () => vo
   const roomId = useHomeStore((state) => state.roomId);
   const setRoom = useHomeStore((state) => state.setRoom);
   const access = useHomeStore((state) => state.access);
-  const rooms = ROOMS.filter((room) => canNavigateSceneRoom(access, room.id) && (!canExploreInteriorLayout(access) || room.floor === floor || room.outdoor));
+  const rooms = ROOMS.filter((room) => canNavigateSceneRoom(access, room.id)
+    && (!canExploreInteriorLayout(access) || room.floor === floor || room.outdoor))
+    .sort((a, b) => Number(a.outdoor) - Number(b.outdoor));
   const [requested, setRequested] = useState({ roomId, floor, page: 0 });
   const selectedPage = Math.floor(Math.max(0, rooms.findIndex((room) => room.id === roomId)) / 6);
   const page = paginateItems(rooms, requested.roomId === roomId && requested.floor === floor ? requested.page : selectedPage, 6);

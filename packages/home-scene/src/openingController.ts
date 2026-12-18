@@ -2,14 +2,14 @@ import { PEDESTRIAN_GATE_ID } from './pedestrianGate';
 import type { DeviceDefinition } from './data';
 import { isOpeningDeviceKind, openingPositionStatus, readOpeningPosition, type OpeningDeviceKind } from './openingPosition';
 import type { DeviceState } from './simulationTypes';
-import { getRoomDoor } from './roomDoors';
+import { getLowerDoor, getRoomDoor } from './roomDoors';
 
 export { isOpeningDeviceKind } from './openingPosition';
 export type { OpeningDeviceKind } from './openingPosition';
 
 export const OPENING_POSITION_BOUNDS = { min: 0, max: 100, step: 5 } as const;
 export type OpeningControllerKey = 'open' | 'close' | 'increase' | 'decrease' | 'vent';
-export type OpeningControllerVariant = 'hinged-door' | 'roller-shutter' | 'awning-window';
+export type OpeningControllerVariant = 'hinged-door' | 'roller-shutter' | 'awning-window' | 'sliding-glass' | 'glass-door' | 'pocket-door';
 
 const OPENING_VARIANTS: Record<OpeningDeviceKind, OpeningControllerVariant> = {
   door: 'hinged-door', garage: 'roller-shutter', window: 'awning-window',
@@ -17,6 +17,18 @@ const OPENING_VARIANTS: Record<OpeningDeviceKind, OpeningControllerVariant> = {
 const OPENING_ACTIONS = {
   open: 'command-open', close: 'command-close', increase: 'position-up', decrease: 'position-down',
 } as const;
+
+/** Both renderers animate the mechanism assigned to this physical opening. */
+export function openingControllerVariant(kind: OpeningDeviceKind, deviceId?: string): OpeningControllerVariant {
+  if (kind === 'door') {
+    switch (getLowerDoor(deviceId)?.layout) {
+      case 'sliding': return 'sliding-glass';
+      case 'hinged': return 'glass-door';
+      case 'pocket': return 'pocket-door';
+    }
+  }
+  return OPENING_VARIANTS[kind];
+}
 
 // The pedestrian entrance uses a hinged door's position protocol, but is labelled as a gate.
 export function openingNoun(kind: OpeningDeviceKind, deviceId: string): string {
@@ -28,6 +40,11 @@ export function openingControllerLabels(kind: OpeningDeviceKind, deviceId: strin
   if (kind === 'garage') return { title: 'GARAGE', mechanism: 'Roller shutter' };
   if (kind === 'window') return { title: 'WINDOW', mechanism: 'Awning window' };
   if (deviceId === PEDESTRIAN_GATE_ID) return { title: 'SIDE GATE', mechanism: 'Hinged gate' };
+  switch (openingControllerVariant(kind, deviceId)) {
+    case 'sliding-glass': return { title: 'ENTRY', mechanism: 'Sliding glass doors' };
+    case 'glass-door': return { title: 'ENTRY', mechanism: 'Hinged glass door' };
+    case 'pocket-door': return { title: 'ROOM', mechanism: 'Walnut pocket door' };
+  }
   const door = getRoomDoor(deviceId);
   return { title: door?.security === 'interior' ? 'ROOM' : 'ENTRY',
     mechanism: door?.layout === 'bifold' ? 'Folding closet doors' : door?.layout === 'double' ? 'Paired hinged doors' : 'Side-hinged door' };
@@ -58,7 +75,7 @@ export function readOpeningControllerState(device: DeviceDefinition, state: Devi
   const openPercent = readOpeningPosition(state);
   return {
     kind: device.kind,
-    variant: OPENING_VARIANTS[device.kind],
+    variant: openingControllerVariant(device.kind, device.id),
     openPercent,
     status: openingPositionStatus(state),
     canOpen: openPercent !== OPENING_POSITION_BOUNDS.max,

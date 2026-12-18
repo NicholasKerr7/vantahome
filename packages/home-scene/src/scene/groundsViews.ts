@@ -1,3 +1,4 @@
+import { ROOMS } from '../data';
 import { getEntranceCamera } from './siteGeometry';
 import type { SuiteView } from './suiteViews';
 
@@ -11,29 +12,27 @@ export const groundsViews: readonly SuiteView[] = [
     eye: [29.5, -0.48, -6.1], aim: [19.9, -1.02, -9.62],
     portraitEye: [31.1, -0.44, -4.68], portraitAim: [19.95, -0.23, -10.56],
   },
-  {
-    id: 'lower-lounge', label: 'Lower lounge', room: 'grounds', setting: 'walkout',
-    eye: [19.54, -1.61, -8.56], aim: [17.31, -2.02, -11.55],
-    portraitEye: [19.42, -1.62, -8.18], portraitAim: [17.42, -2.02, -11.53],
-  },
-  {
-    id: 'lower-kitchen', label: 'Kitchen', room: 'grounds', setting: 'walkout',
-    eye: [18.55, -1.55, -2.04], aim: [19.69, -1.99, -5.43],
-  },
-  {
-    id: 'lower-bedroom', label: 'Bedroom', room: 'grounds', setting: 'walkout',
-    eye: [18.11, -1.65, -13.05], aim: [18.82, -2.13, -16.3],
-  },
-  {
-    id: 'lower-ensuite', label: 'En suite', room: 'grounds', setting: 'walkout',
-    eye: [17.49, -1.52, -15.22], aim: [16.63, -2.38, -16.22],
-  },
-  {
-    id: 'lower-guest', label: 'Guest room', room: 'grounds', setting: 'walkout',
-    eye: [17.78, -1.63, -4.62], aim: [16.81, -2.12, -6.7],
-  },
-  {
-    id: 'lower-bath', label: 'Guest bath', room: 'grounds', setting: 'walkout',
-    eye: [16.29, -1.56, -3.17], aim: [17.34, -2.03, -1.94],
-  },
+];
+
+/** Each lens changes the active room through the ordinary access-checked room picker. */
+const gardenRooms: SuiteView[] = ROOMS.filter(room => room.floor === 'lower').map(
+  ({ id, name, eye, look }) => ({
+    id, room: id, label: name.replace(/^Garden /, '').replace(/^./, letter => letter.toUpperCase()), eye, aim: look,
+    ...(id === 'lower-lounge' ? {
+      portraitEye: [0.66, 1.43, -9.34] as [number, number, number],
+      portraitAim: [2.66, 1.03, -5.99] as [number, number, number],
+    } : {}),
+  }),
+);
+
+/** Alternate angles reveal the fittings behind each room's arrival view. */
+export const gardenViews: readonly SuiteView[] = [
+  ...gardenRooms,
+  { id: 'media-wall', room: 'lower-lounge', label: 'Media wall', eye: [2.78, 1.39, -6.93], aim: [3.345, 1.12, -9.534] },
+  { id: 'terrace-doors', room: 'lower-lounge', label: 'Terrace doors', eye: [3.83, 1.42, -7.4], aim: [0.03, 1.25, -7] },
+  { id: 'laundry-nook', room: 'lower-kitchen', label: 'Laundry nook', eye: [0.22, 1.24, -14.26], aim: [1.34, 0.775, -14.56] },
+  { id: 'picture-window', room: 'lower-bedroom', label: 'Picture window', eye: [2.94, 1.47, -3.26], aim: [0.15, 1.32, -2.36] },
+  { id: 'ensuite-vanity', room: 'lower-ensuite', label: 'Suite vanity', eye: [3.11, 1.46, -0.91], aim: [2.25, 1.23, -1.43] },
+  { id: 'guest-closet', room: 'lower-guest', label: 'Guest wardrobe', eye: [2.48, 1.4, -10.5], aim: [2.48, 1.36, -13.3] },
+  { id: 'bath-vanity', room: 'lower-bath', label: 'Guest vanity', eye: [3.03, 1.43, -14.35], aim: [3.05, 1.21, -16] },
 ];

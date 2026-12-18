@@ -3,6 +3,7 @@ import { DEVICES, ROOMS, getDevice, installRuntimeDeviceDefinitions } from '../d
 import { createEnergyRuntime, readEnergyAllocation, readEnergyFlow } from '../energySimulation';
 import { FULL_SCENE_ACCESS, type SceneAccess } from '../sceneAccess';
 import type { SimulationSnapshot } from '../simulationBridgeProtocol';
+import { PAVILION_OUTPUT_CHANNELS, pavilionCircuitPower } from './pavilionCableGeometry';
 import { derivePavilionEnergyFlow, type PavilionEnergyFlow } from './pavilionEnergyFlow';
 
 /** A complete idle property makes each added demand and source transfer explicit. */
@@ -24,6 +25,7 @@ function access(): SceneAccess {
 
 /** Ensure branch demand and source directions exactly conserve the existing simulated balance. */
 function expectConserved(presentation: PavilionEnergyFlow): void {
+  expect(PAVILION_OUTPUT_CHANNELS.reduce((sum, { id }) => sum + pavilionCircuitPower(presentation, id).kw, 0)).toBeCloseTo(presentation.homeKw, 10);
   expect(presentation.rooms.reduce((sum, room) => sum + room.kw, 0)).toBeCloseTo(presentation.homeKw, 10);
   expect(presentation.rooms.reduce((sum, room) => sum + room.requestedKw, 0)).toBeCloseTo(presentation.requestedKw, 10);
   expect(presentation.homeKw + presentation.unservedKw).toBeCloseTo(presentation.requestedKw, 10);
@@ -121,6 +123,26 @@ describe('pavilion simulated allocation', () => {
     expect(result.rooms).toEqual([]);
     expect(result.sources.every((route) => !route.active)).toBe(true);
     expectConserved(result);
+  });
+
+  it('isolates the six garden rooms on one lower output and darkens it on an unserved outage', () => {
+    const state = snapshot(true);
+    const lowerRooms = ROOMS.filter(({ floor }) => floor === 'lower');
+    expect(lowerRooms).toHaveLength(6);
+    for (const { id } of lowerRooms) state.deviceStates[id + '-light'] = { on: true, level: 100 };
+    const supplied = derivePavilionEnergyFlow({ snapshot: state, access: access() })!;
+    expect(supplied.rooms.map(({ roomId }) => roomId)).toEqual(lowerRooms.map(({ id }) => id));
+    expect(pavilionCircuitPower(supplied, 'lower').kw).toBeCloseTo(0.21);
+    expect(pavilionCircuitPower(supplied, 'ground').kw).toBe(0);
+    expect(pavilionCircuitPower(supplied, 'services').kw).toBe(0);
+    expectConserved(supplied);
+
+    state.deviceStates['utility-energy'].settings!.gridAvailable = false;
+    state.deviceStates['utility-battery'].on = false;
+    const waiting = derivePavilionEnergyFlow({ snapshot: state, access: access() })!;
+    expect(waiting.unservedKw).toBeCloseTo(0.21);
+    expect(pavilionCircuitPower(waiting, 'lower')).toEqual({ kw: 0, direction: 0 });
+    expectConserved(waiting);
   });
 
   it('includes owner-added devices in their current room without requiring a second demand model', () => {

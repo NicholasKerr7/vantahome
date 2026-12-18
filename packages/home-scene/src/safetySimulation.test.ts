@@ -100,6 +100,19 @@ describe('shared safety transactions', () => {
     for (const id of FIRE_PREVIEW_LIGHT_IDS) expect(state.deviceStates[id].on).toBe(true);
   });
 
+  it('carries a lower-room simulation across floors without changing bedside lights or opening doors', () => {
+    const initial = createDefaultSimulationSnapshot();
+    const id = 'lower-guest-smoke';
+    const state = change(initial, id, runDeviceActionState(id, initial.deviceStates[id], 'smoke-test-alarm'));
+    expect(getFireIncident(state.deviceStates).activeSources).toMatchObject([{ id, roomId: 'lower-guest' }]);
+    for (const room of ['lower-lounge', 'lower-kitchen', 'lower-bedroom', 'lower-guest', 'living', 'master']) {
+      expect(state.deviceStates[room + '-light']).toMatchObject({ on: true, level: 100 });
+    }
+    for (const device of ['lower-guest-bedside', 'lower-bedroom-bedside', 'lower-guest-door', 'lower-lounge-door', 'lower-kitchen-door']) {
+      expect(state.deviceStates[device]).toEqual(initial.deviceStates[device]);
+    }
+  });
+
   it('does not move a faulted gate to provide simulated emergency access', () => {
     let state = createDefaultSimulationSnapshot();
     state = change(state, gateId, applyDeviceSetting(gateId, state.deviceStates[gateId], 'gateSensorFault', true));

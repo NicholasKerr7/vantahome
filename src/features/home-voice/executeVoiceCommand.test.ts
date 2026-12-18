@@ -17,7 +17,7 @@ const lightIds = DEVICES.filter((device) => device.kind === 'light').map((device
 function allLightsOff(client: SimulationControlClient) {
   const parsed = parseHomeVoiceCommand('turn all lights off');
   if ('error' in parsed) throw new Error(parsed.error);
-  expect(parsed.command.deviceIds).toHaveLength(37);
+  expect([...parsed.command.deviceIds].sort()).toEqual([...lightIds].sort());
   return executeVoiceCommand(client, parsed.command);
 }
 
@@ -63,7 +63,7 @@ test('voice uses shared simulation reducers and the active scene receives the sa
   voice.dispose(); scene.dispose();
 });
 
-test('turn all lights off reaches all 37 lights in the demo host, voice, scene and saved snapshot', async () => {
+test('turn all lights off reaches all three floors in the demo host, voice, scene and saved snapshot', async () => {
   const { store, persistence, voice, scene } = await sharedDemo();
   expect(allLightsOff(voice)).toEqual({ status: 'completed' });
   await settle();
@@ -71,7 +71,7 @@ test('turn all lights off reaches all 37 lights in the demo host, voice, scene a
     expect(lightIds.every((id) => client.getSnapshot().state.deviceStates[id].on === false)).toBe(true);
     expect(client.getSnapshot().state.deviceStates['living-light'].on).toBe(false);
   }
-  expect(store.getState().devices.filter((device) => device.kind === 'light' && !device.isOn)).toHaveLength(37);
+  expect(store.getState().devices.filter((device) => device.kind === 'light' && !device.isOn)).toHaveLength(lightIds.length);
   const saved = await persistence.load('demo');
   expect(lightIds.every((id) => saved.deviceStates[id].on === false)).toBe(true);
   voice.dispose(); scene.dispose();
@@ -95,7 +95,7 @@ test('a spoken drapery position reaches the saved scene without changing the bli
   scene.dispose();
 });
 
-test('reports ten held lights for active, acknowledged and cleared fire previews, then completes after reset', async () => {
+test('reports all held lights for active, acknowledged and cleared fire previews, then completes after reset', async () => {
   const { store, voice, scene, factory } = await sharedDemo();
   scene.runAction('family-smoke', 'smoke-test-alarm');
   await settle();
@@ -103,7 +103,12 @@ test('reports ten held lights for active, acknowledged and cleared fire previews
     if (stage === 'acknowledged') scene.acknowledgeFire();
     if (stage === 'cleared') scene.clearFireSources();
     await settle();
-    expect(allLightsOff(voice)).toEqual({ status: 'limited', completedCount: 27, requestedCount: 37, fireHeldLightCount: 10 });
+    expect(allLightsOff(voice)).toEqual({
+      status: 'limited',
+      completedCount: lightIds.length - FIRE_PREVIEW_LIGHT_IDS.length,
+      requestedCount: lightIds.length,
+      fireHeldLightCount: FIRE_PREVIEW_LIGHT_IDS.length,
+    });
     await settle();
     for (const client of [voice, scene]) {
       const states = client.getSnapshot().state.deviceStates;
@@ -117,7 +122,7 @@ test('reports ten held lights for active, acknowledged and cleared fire previews
   await settle();
   expect(allLightsOff(voice)).toEqual({ status: 'completed' });
   await settle();
-  expect(store.getState().devices.filter((device) => device.kind === 'light' && !device.isOn)).toHaveLength(37);
+  expect(store.getState().devices.filter((device) => device.kind === 'light' && !device.isOn)).toHaveLength(lightIds.length);
   const reopened = new SimulationControlClient(factory);
   reopened.connect(); await settle();
   expect(getFireIncident(reopened.getSnapshot().state.deviceStates).active).toBe(false);

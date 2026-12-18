@@ -7,9 +7,11 @@
   pointer-events: none;
   z-index: 32;
 }
+.interior-tools .viewport-top {
+  align-items: center;
+}
 .interior-lenses {
-  position: absolute;
-  inset: 14px 14px auto auto;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -61,11 +63,10 @@
   .interior-lenses button:hover { background: var(--surface-raised); }
 }
 @container interior-tools (max-width: 409px) {
-  .interior-lenses { inset: 9px 9px auto auto; }
+  .dashboard-shell .interior-tools .viewport-top { gap: 9px; }
   .interior-picker { min-width: 82px; padding: 0 5px; font-size: 11px; gap: 3px; }
 }
 @container interior-tools (max-width: 335px) {
-  .interior-lenses:not(:has(.interior-picker)) { top: 66px; }
   .interior-picker { min-width: 76px; font-size: 10px; }
 }
 @container interior-tools (max-width: 286px) {
@@ -73,12 +74,9 @@
   .interior-picker span { display: none; }
 }
 
-/* Reserve the picker width, including longer guest bathroom titles in phone portrait. */
-.dashboard-shell .viewport:has(.interior-picker) .viewport-identity {
-  max-width: calc(100% - 158px);
-}
-.dashboard-shell .viewport:has(.interior-picker) .viewport-identity h1 {
-  font-size: clamp(19px, 5.65cqw, 34px);
+/* Scale from the model viewport, which can be narrower than the screen on tablets. */
+.dashboard-shell .interior-tools .viewport-top .viewport-identity h1 {
+  font-size: clamp(18px, 5.6cqw, 34px);
   line-height: 1.08;
   text-wrap: balance;
 }

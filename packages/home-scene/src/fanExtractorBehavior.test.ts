@@ -19,7 +19,8 @@ const legacyState = { on: true, level: 80, settings: {
 describe('exhaust-only bathroom fan policy', () => {
   it('identifies authored extractors by model and filters every More page without changing generic fans', () => {
     const extractors = DEVICES.filter(isExtractorFan);
-    expect(extractors).toHaveLength(7);
+    expect(extractors).toHaveLength(9);
+    expect(extractors.map(({ roomId }) => roomId)).toEqual(expect.arrayContaining(['lower-bath', 'lower-ensuite']));
     const renamedCeilingFan = { ...ceilingFan, name: 'Bathroom ventilation fan', roomId: 'bath-1' };
     expect(isExtractorFan(renamedCeilingFan)).toBe(false);
     expect(isExtractorFan({ kind: 'ac', model: 'extractor' })).toBe(false);

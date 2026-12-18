@@ -1,8 +1,17 @@
 import manifest from './house-manifest.json';
 import { DEVICE_KINDS, type DeviceKind } from './deviceCapabilities';
 
-export type FloorId = 'ground' | 'upper';
-export type ViewId = 'exterior' | 'ground' | 'upper' | 'immersive';
+/** Order floor controls from the garden level to the top of the house. */
+export const FLOOR_IDS = ['lower', 'ground', 'upper'] as const;
+export type FloorId = typeof FLOOR_IDS[number];
+export type ViewId = 'exterior' | FloorId | 'immersive';
+export const FLOOR_LABELS: Record<FloorId, string> = { lower: 'Lower', ground: 'Ground', upper: 'Upper' };
+
+/** Only authored floor IDs can become a plan view or a restored bookmark. */
+export function isFloorId(value: unknown): value is FloorId {
+  return FLOOR_IDS.some((floor) => floor === value);
+}
+
 // IDs belong to the validated manifest, allowing additions without duplicate unions.
 export type RoomId = string;
 export type DeviceId = string;
@@ -12,6 +21,12 @@ export interface RoomDefinition {
   center: [number, number]; eye: [number, number, number]; look: [number, number, number];
   bounds?: [number, number, number, number];
 }
+
+/** Keep floor captions and library search terms consistent on room and device cards. */
+export function roomLocation(room: RoomDefinition): string {
+  return room.outdoor ? 'Outdoors' : `${FLOOR_LABELS[room.floor]} floor`;
+}
+
 export interface DeviceDefinition {
   id: DeviceId; name: string; roomId: RoomId; kind: DeviceKind; description: string;
   levelLabel: string; lowLabel: string; highLabel: string;
@@ -29,7 +44,7 @@ export function validateHouseManifest(value: unknown): { rooms: RoomDefinition[]
   if (!record(value) || !Array.isArray(value.rooms) || !Array.isArray(value.devices) || !value.rooms.length) throw new Error('House manifest must define rooms and devices.');
   const roomIds = new Set<string>(); const deviceIds = new Set<string>();
   for (const room of value.rooms) {
-    if (!record(room) || typeof room.id !== 'string' || !/^[a-z0-9-]+$/.test(room.id) || roomIds.has(room.id) || !['ground', 'upper'].includes(String(room.floor)) || !['name', 'detail', 'area'].every((key) => typeof room[key] === 'string') || typeof room.outdoor !== 'boolean' || !tuple(room.center, 2) || !tuple(room.eye, 3) || !tuple(room.look, 3) || (room.bounds !== undefined && !tuple(room.bounds, 4))) throw new Error('House manifest contains an invalid or duplicate room.');
+    if (!record(room) || typeof room.id !== 'string' || !/^[a-z0-9-]+$/.test(room.id) || roomIds.has(room.id) || !isFloorId(room.floor) || !['name', 'detail', 'area'].every((key) => typeof room[key] === 'string') || typeof room.outdoor !== 'boolean' || !tuple(room.center, 2) || !tuple(room.eye, 3) || !tuple(room.look, 3) || (room.bounds !== undefined && !tuple(room.bounds, 4))) throw new Error('House manifest contains an invalid or duplicate room.');
     roomIds.add(room.id);
   }
   for (const device of value.devices) {

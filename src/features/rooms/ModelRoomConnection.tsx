@@ -7,6 +7,7 @@ import Pressable from '../../components/Pressable';
 import { saveModelRoomBinding } from '../../services/modelRoomBinding';
 import { useHomeStore } from '../../store/useHomeStore';
 import { theme } from '../../theme/theme';
+import { roomLocation } from './roomLocation';
 import { homeEditorScope } from '../home-shell/homeEditorScope';
 import { selectHomeNavigationAccess } from '../home-shell/homeNavigationAccess';
 
@@ -56,7 +57,7 @@ export default function ModelRoomConnection({ roomId, onClose }: Props) {
   const roomChoices: Choice[] = [...(hasPlacedDevices ? [] : [{ id: '', name: 'Not connected', detail: 'Keep this room out of the 3D model' }]), ...ROOMS
     .filter((candidate) => !hasPlacedDevices || candidate.id === room?.modelRoomId)
     .filter((candidate) => !roomConnections.includes(candidate.id))
-    .map((candidate) => ({ id: candidate.id, name: candidate.name, detail: candidate.outdoor ? 'Outside' : candidate.floor === 'upper' ? 'Upper floor' : 'Ground floor' }))];
+    .map((candidate) => ({ id: candidate.id, name: candidate.name, detail: roomLocation(candidate) }))];
   const deviceChoices: Choice[] = [{ id: '', name: 'No model device', detail: 'Keep this device in its room collection' }, ...DEVICES
     .filter((candidate) => candidate.roomId === modelRoomId && candidate.kind === currentDevice?.kind
       && !devices.some((device) => device.id !== currentDevice?.id && bindings[device.id] === candidate.id))

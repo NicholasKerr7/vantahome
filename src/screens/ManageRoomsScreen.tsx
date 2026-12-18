@@ -27,7 +27,7 @@ import {
 } from "../store/useHomeStore";
 import { roomWorkspaceStyles as styles } from "../features/rooms/roomWorkspaceStyles";
 import { theme } from "../theme/theme";
-import { ROOMS } from "../../packages/home-scene/src/data";
+import { roomLocation, visibleRoomModel } from "../features/rooms/roomLocation";
 import { isModelHome } from "../features/three-d-home/modelHomeScope";
 import { useCollectionPagination } from "./components/collectionPagination";
 import { selectHomeNavigationAccess } from "../features/home-shell/homeNavigationAccess";
@@ -75,18 +75,21 @@ export default function ManageRoomsScreen({ navigation }: Props) {
     });
     return counts;
   }, [devices]);
-  const matchingRooms = rooms.filter((room) =>
-    room.name.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const query = search.trim().toLowerCase();
+  const matchingRooms = rooms.filter((room) => {
+    if (room.name.toLowerCase().includes(query)) return true;
+    const model = visibleRoomModel(room, modelHome);
+    return model && roomLocation(model).toLowerCase().includes(query);
+  });
   const pagination = useCollectionPagination(
     matchingRooms.length,
     rowHeight,
     wide,
   );
   const selectedRoom = rooms.find((room) => room.id === selectedId);
-  const modeledRoom = modelHome
-    ? ROOMS.find((room) => room.id === selectedId)
-    : undefined;
+  const selectedModel = selectedRoom && visibleRoomModel(selectedRoom, modelHome);
+  // A signed-in binding supplies a location without changing which rooms can be edited.
+  const modeledRoom = modelHome ? selectedModel : undefined;
   const selectedIndex = rooms.findIndex((room) => room.id === selectedId);
   const draft = selectedRoom
     ? (drafts[selectedRoom.id] ?? selectedRoom.name)
@@ -195,7 +198,7 @@ export default function ManageRoomsScreen({ navigation }: Props) {
           setSearch(value);
           pagination.changePage(0);
         }}
-        placeholder="Find a room"
+        placeholder="Find a room or floor"
         placeholderTextColor={theme.colors.muted}
         style={styles.search}
         autoCorrect={false}
@@ -209,14 +212,7 @@ export default function ManageRoomsScreen({ navigation }: Props) {
         {matchingRooms.length > 0 && <ScrollableCardPages page={pagination.page} count={pagination.pageCount} onChange={pagination.changePage}
           resetKey={`${search}:${pagination.capacity}:${matchingRooms.map((room) => room.id).join('|')}`} testID="room-index-pages"
           renderPage={(page) => <View style={[styles.grid, wide && styles.gridWide]}>{matchingRooms.slice(page * pagination.capacity, (page + 1) * pagination.capacity).map((room) => {
-          const metadata = modelHome
-            ? ROOMS.find((space) => space.id === room.id)
-            : undefined;
-          const floor = metadata?.outdoor
-            ? "Outside"
-            : metadata?.floor === "upper"
-              ? "Upper floor"
-              : "Ground floor";
+          const metadata = visibleRoomModel(room, modelHome);
           return (
             <View
               key={room.id}
@@ -243,7 +239,7 @@ export default function ManageRoomsScreen({ navigation }: Props) {
                   </Text>
                   <Text numberOfLines={1} style={[styles.detail, styles.cardDetail, styles.cardLabelShadow]}>
                     {countByRoom[room.id] ?? 0} devices
-                    {metadata ? ` · ${floor}` : ""}
+                    {metadata ? ` · ${roomLocation(metadata)}` : ""}
                   </Text>
                 </View>
                 <Ionicons
@@ -325,16 +321,13 @@ export default function ManageRoomsScreen({ navigation }: Props) {
                 <Text style={styles.detail}>
                   {countByRoom[selectedRoom.id] ?? 0}{" "}
                   {modelHome ? "devices" : "connected devices"}
+                  {!modelHome && selectedModel ? ` · ${roomLocation(selectedModel)}` : ""}
                 </Text>
               </View>
               {modeledRoom ? (
                 <View style={styles.section}>
                   <Text style={styles.detail}>
-                    {modeledRoom.outdoor
-                      ? "Outside"
-                      : modeledRoom.floor === "upper"
-                        ? "Upper floor"
-                        : "Ground floor"}{" "}
+                    {roomLocation(modeledRoom)}{" "}
                     · {modeledRoom.area}
                   </Text>
                   <Text style={styles.detail}>{modeledRoom.detail}</Text>

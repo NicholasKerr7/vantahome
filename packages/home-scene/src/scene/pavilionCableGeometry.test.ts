@@ -5,21 +5,22 @@ import { PAVILION_EQUIPMENT, PAVILION_SW1, presentPavilionDevice } from './pavil
 import type { PavilionEnergyFlow } from './pavilionEnergyFlow';
 import {
   createPavilionCableRoutes, PavilionCableSweep, pavilionCircuitPower, pavilionCorePoints, pavilionPacketCount,
-  roundedPavilionCurve, PAVILION_FLOOR_Y, PAVILION_PACKET_COUNT,
+  roundedPavilionCurve, PAVILION_FLOOR_Y, PAVILION_OUTPUT_CHANNELS, PAVILION_PACKET_COUNT,
   PAVILION_RACEWAY_RADIUS, PAVILION_TRANSFORM,
 } from './pavilionCableGeometry';
 
-/** Fixture allocations intentionally include a waiting load and all three exit groups. */
+/** Fixture allocations intentionally include a waiting load and all four exit groups. */
 function flow(): PavilionEnergyFlow {
   return {
     sources: [{ id: 'battery', kw: 2, direction: 'from-bus', active: true }, { id: 'grid', kw: 0, direction: 'idle', active: false }],
     rooms: [
+      { roomId: 'lower-kitchen', kw: 0.125, requestedKw: 0.125, deviceCount: 1, waitingCount: 0 },
       { roomId: 'living', kw: 1, requestedKw: 1, deviceCount: 1, waitingCount: 0 },
       { roomId: 'family', kw: 0.5, requestedKw: 0.5, deviceCount: 1, waitingCount: 0 },
       { roomId: 'utility', kw: 0.25, requestedKw: 2.25, deviceCount: 2, waitingCount: 1 },
       { roomId: 'grounds', kw: 0.125, requestedKw: 0.125, deviceCount: 1, waitingCount: 0 },
     ],
-    homeKw: 1.875, requestedKw: 3.875, unservedKw: 2, batteryPercent: 50,
+    homeKw: 2, requestedKw: 4, unservedKw: 2, batteryPercent: 50,
   };
 }
 
@@ -77,14 +78,14 @@ describe('pavilion physical cable geometry', () => {
           expect(point.y).toBeCloseTo(PAVILION_FLOOR_Y);
           expect(point.z).toBeGreaterThan(1.72);
         }
-        if (['ground', 'upper', 'services'].includes(route.id) && point.z < 1.45) {
+        if (PAVILION_OUTPUT_CHANNELS.some(({ id }) => id === route.id) && point.z < 1.45) {
           expect(point.x).toBeCloseTo(route.points[0][0], 6);
         }
       }
     }
   });
 
-  it('keeps the eight mapped routes inside the new footprint with fewer than 21 visible markers', () => {
+  it('keeps the nine mapped routes inside the new footprint with fewer than 21 visible markers', () => {
     const transform = new Matrix4().makeRotationY(PAVILION_TRANSFORM.rotation[1]);
     transform.setPosition(...PAVILION_TRANSFORM.position);
     for (const id of ['utility-solar', 'utility-battery', 'utility-generator', 'utility-energy'] as const) {
@@ -92,7 +93,7 @@ describe('pavilion physical cable geometry', () => {
       expect(world.distanceTo(new Vector3(...presentPavilionDevice(getDevice(id)!).position))).toBeLessThan(1e-10);
     }
     const routes = createPavilionCableRoutes();
-    expect(routes.map(({ id }) => id)).toEqual(['solar', 'battery', 'grid', 'generator', 'inverter', 'ground', 'upper', 'services']);
+    expect(routes.map(({ id }) => id)).toEqual(['solar', 'battery', 'grid', 'generator', 'inverter', 'lower', 'ground', 'upper', 'services']);
     let markerCount = 0;
     for (const route of routes) {
       const curve = roundedPavilionCurve(route.points);
@@ -185,9 +186,10 @@ describe('pavilion visual circuit allocation', () => {
 
   it('routes only supplied room power to floors and services, preserving the model total', () => {
     const state = flow();
+    expect(pavilionCircuitPower(state, 'lower')).toEqual({ kw: 0.125, direction: 1 });
     expect(pavilionCircuitPower(state, 'ground')).toEqual({ kw: 1, direction: 1 });
     expect(pavilionCircuitPower(state, 'upper')).toEqual({ kw: 0.5, direction: 1 });
     expect(pavilionCircuitPower(state, 'services')).toEqual({ kw: 0.375, direction: 1 });
-    expect(['ground', 'upper', 'services'].reduce((sum, id) => sum + pavilionCircuitPower(state, id as 'ground' | 'upper' | 'services').kw, 0)).toBe(state.homeKw);
+    expect(PAVILION_OUTPUT_CHANNELS.reduce((sum, { id }) => sum + pavilionCircuitPower(state, id).kw, 0)).toBe(state.homeKw);
   });
 });

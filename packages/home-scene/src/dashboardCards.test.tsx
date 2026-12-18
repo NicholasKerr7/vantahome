@@ -97,6 +97,12 @@ describe("selected device reading", () => {
 });
 
 describe("device library search", () => {
+  it("locates matching controls by lower floor without including other levels", () => {
+    const lower = DEVICES.filter((device) => deviceMatchesQuery(device, "lower floor"));
+    expect(lower).toHaveLength(30);
+    expect(lower.every((device) => device.roomId.startsWith("lower-"))).toBe(true);
+    expect(deviceMatchesQuery(getDevice("lower-lounge-tv")!, "lower lounge television")).toBe(true);
+  });
   it("finds renamed drapery by its visible type without matching the blinds motor", () => {
     const curtain = { ...getDevice("master-curtains")!, name: "Linen" };
     const blinds = getDevice("master-blinds")!;
@@ -150,7 +156,9 @@ describe("bounded card composition", () => {
     );
     expect(markup.match(/data-library-room=/g)).toHaveLength(4);
     expect(markup.match(/data-artwork=/g)).toHaveLength(4);
-    for (const room of ROOMS.slice(0, 4)) {
+    const ground = ROOMS.filter((room) => room.floor === "ground" && !room.outdoor);
+    for (const room of ground.slice(0, 4)) {
+      expect(markup).toContain(`data-library-room="${room.id}"`);
       const count = DEVICES.filter(
         (device) => device.roomId === room.id,
       ).length;

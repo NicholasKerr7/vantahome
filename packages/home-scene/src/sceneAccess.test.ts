@@ -13,6 +13,31 @@ const bedroom: SceneAccess = {
 afterEach(() => useHomeStore.setState({ ...createDefaultState(), access: FULL_SCENE_ACCESS }));
 
 describe('host-issued scene access', () => {
+  it('keeps the garden suite isolated for a single-room grant and discards revoked controls', () => {
+    const guest: SceneAccess = {
+      fullHome: false, propertyOverview: true, roomIds: ['lower-bedroom'],
+      deviceIds: ['lower-bedroom-light'], controllableDeviceIds: ['lower-bedroom-light'],
+    };
+    const store = useHomeStore.getState();
+    store.applyAccessSnapshot({}, guest);
+    store.setRoom('lower-bedroom');
+    store.setFloor('upper');
+    store.setRoom('lower-kitchen');
+    store.setView('immersive');
+    store.toggleDevice('lower-bedroom-light');
+    store.toggleDevice('lower-kitchen-light');
+    expect(useHomeStore.getState()).toMatchObject({
+      roomId: 'lower-bedroom', view: 'lower', floor: 'lower', selectedDevice: 'lower-bedroom-light',
+      deviceStates: { 'lower-bedroom-light': { on: true }, 'lower-kitchen-light': { on: false } },
+    });
+    store.applyAccessSnapshot({}, { ...bedroom, interiorLayout: true });
+    store.setFloor('lower');
+    store.selectDevice('lower-bedroom-light');
+    expect(useHomeStore.getState()).toMatchObject({ roomId: 'lower-lounge', selectedDevice: null });
+    store.applyAccessSnapshot({}, bedroom);
+    expect(useHomeStore.getState()).toMatchObject({ roomId: 'master', view: 'upper', floor: 'upper' });
+  });
+
   it('accepts optional routine grants only for visible devices without granting direct control', () => {
     expect(parseSceneAccess(bedroom)).not.toHaveProperty('routineDeviceIds');
     expect(parseSceneAccess({ ...bedroom, routineDeviceIds: [] })?.routineDeviceIds).toEqual([]);

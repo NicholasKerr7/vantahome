@@ -96,7 +96,8 @@ test.each([
 
 test('whole-house treatment requests never cross from drapes to blinds or to glazing', () => {
   const curtains = DEVICES.filter(device => device.model === 'curtains').map(device => device.id);
-  expect(curtains).toHaveLength(6);
+  expect(curtains).toHaveLength(7);
+  expect(curtains).toContain('lower-bedroom-curtains');
   expect(parseHomeVoiceCommand('open all curtains')).toMatchObject({ command: { deviceIds: curtains } });
   expect(parseHomeVoiceCommand('close all blinds')).toMatchObject({ command: { deviceIds: ['master-blinds'] } });
   expect(parseHomeVoiceCommand('open primary suite blinds', { devices: DEVICES.filter(device => device.model === 'curtains') })).toHaveProperty('error');

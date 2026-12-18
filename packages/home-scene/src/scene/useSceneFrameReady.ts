@@ -3,13 +3,15 @@ import { addAfterEffect, useFrame, useThree } from '@react-three/fiber';
 import type { Object3D } from 'three';
 
 /** Acknowledge this authorized model only after its renderer completes a frame. */
-export function useSceneFrameReady(preparedScene: Object3D, onReady: () => void): void {
+export function useSceneFrameReady(preparedScene: Object3D, onReady?: () => void): void {
   const renderer = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const pendingFrame = useRef<number | null>(null);
   const awaitingFrame = useRef(false);
 
   useLayoutEffect(() => {
+    // The landscape can mount multiple models. Only the primary one acknowledges its frame.
+    if (!onReady) return;
     let current = true;
     pendingFrame.current = null;
     awaitingFrame.current = true;

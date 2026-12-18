@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecenterViewControl } from './RecenterViewControl';
+import { InteriorInspection } from './InteriorInspection';
 import { SceneViewControls } from './SceneViewControls';
 import { useCinematicStore } from './cinematicStore';
 import { FULL_SCENE_ACCESS } from './sceneAccess';
@@ -48,8 +49,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('keeps the room, lens and control scope aligned across garden detail views', () => {
+  useHomeStore.getState().setFloor('lower');
+  useHomeStore.getState().setView('immersive');
+  const devices = useHomeStore.getState().deviceStates;
+  /** Mirror the dashboard's room subscription without mounting a renderer. */
+  function GardenHeader() {
+    const room = useHomeStore((state) => state.roomId);
+    return <InteriorInspection room={room} showControls heading={<h1>{room}</h1>}>{null}</InteriorInspection>;
+  }
+  act(() => root.render(<GardenHeader />));
+  const picker = viewport.querySelector('select')!;
+  /** Change the actual native select and check the selected detail after the room transition. */
+  function choose(id: string) {
+    picker.value = id;
+    act(() => { picker.dispatchEvent(new Event('change', { bubbles: true })); });
+  }
+  expect(picker.querySelectorAll('optgroup[label="Garden rooms"] option')).toHaveLength(6);
+  expect(picker.querySelector('optgroup[label="Detail views"] option[value="laundry-nook"]')).not.toBeNull();
+  choose('laundry-nook');
+  expect(picker.value).toBe('laundry-nook');
+  expect(useHomeStore.getState()).toMatchObject({ view: 'immersive', roomId: 'lower-kitchen' });
+  choose('lower-guest');
+  expect(picker.value).toBe('lower-guest');
+  expect(viewport.querySelector('h1')?.textContent).toBe('lower-guest');
+  useHomeStore.setState({ access: { fullHome: false, roomIds: ['lower-guest'], deviceIds: [], controllableDeviceIds: [] } });
+  choose('media-wall');
+  expect(useHomeStore.getState().roomId).toBe('lower-guest');
+  expect(useHomeStore.getState().deviceStates).toBe(devices);
+});
+
 describe('exclusive view selection through camera recovery', () => {
-  it.each(['ground', 'upper'] as const)('returns from immersive to the %s floor with only Floor plan selected', (floor) => {
+  it.each(['lower', 'ground', 'upper'] as const)('returns from immersive to the %s floor with only Floor plan selected', (floor) => {
     useHomeStore.getState().setFloor(floor);
     renderControls();
     expectSelected('Floor plan');
@@ -67,7 +98,7 @@ describe('exclusive view selection through camera recovery', () => {
     expect(button('Immersive').getAttribute('aria-pressed')).toBe('false');
   });
 
-  it.each(['ground', 'upper', 'exterior', 'immersive'] as const)('recenters %s without selecting another mode or changing devices', (view) => {
+  it.each(['lower', 'ground', 'upper', 'exterior', 'immersive'] as const)('recenters %s without selecting another mode or changing devices', (view) => {
     useHomeStore.getState().setView(view);
     useCinematicStore.getState().setCanRecenter(true);
     renderControls();

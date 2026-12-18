@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { Box3, Group, Mesh, Vector3 } from 'three';
 import { AUTHORED_DEVICES, getDevice, getRoom } from './data';
-import { getRoomDoor, isInteriorRoomDoor, ROOM_DOORS, roomDoorAngle, type RoomDoor } from './roomDoors';
+import { getLowerDoor, getRoomDoor, isInteriorRoomDoor, ROOM_DOORS, roomDoorAngle, type RoomDoor } from './roomDoors';
 import { FULL_SCENE_ACCESS, type SceneAccess } from './sceneAccess';
 import { createRoomDoorParts, DOOR_SURFACES, roomDoorPartMatrix } from './scene/roomDoorGeometry';
 import { hideBakedRoomDoors, visibleRoomDoors } from './scene/roomDoorPresentation';
@@ -20,13 +20,25 @@ describe('architectural room doors', () => {
       expect(door.width).toBeGreaterThan(0.6);
       expect(door.width).toBeLessThan(1.8);
     }
-    expect(AUTHORED_DEVICES).toHaveLength(142);
+    expect(AUTHORED_DEVICES).toHaveLength(172);
   });
 
   it('never treats exterior entries, placed copies or unknown identities as ordinary interior doors', () => {
     expect(isInteriorRoomDoor('bedroom-1-door')).toBe(true);
     for (const id of ['entry-door', 'entry-gate', 'laundry-exterior-door', 'placed-bedroom-1-door', undefined]) expect(isInteriorRoomDoor(id)).toBe(false);
     expect(ROOM_DOORS.filter((door) => door.security === 'exterior')).toHaveLength(6);
+  });
+
+  it('reserves ordinary controls for the four lower-level pocket doors only', () => {
+    const lowerDoors = AUTHORED_DEVICES.filter((device) => device.kind === 'door' && getRoom(device.roomId).floor === 'lower');
+    expect(lowerDoors).toHaveLength(6);
+    for (const { id, roomId } of lowerDoors) {
+      const exterior = ['lower-lounge-door', 'lower-kitchen-door'].includes(id);
+      expect(getLowerDoor(id)).toMatchObject({ id, roomId, security: exterior ? 'exterior' : 'interior' });
+      expect(isInteriorRoomDoor(id)).toBe(!exterior);
+      expect(isInteriorRoomDoor('placed-' + id)).toBe(false);
+      expect(getRoomDoor(id)).toBeUndefined();
+    }
   });
 
   it('labels room, folding and paired controls without implying a lock state', () => {

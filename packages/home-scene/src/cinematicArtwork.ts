@@ -94,6 +94,9 @@ const ROOM_ARTWORK: Record<string, ArtworkKey> = {
   living: 'room-living', kitchen: 'room-kitchen', laundry: 'room-laundry',
   master: 'room-bedroom', family: 'room-family', gym: 'room-gym',
   grounds: 'room-grounds', utility: 'room-utility',
+  'lower-lounge': 'room-living', 'lower-kitchen': 'room-kitchen',
+  'lower-bedroom': 'room-bedroom', 'lower-guest': 'room-bedroom',
+  'lower-ensuite': 'room-bathroom', 'lower-bath': 'room-bathroom',
 };
 
 /** Bound classification to visible identity strings; it never reads permissions or device state. */
@@ -114,12 +117,13 @@ export function roomArtwork(room: RoomReference): ArtworkKey {
   if (/^bedroom-/.test(id)) return 'room-bedroom';
   if (/^bath-/.test(id)) return 'room-bathroom';
   const name = normalized(room.name);
-  if (/bath|spa\b|washroom|powder/.test(name)) return 'room-bathroom';
+  if (/bath|spa\b|washroom|powder|\ben ?suite\b/.test(name)) return 'room-bathroom';
   if (/bed|suite|guest/.test(name)) return 'room-bedroom';
   if (/kitchen|dining|pantry/.test(name)) return 'room-kitchen';
   if (/laundry/.test(name)) return 'room-laundry';
   if (/gym|exercise|fitness/.test(name)) return 'room-gym';
   if (/utility|energy|service|pavilion/.test(name)) return 'room-utility';
+  if (/\bgarden lounge\b/.test(name)) return 'room-living';
   if (/ground|entry|garden|outdoor|drive|garage/.test(name)) return 'room-grounds';
   if (/family|cinema|media/.test(name)) return 'room-family';
   return 'room-living';
@@ -132,7 +136,7 @@ export function deviceArtwork(device: DeviceReference): ArtworkKey {
     if (/street|solar.*light/.test(identity)) return 'device-street-light';
     if (/bedside|lamp/.test(identity)) return 'device-lamp';
   }
-  if (device.kind === 'fan' && /bath|ventilation|extractor/.test(identity)) return 'device-ventilation';
+  if (device.kind === 'fan' && /bath|ensuite|ventilation|extractor/.test(identity)) return 'device-ventilation';
   return registeredArtwork(DEVICE_ARTWORK, device.kind) ?? 'device-generic';
 }
 
@@ -147,6 +151,7 @@ export function sceneArtwork(scene: SceneReference): ArtworkKey {
   if (/night|sleep|bedtime|rest/.test(name)) return 'mood-night';
   if (/away|leave|vacation|security|all off/.test(name)) return 'mood-away';
   if (/climate|cool|temperature|comfort/.test(name)) return 'device-ac';
+  if (/\bgarden (?:lounge|kitchen|bedroom|en ?suite|guest (?:room|bath(?:room)?))\b/.test(name)) return roomArtwork({ name });
   if (/garden|water|irrigat/.test(name)) return 'room-grounds';
   if (/energy|solar|power/.test(name)) return 'room-utility';
   if (/light|bright|day/.test(name)) return 'mood-morning';

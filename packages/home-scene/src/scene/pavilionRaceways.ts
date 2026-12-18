@@ -5,7 +5,7 @@ import {
   PAVILION_RACEWAY_RADIUS, roundedPavilionCurve, type PavilionCableRoute,
 } from './pavilionCableGeometry';
 
-/** Recess long runs into the stone. The three violet exits and standby input use the same trim. */
+/** Recess long runs into the stone. The four outputs and standby input use the same trim. */
 function addFloorChannel({ add }: PavilionGeometryBuilder, points: PavilionPoint[]): void {
   const floor = points.filter(([, y]) => y < 0).map(([x, , z]): PavilionPoint => [x, 0, z]);
   if (floor.length < 2) return;
