@@ -13,6 +13,11 @@ simulation-only staging scope. Recheck volatile external state before changing i
   Repeat with matched weather and device states. Isolate calm, hidden fan,
   wind with fan and visible motion, and correlate renderer cadence with
   phone readings. Keep the tour separate from stationary results.
+- The [Preview 137 tour recording](PHYSICAL_PERFORMANCE_BASELINE.md#preview-137-cinematic-tour)
+  showed nominal thermals with no sustained display dip. A whole-phone
+  power spike at 2:03–2:11 has no confirmed cause. If repeated, compare
+  captured camera phase and renderer cadence with system activity under
+  matched weather, device states and brightness before changing tour quality.
 
 - Local optimizations and [browser measurements](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--local-performance-comparison)
   are complete. The [two eight-minute runs](PHYSICAL_PERFORMANCE_BASELINE.md#two-completed-eight-minute-runs)
@@ -30,7 +35,6 @@ simulation-only staging scope. Recheck volatile external state before changing i
   completed unplugged with the tour off. Device GPU use and display rate
   fell together. Estimated power did not improve. Browser measurements now
   distinguish idle, wind, fan, gate and lighting work.
-  Repeat the tour with matched weather, device states, brightness and phase.
 - A matched Preview 134 comparison for startup, first-use route latency,
   memory, heat and power still requires equivalent device conditions.
 - Local 20-cycle test held geometry and texture counts steady. Collected

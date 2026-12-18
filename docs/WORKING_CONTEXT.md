@@ -72,6 +72,12 @@ defects from ideas or untested risks.
   use fell from 78.23% to 59.01% and estimated whole-phone consumption from
   1.709 to 1.126 percentage points. Repeat with controlled weather and loads
   before generalizing this result.
+- The [eight-minute tour recording](PHYSICAL_PERFORMANCE_BASELINE.md#preview-137-cinematic-tour)
+  finished on the same phone and process. The first 480 seconds averaged
+  70.51% device GPU and 32.22 display fps, with nominal thermals and
+  1.195 estimated battery percentage points. No display sample lasting
+  at least 0.9 seconds fell below 28 fps. The end gauge and return to the
+  hotspots are unconfirmed. Neither tour trace can prove continuous motion.
 
 ## December 17 — Preview 136 Landscape and cinematic rendering
 

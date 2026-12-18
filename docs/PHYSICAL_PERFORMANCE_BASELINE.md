@@ -1,6 +1,8 @@
 # Physical iPhone performance baseline
 
-See the [Preview 136 Landscape test](#preview-136-stationary-landscape),
+See the [Preview 137 tour comparison](#preview-137-cinematic-tour),
+[stationary Landscape test](#preview-137-stationary-landscape),
+[Preview 136 Landscape test](#preview-136-stationary-landscape),
 [tour retest](#preview-136-tour-retest) and the
 [Preview 135 measurements](#december-17-2026--preview-135-on-iphone)
 for the December 17 iPhone tests. The older runs below used different builds,
@@ -513,6 +515,49 @@ reading arrived mid-run, so compare the estimates separately from the gauges.
 Local records are in `work/preview137/landscape137-*` and
 `work/preview136/landscape136-*`. Independent reads of the individual
 trace tables confirmed the measurements, coverage and power integrals.
+
+### Preview 137 cinematic tour
+
+The December 17 Wi-Fi recording ran from 20:44:21.246 to 20:52:23.273 MST
+on the same iPhone 16 Pro Max and iOS 27.2.1 as the stationary test. Preview
+137 was still running in the same process at the start, midpoint and finish.
+The profiler reported nominal thermals throughout, 100% brightness and no
+charging intervals. The user reported 83% before recording. The end gauge,
+continuous camera motion and return of the hotspots after tapping remain
+unconfirmed. The profiler cannot establish those details.
+
+The comparison uses the first 480 seconds of each recording. The GPU and
+display series covered all 480 seconds. Power estimates include only observed
+intervals. The older tour table above includes the profiler shutdown period,
+which accounts for its slightly larger total. Continuous camera motion was
+never confirmed for the Preview 136 reference.
+
+| Phone measurement | 136 tour reference | 137 stationary | 137 tour |
+| --- | ---: | ---: | ---: |
+| Mean device GPU use | 73.60% | 59.01% | 70.51% |
+| Mean display rate | 32.09 fps | 30.97 fps | 32.22 fps |
+| Lowest display rate in samples lasting at least 0.9 s | 27 fps | 28 fps | 28 fps |
+| Time below 24 fps in those samples | 0 s | 0 s | 0 s |
+| Observed power intervals | 479.28 s | 479.30 s | 479.31 s |
+| Estimated whole-phone use in percentage points | 1.161 | 1.126 | 1.195 |
+
+Compared with stationary Landscape on the same build, mean device GPU use
+was 11.50 percentage points higher and estimated consumption was 0.069 battery
+percentage points higher. Between the two tour recordings, mean GPU use fell by 3.08 points
+and estimated whole-phone consumption rose slightly. There is no demonstrated
+tour energy saving. The moving camera bypasses the stationary visibility and
+shadow optimizations.
+
+The earlier display dip did not recur at 8.08–11.11 seconds (35.0 fps
+average). An eight-second power spike around 2:03–2:11 contributed about
+0.112 battery percentage points to the total. It remains in the comparison.
+Its cause is unknown. The last five minutes averaged 30.14 display fps.
+These are whole-device measurements. They cannot isolate app power, measure
+the 3D renderer's exact frame rate or establish the cause of a change between
+single runs. Weather, active devices and tour phase were uncontrolled.
+
+Local evidence is under `work/preview137/tour137-*`. The grouped export
+and individual tables agreed on the covered intervals and estimates.
 
 ## Next useful measurements
 
