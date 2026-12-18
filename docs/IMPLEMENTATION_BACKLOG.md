@@ -5,21 +5,22 @@ every undiscovered defect has been found. Start with [working context](WORKING_C
 for current build/deployment evidence. Preserve the purple 3D-first design and
 simulation-only staging scope. Recheck volatile external state before changing it.
 
-## Performance — Preview 135 installed, P1 sustained run pending
+## Performance — Preview 135 sustained iPhone runs complete
 
 - Local optimizations and [browser measurements](PHYSICAL_PERFORMANCE_BASELINE.md#december-17-2026--local-performance-comparison)
-  are complete. Preview 135 is installed. The wireless profiler passed its
-  short check, then disconnected during the eight-minute attempt. Reconnect
-  the unlocked phone, verify Landscape stays visible and capture the full
-  unplugged tour at fixed brightness. Note the battery at both boundaries
-  and check for interruptions, heat and touch response on return.
+  are complete. The [two eight-minute runs](PHYSICAL_PERFORMANCE_BASELINE.md#two-completed-eight-minute-runs)
+  finished over Wi-Fi with nominal thermals. The user confirmed smooth tour
+  playback, a cool phone and the return of the hotspots after tapping.
+- Check the higher GPU and power readings in Landscape with the tour off.
+  Repeat in reverse order with matched conditions. Trace scene frame times
+  and CPU work around the brief early tour dip before changing rendering.
 - A matched Preview 134 comparison for startup, first-use route latency,
   memory, heat and power still requires equivalent device conditions.
 - Local 20-cycle test held geometry and texture counts steady. Collected
   JavaScript heap rose 2.89 MB overall, including 0.61 MB in the last ten
   cycles. Check longer phone runs for retained objects and a memory plateau.
   No confirmed leak or measured phone battery saving yet.
-- Check Reduce Motion, tour interruption, background recovery and a permissions
+- Check Reduce Motion, background recovery and a permissions
   change while Home is covered. Keep physical iPad testing deferred.
 
 ## Ask follow-ups and routine drafts — Preview 134 installed

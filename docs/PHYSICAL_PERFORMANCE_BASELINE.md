@@ -1,11 +1,14 @@
 # Physical iPhone performance baseline
 
-Recorded **October 12, 2026**, against installed **VantaHome Preview 56**.
-This is a measured baseline, not a performance certification. No application
-code, permissions or connected-device behavior changed. No manual quality-setting
-changes were made; automatic quality-tier changes were not captured.
+See the [Preview 135 measurements](#december-17-2026--preview-135-on-iphone)
+for the December 17 iPhone tests. The older runs below used different builds,
+workloads and system versions. They do not establish a performance improvement.
 
 ## Sustained 3D power and thermal capture
+
+Recorded **October 12, 2026**, against installed **VantaHome Preview 56**.
+No application code, permissions or connected-device behavior changed. Quality
+settings were left unchanged. Automatic quality-tier changes were not captured.
 
 The lightweight Power Profiler + Thermal State recording completed and exported
 successfully. Duration was **481.999 seconds**, from **15:47:20.900 to
@@ -84,9 +87,9 @@ attributed by this attached-process export.
 ## December 17, 2026 — local performance comparison
 
 This comparison uses the offline Three.js scene from Preview 134
-(`b80140e3dcdc`) and the optimized export (`66daaaff06c6`). The October
-iPhone recording above remains historical. No phone power, temperature or
-process memory measurements were taken in December for this change.
+(`b80140e3dcdc`) and the optimized export (`66daaaff06c6`). These browser
+measurements are separate from the December iPhone power and thermal captures
+below. Phone process memory remains unmeasured.
 
 The local browser harness opens a fresh page in headless Chrome at 440 × 956
 with a simulated full-home snapshot, the Living room selected, the fan running
@@ -174,14 +177,71 @@ See `probe135-summary.json` for the short check, `sustained.log` and
 `sustained-summary.json` for the interrupted attempt. Keep the raw traces and
 device identifiers outside Git.
 
+### Two completed eight-minute runs
+
+The user confirmed the tour was off for the first recording, then confirmed
+the camera was moving near the start of the second. Landscape still animates
+with the tour off. Both wireless recordings reached the time limit without a
+disconnect. The same native app process was present at the start, midpoint
+and end of each run. The user reported smooth playback, a cool phone and a
+successful return to the property and hotspots after tapping.
+
+| Measurement | Landscape | Cinematic tour |
+| --- | ---: | ---: |
+| Recording window (MST) | 17:59:29–18:07:32 | 18:10:10–18:18:12 |
+| Recorded duration | 482.64 s | 482.04 s |
+| User-reported battery gauge | 78% → 78% | 78% → 77% |
+| Whole-phone energy estimate (percentage points) | 1.67 | 1.14 |
+| Mean power rate (% of battery capacity per hour) | 12.51 | 8.50 |
+| Power coverage | 480.95 s (99.65%) | 480.98 s (99.78%) |
+| Display brightness | 100% (99.85% coverage) | 100% (99.85% coverage) |
+| iOS thermal state | Nominal throughout | Nominal throughout |
+| Mean display rate (fps) | 30.3 | 36.2 |
+| First / last two minutes of the 8-minute window (fps) | 31.1 / 30.5 | 37.6 / 34.4 |
+| Mean device GPU utilization | 79.7% | 55.7% |
+| Display rate and GPU coverage | 99.80% | 99.95% |
+
+**Landscape.** Two consecutive display samples fell to 16 fps around 1:06.
+Other short dips appeared around 1:24 and 5:20. The eighth full minute
+averaged 31.1 fps.
+
+**Tour.** Three roughly one-second samples at 0:08–0:11 measured 18, 12 and
+9 fps. Native CPU impact rose during this interval. From minute two onward,
+all full samples were at least 29 fps. A separate whole-phone power spike at
+5:04–5:12 coincided with display readings of 29–60 fps and nominal thermals.
+The seventh minute averaged 31.1 fps and the eighth recovered to 37.8 fps.
+Neither recording shows a sustained decline. Direct frame timings and a CPU
+trace would help identify the cause of the early dip.
+
+Both modes target 30 scene fps between gestures. Core Animation can count
+other display updates. The GPU and power readings were higher in Landscape
+even over the matched 2:00–8:00 window (83.1% vs 57.5% GPU, 12.39 vs 8.37%
+of battery capacity per hour). Treat this as a reason to investigate idle
+rendering. A single pair without controlled weather, background activity or
+cooldown cannot establish the cost of the tour or savings over Preview 134.
+
+The battery gauge and the estimate measure different things. The gauge is
+the percentage the user read. The estimate sums each whole-device power
+rate times its observed duration in hours, without filling gaps. An unchanged
+gauge does not establish zero energy use. The charging table was empty, so
+unplugged operation relies on the user's report. Thermal states do not give
+temperatures in degrees.
+
+Local evidence under `work/preview135` uses `retry135` for Landscape and
+`tour135` for the tour. Each run has a `-report.log` with minute averages and
+`-observations.json` with the user's readings. Independent checks of the
+individual XML tables reproduced the grouped power and thermal summaries and
+the weighted display and GPU estimates. All eight analyzer regressions and
+48 focused tour and frame scheduling tests passed.
+
 ## Next useful measurements
 
-1. Compare signed Preview 134 and the new build on the same phone. Record cold
+1. Compare signed Previews 134 and 135 on the same phone. Record cold
    start, first interactive frame, peak app and WebContent memory and the first
    visit to each deferred screen.
-2. With a fixed brightness and weather, measure a static view and the tour
-   separately, unplugged after thermal recovery. Record the start and stop
-   battery gauge at capture boundaries and export Power Profiler and thermal data.
+2. Repeat both workloads at fixed brightness and weather after thermal
+   recovery, reversing their order. Capture scene frame times separately to
+   check whether display dips coincide with slow Three.js frames.
 3. Repeat floor and room changes at least 20 times. Confirm memory levels off,
    reduced motion still reflects control changes, and leaving and returning to
    Home preserves current grants and restores smooth touch controls.
@@ -206,7 +266,7 @@ Export the trace TOC first, then the `DeviceChargingState`,
 only the first schema definition in this Xcode build; the analyzer uses the
 separately verified definitions and rejects incompatible column shapes.
 
-The recorder uses only `--instrument 'Power Profiler' --instrument 'Thermal State'`
-with an attached app process. Avoid the heavier stock template for this baseline;
-earlier broad animation captures exhausted host disk space. This recording saved
-successfully with approximately 7.7 GiB remaining on the host.
+The October recording used only Power Profiler and Thermal State with an
+attached app process. Earlier broad animation captures exhausted host disk
+space. The lightweight recording saved successfully with approximately 7.7 GiB
+remaining. The December tests added Core Animation FPS to the blank template.
